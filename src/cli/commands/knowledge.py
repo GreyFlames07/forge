@@ -12,7 +12,7 @@ from cli.yaml_io import dump_yaml
 
 def register_knowledge(subparsers) -> None:
     parser = subparsers.add_parser("knowledge", help="List Forge knowledge-layer Markdown docs")
-    parser.add_argument("action", nargs="?", choices=["list"], default="list", help="Knowledge action")
+    parser.add_argument("action", nargs="?", choices=["list", "plan"], default="list", help="Knowledge action")
     add_project_dir_arg(parser)
     parser.add_argument("--ref", help="Filter by Forge ref, such as container:backend_api or flow:create_note")
     parser.add_argument("--type", dest="type_", help="Filter by knowledge type, such as runbook or test_suite")
@@ -24,6 +24,8 @@ def register_knowledge(subparsers) -> None:
 def run(args: Namespace) -> int:
     root = Path(args.project_dir).resolve() if args.project_dir else Path.cwd()
     docs = _filter_docs(crawl_project(root).to_dict().get("knowledge", []), args)
+    if args.action == "plan":
+        docs = [doc for doc in docs if doc.get("type") == "plan"]
     payload = {"schema": "forge.knowledge_list", "knowledge": docs, "summary": {"knowledge": len(docs)}}
     if args.format == "json":
         print(json.dumps(payload, indent=2))

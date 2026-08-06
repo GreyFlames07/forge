@@ -23,12 +23,13 @@ scoped context, validation, and audit artifacts to the active skill.
   component, operation, or data shape
 - `forge knowledge`: list supporting Markdown knowledge docs attached to Forge
   refs such as containers, flows, entities, components, and operations
+- `forge update skills`: refresh only `forge/skills/` using conflict-safe manifests
 - `forge audit`: generate a self-contained architecture audit dashboard
 
 ## What Forge Is
 
 - a framework for capturing architectural truth before implementation detail
-- a skills-first workflow for moving from business discovery to one thin build slice
+- a skills-first workflow for moving from business discovery to a flow-complete delivery outcome
 - a scoped context generator for build, review, and security tasks
 - an audit artifact generator for human review
 - a lightweight index for repo-native delivery knowledge such as runbooks,
@@ -39,7 +40,7 @@ scoped context, validation, and audit artifacts to the active skill.
 - a generic project scaffolder for arbitrary app stacks
 - a replacement for implementation skills such as build, review, and security
 - a reason to model every payload, component, or environment detail up front
-- an excuse to widen a build slice beyond what can be built and validated cleanly
+- a reason to widen scope beyond an approved, coherent and verifiable outcome
 
 ## Recommended Workflow
 
@@ -57,10 +58,11 @@ scoped context, validation, and audit artifacts to the active skill.
    - `forge/crawler.yaml`
 5. Use `forge-hydrate` when an existing codebase needs to be reverse-engineered into Forge V4.
 6. Use business actions to speculate cross-container runtime flows before settling containers.
-7. Add C3 annotations beside implementation code as the slice is built.
+7. Define a complete actor/system outcome, its acceptance conditions, and all material flow outcomes.
+8. Add C3 annotations beside implementation code as the outcome is built.
 8. Use `forge crawl`, `forge context`, and `forge audit` to validate the merged model.
 9. Use `forge-review` and `forge-security` before build work.
-10. Use `forge-build` to plan or implement the approved slice.
+11. Use `forge-build` to implement the approved outcome and `forge-test` to independently prove it.
 
 The intended operating mode is:
 
@@ -143,7 +145,7 @@ That generates the audit artifact and opens it unless `--no-open` is supplied.
 
 ## Framework Notes
 
-- Forge is slice-first: model broadly, then deepen one thin build slice.
+- Forge is flow-complete: model broadly, then deliver one approved, meaningful outcome at a time.
 - The framework should reduce context, not increase it.
 - Components and exact schemas should only appear when runtime boundaries and
   business action intent are already clear.

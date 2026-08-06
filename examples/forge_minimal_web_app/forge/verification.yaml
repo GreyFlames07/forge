@@ -1,0 +1,21 @@
+schema: forge.verification
+invariants:
+  - id: create_note_is_total_for_valid_requests
+    target:
+      ref: flow:create_note
+      execution: remote
+    kind: total
+flows:
+  - flow: create_note
+    required_operations:
+      - handle_create_note
+      - validate_create_note
+      - save_created_note
+    terminal_assertions:
+      - The created note is visible to its authenticated owner.
+security:
+  authorization_matrix:
+    - actor: team_member
+      action: create_note
+      resource: note
+      effect: allow

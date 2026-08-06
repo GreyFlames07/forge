@@ -25,6 +25,7 @@ SKILL_NAMES = (
     "forge-review",
     "forge-schema",
     "forge-security",
+    "forge-test",
 )
 
 IGNORED_NAMES = {

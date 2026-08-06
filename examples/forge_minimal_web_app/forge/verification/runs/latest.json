@@ -1,0 +1,39 @@
+{
+  "run": {
+    "id": "example-sqa-run-001",
+    "profile": "isolated-preview",
+    "revision": "example-fixture",
+    "status": "completed"
+  },
+  "summary": {
+    "passed": 1,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "duration_seconds": 12.4
+  },
+  "coverage": {
+    "framework": "coverage.py",
+    "line_percent": 84.0,
+    "branch_percent": 72.0
+  },
+  "cases": [
+    {
+      "id": "create_note_happy_path",
+      "status": "passed",
+      "duration_seconds": 5.2
+    },
+    {
+      "id": "create_note_rejects_blank_body",
+      "status": "failed",
+      "duration_seconds": 7.2,
+      "verdict": "IMPL_CONTRACT_VIOLATION"
+    }
+  ],
+  "verdicts": [
+    {
+      "code": "IMPL_CONTRACT_VIOLATION",
+      "count": 1
+    }
+  ]
+}

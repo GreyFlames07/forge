@@ -1,6 +1,6 @@
 ---
 name: forge-build
-description: "Lean Forge V4 build and QA workflow. Use when implementing a thin build slice from the Forge V4 model, scoping code-owned C3 annotations before development, or generating thorough black-box and structural tests from Forge crawl operation, component, container, runtime, and system contracts. Supports two modes only: C3 scope-and-develop, and QA testing."
+description: "Lean Forge V4 flow-complete build workflow. Use when implementing an approved coherent outcome from the Forge V4 model and scoping code-owned C3 annotations before development. Independent verification belongs to forge-test."
 ---
 
 # forge-build
@@ -23,12 +23,12 @@ Prefer when available:
 
 ## Purpose
 
-Build one thin Forge V4 slice while keeping implementation, tests, and code-owned C3 schema aligned.
+Build one approved Forge V4 outcome while keeping implementation and code-owned C3 schema aligned. A delivery outcome includes its meaningful trigger, runtime handoffs, durable state, material success/rejection/recovery behavior, and acceptance conditions.
 
 This skill has two modes:
 
-1. `develop`: scope the C3 work, implement the slice, and keep annotations crawlable.
-2. `test`: act as a QA testing agent and generate focused tests from the V4 model.
+1. `develop`: scope the C3 work, implement the complete outcome, and keep annotations crawlable.
+2. `test`: route to `forge-test` for independent chartering and verification.
 
 Do not redesign the system here. If implementation proves the system, containers, entities, flows, or security posture are wrong, route the change back through `forge-schema`, `forge-review`, or `forge-security`.
 
@@ -127,15 +127,15 @@ The low-level code is the schema. If code participates in a runtime or container
 
 ## Mode Selection
 
-Use `develop` when the user wants implementation or C3 scoping for a build slice.
+Use `develop` when the user wants implementation or C3 scoping for an approved outcome.
 
-Use `test` when the user wants a QA pass, test plan, generated tests, or stronger validation coverage.
+Use `test` when the user wants a QA pass, test charter, generated tests, or stronger validation coverage; use `forge-test` as the independent authority.
 
 If the user does not name a mode, choose the smallest mode that satisfies the request.
 
 ## Develop Mode
 
-Develop mode scopes and builds one thin slice.
+Develop mode scopes and builds one coherent outcome.
 
 Before coding:
 
@@ -149,12 +149,12 @@ Before coding:
 Workflow:
 
 1. Load the narrow Forge context for the target business action, container flow, container, entity, or component.
-2. Identify the smallest runnable slice and the runtime steps it touches.
+2. Identify the full actor/system outcome, its material branches, and every runtime step it requires.
 3. Run the YAGNI ladder against each planned code change.
 4. Map each touched runtime step to the C3 annotations it needs.
 5. Confirm all implementation files live under the correct `source_root`; adjust schema only when the source-root model is genuinely wrong.
 6. Add or update focused tests before or alongside implementation when behavior is non-trivial.
-7. Implement the minimum code needed for the slice.
+7. Implement the minimum code needed for the whole approved outcome.
 8. Add or update C3 annotations in the same code change.
 9. Run relevant tests and `forge crawl --format json`.
 10. Fix broken references, missing annotations, contract drift, and failed tests before calling the slice complete.
@@ -183,7 +183,7 @@ Think before coding:
 
 Keep the implementation simple:
 
-- build no features beyond the selected slice
+- build no features beyond the approved outcome
 - prefer stdlib, platform features, and local helpers before new code
 - add no dependency unless the alternative is meaningfully riskier or larger
 - add no abstractions for single-use code
@@ -194,7 +194,7 @@ Keep the implementation simple:
 
 Make surgical changes:
 
-- touch only files required by the slice, tests, and C3 annotations
+- touch only files required by the outcome, tests, and C3 annotations
 - do not improve adjacent code, comments, formatting, or naming unless the current change requires it
 - match existing repository style even when another style is personally preferable
 - remove only imports, variables, functions, files, or annotations made unused by the current change
@@ -363,7 +363,7 @@ Keep reports factual and reproducible. Do not handwave coverage.
 
 ## Build Guardrails
 
-1. Build one thin slice at a time.
+1. Deliver one approved, meaningful flow-complete outcome at a time.
 2. Keep code under declared source roots so the crawler can see the C3 model.
 3. Do not add architecture-significant code without a nearby Forge annotation.
 4. Do not silently reshape central C1/C2 schema during implementation.
@@ -380,4 +380,4 @@ A build or QA pass is complete only when:
 - `forge crawl --format json` succeeds
 - code-owned C3 annotations are present for the touched architecture-significant code
 - operation inputs and returns line up across local, container, runtime, and system flow boundaries
-- review and security obligations for the slice are resolved or explicitly handed back to the proper skill
+- review and security obligations for the outcome are resolved or explicitly handed back to the proper skill

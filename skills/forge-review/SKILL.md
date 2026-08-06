@@ -1,6 +1,6 @@
 ---
 name: forge-review
-description: Review the Forge V4 merged model for consistency, broken references, unclear boundaries, flow mistakes, over-modeling, code/schema drift, audit readability, and missing or malformed C3 annotations. Use when the user wants a quality gate for central Forge V4 schema, extracted code-owned C3, a build slice, or the full system model, especially after editing forge/system.yaml, forge/containers.yaml, forge/entities.yaml, forge/crawler.yaml, or @forge annotations, and before forge-build starts implementation.
+description: Review the Forge V4 merged model for consistency, broken references, unclear boundaries, flow mistakes, over-modeling, code/schema drift, audit readability, and missing or malformed C3 annotations. Use when the user wants a quality gate for central Forge V4 schema, extracted code-owned C3, an approved delivery outcome, or the full system model, especially after editing forge/system.yaml, forge/containers.yaml, forge/entities.yaml, forge/crawler.yaml, or @forge annotations, and before forge-build starts implementation.
 ---
 
 # forge-review
@@ -104,7 +104,7 @@ Identify whether the review is for:
 - one flow
 - one entity
 - one component or operation
-- one build slice
+- one approved delivery outcome
 
 Do not broaden scope unless the requested target cannot be evaluated safely
 without more context.
@@ -190,7 +190,7 @@ Check:
 - Entity canonical types point to known or intentionally planned data shapes.
 - Persisted entities point to real persistence ownership.
 - Code behavior and model claims appear aligned.
-- The first build slice is thin enough to implement and validate.
+- The approved outcome is semantically clear enough to implement and validate through its full flow.
 
 ### Contract Continuity
 

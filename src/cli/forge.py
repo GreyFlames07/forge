@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 
 from cli import __version__
-from cli.commands import register_audit, register_context, register_crawl, register_init, register_knowledge
+from cli.commands import register_audit, register_context, register_crawl, register_init, register_knowledge, register_update, register_verification
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -15,6 +15,8 @@ def build_parser() -> argparse.ArgumentParser:
     register_audit(subparsers)
     register_crawl(subparsers)
     register_knowledge(subparsers)
+    register_update(subparsers)
+    register_verification(subparsers)
     return parser
 
 

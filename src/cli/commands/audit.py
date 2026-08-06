@@ -137,7 +137,7 @@ def render_v4_audit_html(result: ForgeCrawlResult) -> str:
         {"id": "data-overview", "group": "Data", "label": "Entities & Data"},
         {"id": "knowledge-overview", "group": "Knowledge", "label": "Knowledge"},
         {"id": "verticals-overview", "group": "Validation", "label": "Findings"},
-        {"id": "quality-assurance-overview", "group": "Quality Assurance", "label": "Quality Assurance"},
+        {"id": "quality-assurance-overview", "group": "SQA", "label": "SQA"},
     ]
     dynamic_sections: list[str] = []
     for flow in model["container_flows"]:
@@ -219,7 +219,7 @@ def render_v4_audit_html(result: ForgeCrawlResult) -> str:
         "__DATA_BODY__": _render_v4_data_section(model),
         "__KNOWLEDGE_BODY__": _render_v4_knowledge_section(model),
         "__VERTICALS_BODY__": _render_v4_findings_overview(model),
-        "__QUALITY_ASSURANCE_BODY__": _render_quality_assurance_overview(str(system.get("id", "forge"))),
+        "__QUALITY_ASSURANCE_BODY__": _render_sqa_overview(model),
         "__DEPLOYMENT_BODY__": "",
         "__DYNAMIC_SECTIONS_HTML__": "".join(dynamic_sections),
         "./forge_white_small.drawio.svg": _asset_data_url("forge_white_small.drawio.svg"),
@@ -487,6 +487,7 @@ def _markdown_to_html(markdown: str) -> str:
     list_tag = "ul"
     code_lines: list[str] = []
     in_code = False
+    code_language = ""
 
     def flush_paragraph() -> None:
         if paragraph:
@@ -505,11 +506,17 @@ def _markdown_to_html(markdown: str) -> str:
             flush_paragraph()
             flush_list()
             if in_code:
-                html.append(f"<pre><code>{escape(chr(10).join(code_lines))}</code></pre>")
+                code = escape(chr(10).join(code_lines))
+                if code_language == "mermaid":
+                    html.append(f'<div class="mermaid-graph" data-mermaid-rendered="false"><pre class="mermaid">{code}</pre></div>')
+                else:
+                    html.append(f"<pre><code>{code}</code></pre>")
                 code_lines.clear()
                 in_code = False
+                code_language = ""
             else:
                 in_code = True
+                code_language = stripped[3:].strip().lower()
             continue
         if in_code:
             code_lines.append(line)
@@ -547,7 +554,11 @@ def _markdown_to_html(markdown: str) -> str:
     flush_paragraph()
     flush_list()
     if in_code:
-        html.append(f"<pre><code>{escape(chr(10).join(code_lines))}</code></pre>")
+        code = escape(chr(10).join(code_lines))
+        if code_language == "mermaid":
+            html.append(f'<div class="mermaid-graph" data-mermaid-rendered="false"><pre class="mermaid">{code}</pre></div>')
+        else:
+            html.append(f"<pre><code>{code}</code></pre>")
     return "".join(html) if html else "<p>No content.</p>"
 
 
@@ -746,11 +757,216 @@ def _v4_security_card(kind: str, title: str, security: str, target: str | None =
     )
 
 
+def _render_sqa_overview(model: dict[str, object]) -> str:
+    """Render normalized external test evidence and its Forge case mappings."""
+    system = model["system"]
+    verification = model.get("verification", {})
+    tests = model.get("tests", [])
+    if not isinstance(verification, dict):
+        verification = {}
+    if not isinstance(tests, list):
+        tests = []
+
+    report_status = str(verification.get("status", "not_collected"))
+    summary = verification.get("summary", {})
+    coverage = verification.get("coverage", {})
+    cases = verification.get("cases", [])
+    reports = verification.get("reports", [])
+    if not isinstance(summary, dict):
+        summary = {}
+    if not isinstance(coverage, dict):
+        coverage = {}
+    if not isinstance(cases, list):
+        cases = []
+    if not isinstance(reports, list):
+        reports = []
+
+    header = _section_header(
+        "quality-assurance-overview",
+        f"{system.get('id', 'forge')} / SQA",
+        "SQA dashboard",
+        "Latest isolated-environment verification evidence, mapped to Forge test cases and flows.",
+    )
+    cards = [
+        ("Declared cases", str(len(tests)), "@forge:test annotations"),
+        ("Passed", str(summary.get("passed", 0)), "latest normalized run"),
+        (
+            "Coverage",
+            _coverage_label(coverage),
+            str(coverage.get("framework", "not reported")),
+        ),
+    ]
+    cards_html = "".join(
+        '<article class="card sqa-metric">'
+        f"<h3>{escape(label)}</h3><strong>{escape(value)}</strong><p>{escape(detail)}</p></article>"
+        for label, value, detail in cards
+    )
+    if report_status != "collected":
+        evidence_html = (
+            '<div class="card"><h3>No normalized run evidence</h3>'
+            '<p>Add a runner-produced report at <code>forge/verification/runs/latest.json</code> '
+            'to show execution results, coverage, and verdicts here.</p></div>'
+        )
+    else:
+        flows = model.get("container_flows", [])
+        evidence_html = _render_sqa_evidence(
+            cases,
+            tests,
+            flows if isinstance(flows, list) else [],
+            reports,
+        )
+    return f'{header}<div class="grid grid-4">{cards_html}</div>{evidence_html}'
+
+
+def _coverage_label(coverage: dict[str, object]) -> str:
+    """Format the reported coverage percentage for the SQA summary."""
+    line_percent = coverage.get("line_percent")
+    if isinstance(line_percent, (int, float)):
+        return f"{line_percent:g}% line"
+    return "Not reported"
+
+
+def _render_sqa_evidence(
+    cases: list[object],
+    tests: list[object],
+    flows: list[object],
+    reports: list[object],
+) -> str:
+    """Render the latest case evidence with its declared Forge mapping."""
+    test_by_id = {
+        str(item.get("id")): item
+        for item in tests
+        if isinstance(item, dict) and item.get("id")
+    }
+    reports_by_case = {str(item.get("id")): item for item in cases if isinstance(item, dict) and item.get("id")}
+    reported = {str(item.get("id")): str(item.get("status", "not collected")) for item in cases if isinstance(item, dict)}
+    flow_rows: list[str] = []
+    groups = [(str(flow.get("id", "unknown")), flow) for flow in flows if isinstance(flow, dict)]
+    unit_cases = [
+        test_id
+        for test_id, test in test_by_id.items()
+        if not isinstance(test.get("payload"), dict) or not test["payload"].get("flow")
+    ]
+    if unit_cases:
+        groups.append(("Unit / operation tests", None))
+    for flow_id, flow in groups:
+        linked = (
+            unit_cases
+            if flow is None
+            else [
+                test_id
+                for test_id, test in test_by_id.items()
+                if isinstance(test.get("payload"), dict) and test["payload"].get("flow") == flow_id
+            ]
+        )
+        statuses = [reported.get(test_id, "not collected") for test_id in linked]
+        if not linked:
+            status = "uncovered"
+        elif any(item in {"failed", "error"} for item in statuses):
+            status = "failing"
+        elif statuses and all(item == "passed" for item in statuses):
+            status = "verified"
+        else:
+            status = "not collected"
+        case_rows: list[str] = []
+        for test_id in linked:
+            report = reports_by_case.get(test_id, {})
+            duration = report.get("duration_seconds")
+            duration_label = f"{duration:g}s" if isinstance(duration, (int, float)) else "—"
+            case_rows.append(
+                _render_sqa_case(
+                    test_id,
+                    reported.get(test_id, "not collected"),
+                    flow_id,
+                    duration_label,
+                    test_by_id[test_id].get("payload", {}),
+                    report,
+                )
+            )
+        linked_cases = "".join(case_rows) or "<p>No declared test cases.</p>"
+        flow_rows.append(
+            '<details class="sqa-flow">'
+            '<summary class="sqa-flow-summary">'
+            f"<code>{escape(flow_id)}</code><span>{len(linked)} test cases</span><span>{escape(status)}</span>"
+            "</summary>"
+            f'<div class="sqa-flow-detail">{linked_cases}</div>'
+            "</details>"
+        )
+    flow_list = "".join(flow_rows) or "<p>No Forge flows declared.</p>"
+    flow_coverage = (
+        f'<article class="card sqa-results-card"><h3>Test cases ({len(test_by_id)})</h3>'
+        '<div class="sqa-flow-list">'
+        '<div class="sqa-flow-summary"><strong>Flow / test group</strong><strong>Cases</strong><strong>Latest evidence</strong></div>'
+        f"{flow_list}</div></article>"
+    )
+    return _render_sqa_reports(reports) + flow_coverage
+
+
+def _render_sqa_reports(reports: list[object]) -> str:
+    """Render every normalized report retained under Forge verification runs."""
+    rows: list[str] = []
+    for report in reports:
+        if not isinstance(report, dict):
+            continue
+        run = report.get("run", {})
+        summary = report.get("summary", {})
+        if not isinstance(run, dict):
+            run = {}
+        if not isinstance(summary, dict):
+            summary = {}
+        rows.append(
+            "<tr>"
+            f'<td><code>{escape(str(run.get("id", "unknown")))}</code></td>'
+            f"<td>{escape(str(run.get('profile', 'unknown')))}</td>"
+            f"<td>{escape(str(summary.get('passed', 0)))}</td>"
+            f"<td>{escape(str(summary.get('failed', 0)))}</td>"
+            f'<td><code>{escape(str(report.get("source", "unknown")))}</code></td>'
+            "</tr>"
+        )
+    table = "".join(rows) or '<tr><td colspan="5">No normalized reports were retained.</td></tr>'
+    return (
+        '<article class="card sqa-results-card"><h3>Testing reports</h3>'
+        '<table class="sqa-results"><thead><tr><th>Run</th><th>Profile</th><th>Passed</th><th>Failed</th><th>Report</th>'
+        f"</tr></thead><tbody>{table}</tbody></table></article>"
+    )
+
+
+def _render_sqa_case(
+    case_id: str, status: str, flow: object, duration_label: str, payload: object, report_case: dict[str, object]
+) -> str:
+    """Render one expandable case row with its authored mapping and run evidence."""
+    annotation = payload if isinstance(payload, dict) else {}
+    detail_rows = [
+        ("Covers", annotation.get("covers", [])),
+        ("Asserts", annotation.get("asserts", [])),
+        ("Evidence", annotation.get("evidence", [])),
+        ("Testing techniques", annotation.get("testing_technique", [])),
+    ]
+    details = "".join(
+        f"<p><strong>{escape(label)}:</strong> {escape(', '.join(str(value) for value in values) if isinstance(values, list) else str(values))}</p>"
+        for label, values in detail_rows
+        if values
+    )
+    failure = report_case.get("failure") or report_case.get("message")
+    if failure:
+        details += f"<p><strong>Runner detail:</strong> {escape(str(failure))}</p>"
+    return (
+        '<details class="sqa-case">'
+        '<summary class="sqa-case-summary">'
+        f'<code class="sqa-case-name" title="{escape(case_id)}">{escape(case_id)}</code>'
+        f'<span class="sqa-status sqa-status-{escape(status)}">{escape(status)}</span>'
+        f'<span class="sqa-case-meta">Flow: {escape(str(flow))} · Duration: {escape(duration_label)} · View details</span>'
+        "</summary>"
+        f'<div class="sqa-case-detail">{details or "<p>No additional scenario mapping was reported.</p>"}</div>'
+        "</details>"
+    )
+
+
 def _render_quality_assurance_overview(system_id: str) -> str:
     return _section_header(
         "quality-assurance-overview",
-        f"{system_id} / Quality Assurance",
-        "Quality Assurance",
+        f"{system_id} / SQA",
+        "SQA dashboard",
         "",
     )
 
@@ -2217,7 +2433,7 @@ def render_audit_html(schema: Any) -> str:
         {"id": "runtime-overview", "group": "Runtime", "label": "Runtime Overview"},
         {"id": "data-overview", "group": "Data", "label": "Data Overview"},
         {"id": "verticals-overview", "group": "Validation", "label": "Validation"},
-        {"id": "quality-assurance-overview", "group": "Quality Assurance", "label": "Quality Assurance"},
+        {"id": "quality-assurance-overview", "group": "SQA", "label": "SQA"},
     ]
     dynamic_sections: list[str] = []
 

@@ -1,0 +1,16 @@
+schema: forge.verification_codes
+codes:
+  - code: IMPL_CONTRACT_VIOLATION
+    domain: IMPL
+    verdict: implementation
+    evidence_required:
+      - response
+      - expected_contract
+    confidence: high
+    repair_scope:
+      kind: flow_participant_source_roots
+    forbidden_paths:
+      - forge/verification/tests/**
+      - forge/verification/anchors/**
+    human_gate: false
+    autonomous_retry: true

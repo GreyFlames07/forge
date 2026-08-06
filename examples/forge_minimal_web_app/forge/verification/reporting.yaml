@@ -1,0 +1,6 @@
+schema: forge.verification_reporting
+adapters:
+  - kind: pytest
+    cases: junit_xml
+    coverage: coverage_json
+    scope: backend_api

@@ -29,7 +29,8 @@ def test_crawler_reads_v4_central_files_and_annotations() -> None:
         "data_shapes": 33,
         "persistence": 3,
         "operations": 31,
-        "knowledge": 10,
+        "tests": 3,
+        "knowledge": 11,
         "warnings": 0,
         "duplicate_findings": 0,
         "validation_findings": 0,
@@ -50,6 +51,7 @@ def test_crawler_reads_v4_central_files_and_annotations() -> None:
         "review",
         "runbook",
         "test_suite",
+        "plan",
     }
 
 
@@ -68,6 +70,29 @@ def test_crawler_preserves_nested_annotation_payloads() -> None:
 
     note_list = next(annotation for annotation in result.data_shapes if annotation.id == "note_list_response")
     assert note_list.payload["shape"]["notes"] == "[ref[note_record]]"
+
+
+def test_crawler_reads_sqa_cases_and_mock_run_evidence() -> None:
+    payload = crawl_project(V4_EXAMPLE_ROOT).to_dict()
+
+    assert {test["id"] for test in payload["tests"]} == {
+        "create_note_happy_path",
+        "create_note_rejects_blank_body",
+        "validate_note_body_unit",
+    }
+    assert payload["verification"]["status"] == "collected"
+    assert payload["verification"]["coverage"]["framework"] == "coverage.py"
+    assert payload["verification"]["summary"]["failed"] == 1
+    assert len(payload["verification"]["reports"]) == 2
+
+
+def test_crawler_indexes_approved_delivery_plan() -> None:
+    payload = crawl_project(V4_EXAMPLE_ROOT).to_dict()
+    plan = next(doc for doc in payload["knowledge"] if doc["id"] == "create-note-delivery")
+
+    assert plan["type"] == "plan"
+    assert plan["status"] == "approved"
+    assert plan["frontmatter"]["acceptance_flows"] == ["create_note"]
 
 
 def test_crawler_normalizes_compact_operation_flow_step_refs() -> None:
@@ -159,7 +184,7 @@ def test_crawl_command_outputs_json(capsys) -> None:
     assert payload["schema"] == "forge.extracted_model"
     assert payload["summary"]["components"] == 12
     assert payload["summary"]["operations"] == 31
-    assert payload["summary"]["knowledge"] == 10
+    assert payload["summary"]["knowledge"] == 11
     assert payload["summary"]["validation_findings"] == 0
 
 
@@ -188,7 +213,7 @@ Restart the backend API after draining traffic.
 
     payload = crawl_project(copied_root).to_dict()
 
-    assert payload["summary"]["knowledge"] == 11
+    assert payload["summary"]["knowledge"] == 12
     assert any(
         doc["title"] == "Backend API Drain"
         and doc["refs"] == ["container:backend_api"]
@@ -393,6 +418,7 @@ def test_v4_audit_generates_artifact(tmp_path: Path, capsys) -> None:
     assert "Component operations in this step" in text
     assert "account_screen" in text
     assert "1. frontend_ui" not in text
+
     assert "3 operations · operation steps 1, 2, 3" in text
     assert "5 operations · operation steps 1, 2 (2 concurrent), 3, 4" in text
     assert "account_router" in text
@@ -469,6 +495,35 @@ def test_v4_audit_generates_artifact(tmp_path: Path, capsys) -> None:
     assert backend_section.index("account_repository") < backend_section.index("account_router") < backend_section.index("account_service")
     assert backend_section.index("note_repository") < backend_section.index("note_service") < backend_section.index("notes_router")
     assert "Forge audit written to" in capsys.readouterr().out
+
+
+def test_v4_audit_renders_sqa_mock_evidence() -> None:
+    text = render_live_audit_html(V4_EXAMPLE_ROOT)
+
+    assert "SQA dashboard" in text
+    assert "create_note_happy_path" in text
+    assert "create_note_rejects_blank_body" in text
+    assert "84% line" in text
+    assert "Failure verdicts" not in text
+    assert "Evidence source" not in text
+    assert "example-sqa-run-001" in text
+    assert "Flow: create_note · Duration: 5.2s" in text
+    assert "<th>Case</th><th>Status</th>" not in text
+    assert "Testing techniques:" in text
+    assert "The response exposes the created active note." in text
+    assert "Test cases (3)" in text
+    assert "Unit / operation tests" in text
+    assert "Testing reports" in text
+    assert "example-sqa-run-000" in text
+    assert 'data-group="SQA"' in text
+    assert ">create_note<" in text
+
+
+def test_v4_audit_renders_mermaid_knowledge_diagram() -> None:
+    text = render_live_audit_html(V4_EXAMPLE_ROOT)
+
+    assert 'class="mermaid-graph" data-mermaid-rendered="false"' in text
+    assert "Member[Team member] --&gt; UI[Notes UI]" in text
 
 
 def test_v4_live_audit_rerenders_mermaid_chart_from_current_schema(tmp_path: Path) -> None:

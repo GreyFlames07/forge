@@ -1,6 +1,6 @@
 # Forge Framework
 
-Forge is a slice-first architecture and delivery framework. It keeps C4 as
+Forge is a flow-complete architecture and delivery framework. It keeps C4 as
 the structural backbone, keeps C1/C2 architecture central, and keeps C3 schema
 beside the implementation that owns it.
 
@@ -80,7 +80,7 @@ builders or reviewers need in order to avoid rediscovering the same trade-off.
 
 ### 5. Build One Slice
 
-Pick one thin end-to-end slice. Implement it while writing the C3 annotations in
+Pick one coherent actor or system outcome. Implement its complete required flow while writing the C3 annotations in
 the same code changes.
 
 Author in code:
@@ -91,14 +91,14 @@ Author in code:
 - `@forge:operation`
 
 Embedded C3 is not an after-the-fact documentation pass. If architecture-
-significant code is introduced without its relevant annotation, the build slice
+significant code is introduced without its relevant annotation, the delivery outcome
 is incomplete unless that code is intentionally outside the Forge model.
 
 ### 6. Extract, Validate, Render
 
 Forge extracts C3 annotations, validates the merged model, and renders context
 and audit views. Fix broken references, unreadable flows, and implementation
-drift before calling the build slice complete.
+drift before calling the delivery outcome complete.
 
 ## CLI Use
 
@@ -273,7 +273,7 @@ For multi-step work, state:
 
 ## Completion Criteria
 
-A Forge build slice is healthy when:
+A Forge delivery outcome is healthy when:
 
 - system intent and runtime boundaries are clear
 - container flows have inputs, outputs, and dotted-list logic

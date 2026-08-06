@@ -9,6 +9,7 @@ from argparse import Namespace
 from importlib.resources import as_file, files
 from pathlib import Path
 
+from cli.commands.update import write_skill_manifest
 from cli.crawler import DEFAULT_CRAWLER_CONFIG
 from cli.yaml_io import dump_yaml
 
@@ -20,6 +21,7 @@ SKILL_DIRS = [
     "forge-review",
     "forge-security",
     "forge-build",
+    "forge-test",
 ]
 
 SKILL_SURFACES = [
@@ -162,9 +164,11 @@ def _scaffold_repository(target_root: Path, system_name: str, system_id: str) ->
 
     _write_v4_schema_files(forge_root, system_name, system_id)
     _write_knowledge_scaffold(forge_root)
+    _write_verification_scaffold(forge_root)
     _copy_docs(forge_root)
     _copy_skills(forge_root)
     _rewrite_skill_references(forge_root)
+    write_skill_manifest(forge_root / "skills")
     _create_surface_skills(target_root, forge_root)
     _create_github_copilot_context(target_root)
 
@@ -249,6 +253,30 @@ refs:
 ```
 """,
     )
+
+
+def _write_verification_scaffold(forge_root: Path) -> None:
+    """Create declarative verification contracts without adding a runner command."""
+    verification_root = forge_root / "verification"
+    for directory in ("tests", "anchors", "runs"):
+        (verification_root / directory).mkdir(parents=True, exist_ok=True)
+    _write_yaml(
+        forge_root / "verification.yaml",
+        {"schema": "forge.verification", "invariants": [], "flows": [], "security": {"authorization_matrix": []}},
+    )
+    _write_yaml(
+        forge_root / "verification-codes.yaml",
+        {"schema": "forge.verification_codes", "codes": []},
+    )
+    _write_yaml(
+        verification_root / "reporting.yaml",
+        {"schema": "forge.verification_reporting", "adapters": []},
+    )
+    _write_yaml(
+        verification_root / "anchors.yaml",
+        {"schema": "forge.verification_anchors", "anchors": []},
+    )
+    _write_text(verification_root / "runs" / ".gitignore", "*\n!.gitignore\n")
 
 
 def _copy_skills(forge_root: Path) -> None:

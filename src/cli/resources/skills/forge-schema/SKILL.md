@@ -121,7 +121,7 @@ implementation only when the business logic, constraints, compliance posture,
 cost, data ownership, or integration shape clearly justifies owning it.
 
 Keep this pass YAGNI-hardened: a framework is useful only when it reduces owned
-code and operational risk for the current build slice. Do not adopt a framework,
+code and operational risk for the current approved outcome. Do not adopt a framework,
 managed service, starter, queue, worker, database, auth layer, or policy engine
 because a future version might need it. If the current slice can use a local
 framework primitive, existing repository pattern, or simpler managed feature,
@@ -191,7 +191,7 @@ Default to the minimum truthful schema pass:
 5. business-significant entities only
 
 Add runtime flows, entity lifecycle detail, deployment metadata, and C3
-responsibility plans only when they clarify the first build slice or prevent a
+responsibility plans only when they clarify the approved outcome or prevent a
 real design mistake. Do not model future options as if they are current
 architecture.
 
@@ -369,7 +369,7 @@ Rules:
 
 ### Phase 7: C3 Responsibility Plan
 
-For the first build slice, identify what implementation should later annotate:
+For the approved outcome, identify what implementation should later annotate:
 
 - components
 - operations
@@ -462,7 +462,7 @@ Before calling schema work complete, check:
 11. Are entities business-significant?
 12. Are ownership, persistence, and lifecycle separated?
 13. Is C3 intentionally left to annotations?
-14. Is the first build slice thin and buildable?
+14. Is the approved outcome clear, flow-complete, and buildable?
 15. Would `forge-review` have enough context to evaluate the model?
 
 ## Output

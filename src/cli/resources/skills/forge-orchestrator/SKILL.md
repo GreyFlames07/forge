@@ -26,7 +26,8 @@ canonical architecture. If knowledge contradicts the Forge model, report drift.
 - `forge-hydrate`: reverse-engineer existing code into Forge schema/annotations
 - `forge-review`: quality gate, drift, broken refs, over-modeling
 - `forge-security`: trust boundaries, sensitive data, auth, abuse paths
-- `forge-build`: thin slice implementation, C3 annotations, QA tests
+- `forge-build`: flow-complete implementation and C3 annotations
+- `forge-test`: independent SQA chartering, test design, and evidence review
 
 ## Commands
 

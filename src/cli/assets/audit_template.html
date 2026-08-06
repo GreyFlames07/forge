@@ -208,6 +208,124 @@
     .grid.grid-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+    .sqa-metric strong {
+      display: block;
+      font-size: 26px;
+      margin: 8px 0 4px;
+    }
+    .sqa-metric p,
+    .sqa-results-card p {
+      color: var(--muted);
+      margin: 0;
+    }
+    .sqa-results {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      table-layout: fixed;
+    }
+    .sqa-results th,
+    .sqa-results td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 8px;
+      text-align: left;
+    }
+    .sqa-results th { color: var(--muted); font-weight: 600; }
+    .sqa-results td:last-child code { overflow-wrap: anywhere; white-space: normal; }
+    .sqa-status {
+      border-radius: 999px;
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      text-transform: capitalize;
+    }
+    .sqa-status-passed { background: #dcfce7; color: #166534; }
+    .sqa-status-failed, .sqa-status-error { background: #fee2e2; color: #991b1b; }
+    .sqa-status-skipped, .sqa-status-unknown { background: #e5e7eb; color: #4b5563; }
+    .sqa-verdicts { margin: 0; padding-left: 20px; }
+    .grid.grid-3.sqa-evidence-grid {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      gap: 12px;
+    }
+    .sqa-evidence-grid > .card { min-width: 0; }
+    .sqa-results td:first-child,
+    .sqa-results th:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sqa-case-list {
+      display: grid;
+      gap: 8px;
+    }
+    .sqa-case {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 0;
+    }
+    .sqa-case:last-child { border-bottom: 0; }
+    .sqa-case-summary {
+      align-items: center;
+      cursor: pointer;
+      display: grid;
+      gap: 4px 10px;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .sqa-case-summary { list-style: none; }
+    .sqa-case-summary::-webkit-details-marker { display: none; }
+    .sqa-case-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sqa-case-meta {
+      color: var(--muted);
+      font-size: 12px;
+      grid-column: 1 / -1;
+    }
+    .sqa-case-detail {
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+      padding-top: 8px;
+    }
+    .sqa-case-detail p { margin: 0 0 6px; }
+    .sqa-case-detail strong { color: var(--text); }
+    .sqa-flow-list { display: grid; }
+    .sqa-flow {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 0;
+    }
+    .sqa-flow:last-child { border-bottom: 0; }
+    .sqa-flow-summary {
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 160px 1fr;
+      list-style: none;
+    }
+    .sqa-flow-summary::-webkit-details-marker { display: none; }
+    .sqa-flow-detail {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 8px;
+      padding: 8px 0 0 16px;
+    }
+    .sqa-flow-detail ul { margin: 0; padding-left: 18px; }
+    @media (max-width: 700px) {
+      .sqa-flow-summary { gap: 4px; grid-template-columns: 1fr; }
+    }
+    .sqa-source-path {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 900px) {
+      .grid.grid-3.sqa-evidence-grid { grid-template-columns: 1fr; }
+    }
     .section-header {
       margin-bottom: 20px;
     }
@@ -2607,7 +2725,7 @@
     <button class="tab" data-group="Data">Data</button>
     <button class="tab" data-group="Knowledge">Knowledge</button>
     <button class="tab" data-group="Validation">Validation</button>
-    <button class="tab" data-group="Quality Assurance">Quality Assurance</button>
+    <button class="tab" data-group="SQA">SQA</button>
   </nav>
   <main class="main">
     <div class="dashboard-shell">
@@ -2635,7 +2753,7 @@
         <section class="section" id="verticals-overview" data-group="Validation">
           <div data-slot="verticals-body">__VERTICALS_BODY__</div>
         </section>
-        <section class="section" id="quality-assurance-overview" data-group="Quality Assurance">
+        <section class="section" id="quality-assurance-overview" data-group="SQA">
           <div data-slot="quality-assurance-body">__QUALITY_ASSURANCE_BODY__</div>
         </section>
         __DYNAMIC_SECTIONS_HTML__
@@ -2687,7 +2805,7 @@
       Data: 'data-overview',
       Knowledge: 'knowledge-overview',
       Validation: 'verticals-overview',
-      'Quality Assurance': 'quality-assurance-overview',
+      SQA: 'quality-assurance-overview',
     };
 
     function setActiveGroup(group, activeSectionId = '') {

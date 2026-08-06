@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import fnmatch
+import json
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -14,7 +15,7 @@ from cli.yaml_io import dump_yaml, read_yaml
 
 V4_ROOT_FILES = ("system.yaml", "containers.yaml", "entities.yaml")
 DEFAULT_DECISIONS: dict[str, Any] = {"schema": "forge.decisions", "decisions": []}
-ANNOTATION_KINDS = {"component", "type", "persistence", "operation"}
+ANNOTATION_KINDS = {"component", "type", "persistence", "operation", "test"}
 KNOWLEDGE_TYPES = {
     "runbook",
     "test_suite",
@@ -25,8 +26,10 @@ KNOWLEDGE_TYPES = {
     "incident",
     "migration",
     "review",
+    "plan",
+    "test_charter",
 }
-KNOWLEDGE_STATUSES = {"draft", "accepted", "stale"}
+KNOWLEDGE_STATUSES = {"draft", "accepted", "stale", "proposed", "approved", "in_progress", "complete"}
 KNOWLEDGE_REF_KINDS = {
     "system",
     "actor",
@@ -39,6 +42,7 @@ KNOWLEDGE_REF_KINDS = {
     "operation",
     "data_shape",
     "decision",
+    "plan",
 }
 
 
@@ -197,6 +201,7 @@ class ForgeKnowledgeDoc:
     """Markdown knowledge document attached to the Forge model."""
 
     path: Path
+    id: str | None
     title: str | None
     type: str | None
     refs: tuple[str, ...] = ()
@@ -209,6 +214,7 @@ class ForgeKnowledgeDoc:
 
     def to_dict(self, root: Path) -> dict[str, Any]:
         return {
+            "id": self.id,
             "path": _relative_path(self.path, root),
             "title": self.title,
             "type": self.type,
@@ -257,6 +263,11 @@ class ForgeCrawlResult:
     def operations(self) -> list[ForgeAnnotation]:
         return self.annotations_by_kind("operation")
 
+    @property
+    def tests(self) -> list[ForgeAnnotation]:
+        """Return executable test annotations."""
+        return self.annotations_by_kind("test")
+
     def to_dict(self) -> dict[str, Any]:
         extracted_containers = _extracted_containers(self)
         return _json_safe({
@@ -269,6 +280,8 @@ class ForgeCrawlResult:
             "entities": _collection(self.entities, "entities"),
             "decisions": _collection(self.decisions, "decisions"),
             "persistence": [annotation.to_dict(self.workspace_root) for annotation in self.persistence],
+            "tests": [annotation.to_dict(self.workspace_root) for annotation in self.tests],
+            "verification": _verification_report(self.root),
             "knowledge": [doc.to_dict(self.workspace_root) for doc in self.knowledge_docs],
             "warnings": _warnings(self),
             "findings": _validation_findings(self),
@@ -285,6 +298,7 @@ class ForgeCrawlResult:
                 "data_shapes": len(self.data_shapes),
                 "persistence": len(self.persistence),
                 "operations": len(self.operations),
+                "tests": len(self.tests),
                 "knowledge": len(self.knowledge_docs),
                 "warnings": len(_warnings(self)["skipped_file_types"]),
                 "duplicate_findings": len(_validation_findings(self)["duplicates"]),
@@ -332,7 +346,8 @@ def crawl_project(root: Path) -> ForgeCrawlResult:
     container_source_roots = _container_source_roots(workspace_root, containers)
     annotations: list[ForgeAnnotation] = []
     skipped_file_types: Counter[str] = Counter()
-    for source_root in _scan_roots(container_source_roots.values()):
+    source_roots = [*container_source_roots.values(), forge_root / "verification" / "tests"]
+    for source_root in _scan_roots(source_roots):
         if source_root.exists():
             root_annotations, root_skipped = _crawl_source_root(source_root, workspace_root, container_source_roots, config)
             annotations.extend(root_annotations)
@@ -350,6 +365,41 @@ def crawl_project(root: Path) -> ForgeCrawlResult:
         forge_docs=_forge_markdown_docs(forge_root),
         knowledge_docs=_knowledge_docs(forge_root),
     )
+
+
+def _verification_report(forge_root: Path) -> dict[str, Any]:
+    """Load the latest normalized external verification report when available."""
+    report_paths = _verification_report_paths(forge_root)
+    report_path = next((path for path in report_paths if path.parent.name == "latest"), None)
+    report_path = report_path or next((path for path in report_paths if path.name == "latest.json"), None)
+    report_path = report_path or (report_paths[-1] if report_paths else forge_root / "verification" / "runs" / "latest.json")
+    if not report_path.exists():
+        return {"status": "not_collected", "source": _relative_path(report_path, forge_root.parent)}
+    try:
+        payload = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"status": "invalid", "source": _relative_path(report_path, forge_root.parent)}
+    if not isinstance(payload, dict):
+        return {"status": "invalid", "source": _relative_path(report_path, forge_root.parent)}
+    reports = [_read_verification_report(path, forge_root) for path in report_paths]
+    return {"status": "collected", "source": _relative_path(report_path, forge_root.parent), "reports": reports, **payload}
+
+
+def _verification_report_paths(forge_root: Path) -> list[Path]:
+    runs_root = forge_root / "verification" / "runs"
+    if not runs_root.exists():
+        return []
+    return sorted({*runs_root.glob("*.json"), *runs_root.glob("*/report.json")})
+
+
+def _read_verification_report(path: Path, forge_root: Path) -> dict[str, Any]:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"status": "invalid", "source": _relative_path(path, forge_root.parent)}
+    if isinstance(payload, dict):
+        return {"status": "collected", "source": _relative_path(path, forge_root.parent), **payload}
+    return {"status": "invalid", "source": _relative_path(path, forge_root.parent)}
 
 
 def load_crawler_config(forge_root: Path) -> CrawlerConfig:
@@ -737,6 +787,7 @@ def _missing_required_field_findings(result: ForgeCrawlResult) -> list[dict[str,
         "type": ["id", "type_kind", "shape"],
         "operation": ["id", "input", "logic"],
         "persistence": ["entity", "storage_model", "physical_store", "security"],
+        "test": ["id", "testing_technique", "case", "covers", "asserts"],
     }
     for annotation in result.annotations:
         for field_name in required_by_kind.get(annotation.kind, []):
@@ -780,6 +831,7 @@ def _unresolved_reference_findings(result: ForgeCrawlResult) -> list[dict[str, A
     container_flows = _ids(_collection(result.containers, "container_flows"))
     components = {annotation.id for annotation in result.components if annotation.id}
     data_shapes = {annotation.id for annotation in result.data_shapes if annotation.id}
+    operations = {annotation.id for annotation in result.operations if annotation.id}
 
     for action in system.get("business_actions", []):
         if isinstance(action, dict) and action.get("actor") and action["actor"] not in actors:
@@ -884,6 +936,29 @@ def _unresolved_reference_findings(result: ForgeCrawlResult) -> list[dict[str, A
                     result,
                 )
             )
+    known_test_refs = {
+        **{f"flow:{item}": "flow" for item in container_flows},
+        **{f"operation:{item}": "operation" for item in operations},
+        **{f"entity:{item}": "entity" for item in entities},
+        **{f"component:{item}": "component" for item in components},
+        **{f"plan:{doc.id}": "plan" for doc in result.knowledge_docs if doc.type == "plan" and doc.id},
+    }
+    for annotation in result.tests:
+        flow_id = annotation.payload.get("flow")
+        if isinstance(flow_id, str) and flow_id not in container_flows:
+            findings.append(_reference_finding("test", annotation.id, "flow", flow_id, "container_flow", annotation, result))
+        covers = annotation.payload.get("covers", [])
+        if not isinstance(flow_id, str) and (
+            not isinstance(covers, list) or not any(isinstance(ref, str) and ref.startswith("operation:") for ref in covers)
+        ):
+            findings.append(_annotation_finding(annotation, result, "Flowless tests must cover at least one operation."))
+        if isinstance(covers, list):
+            for ref in covers:
+                if isinstance(ref, str) and ref not in known_test_refs:
+                    findings.append(_reference_finding("test", annotation.id, "covers", ref, "Forge reference", annotation, result))
+        entrypoint = annotation.payload.get("entrypoint", {})
+        if isinstance(entrypoint, dict) and entrypoint.get("kind") in {"browser", "http", "cli"} and not entrypoint.get("surface"):
+            findings.append(_annotation_finding(annotation, result, "Browser, HTTP, and CLI tests require `entrypoint.surface`."))
     return findings
 
 
@@ -1018,6 +1093,8 @@ def _knowledge_findings(result: ForgeCrawlResult) -> list[dict[str, Any]]:
                     "message": f"`status` must be one of: {', '.join(sorted(KNOWLEDGE_STATUSES))}.",
                 }
             )
+        if doc.type == "plan":
+            findings.extend(_plan_findings(doc, source, result))
         for ref in doc.refs:
             ref_kind, separator, ref_id = ref.partition(":")
             if not separator or not ref_kind or not ref_id:
@@ -1062,7 +1139,31 @@ def _known_knowledge_refs(result: ForgeCrawlResult) -> set[str]:
     refs.update(f"operation:{annotation.id}" for annotation in result.operations if annotation.id)
     refs.update(f"data_shape:{annotation.id}" for annotation in result.data_shapes if annotation.id)
     refs.update(f"decision:{item}" for item in _ids(_collection(result.decisions, "decisions")))
+    refs.update(f"plan:{doc.id}" for doc in result.knowledge_docs if doc.type == "plan" and doc.id)
     return refs
+
+
+def _plan_findings(doc: ForgeKnowledgeDoc, source: str, result: ForgeCrawlResult) -> list[dict[str, Any]]:
+    """Validate the minimal machine-readable delivery-plan contract."""
+    findings: list[dict[str, Any]] = []
+    if doc.status not in {"proposed", "approved", "in_progress", "complete"}:
+        findings.append({"kind": "knowledge", "source": source, "field": "status", "message": "Plans require a delivery status."})
+    for field_name in ("refs", "acceptance_flows", "depends_on"):
+        value = doc.frontmatter.get(field_name, [])
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            findings.append({"kind": "knowledge", "source": source, "field": field_name, "message": f"`{field_name}` must be a list of strings."})
+    flow_ids = _ids(_collection(result.containers, "container_flows"))
+    for flow_id in _string_list(doc.frontmatter.get("acceptance_flows", [])):
+        if flow_id not in flow_ids:
+            findings.append(
+                {"kind": "knowledge", "source": source, "field": "acceptance_flows", "reference": flow_id, "message": "Acceptance flow does not resolve."}
+            )
+    for dependency in _string_list(doc.frontmatter.get("depends_on", [])):
+        if not dependency.startswith("plan:"):
+            findings.append(
+                {"kind": "knowledge", "source": source, "field": "depends_on", "reference": dependency, "message": "Plan dependencies use `plan:<id>`."}
+            )
+    return findings
 
 
 def _annotation_finding(annotation: ForgeAnnotation, result: ForgeCrawlResult, message: str) -> dict[str, Any]:
@@ -1135,6 +1236,7 @@ def _parse_knowledge_doc(path: Path) -> ForgeKnowledgeDoc:
     frontmatter, body = _split_frontmatter(text)
     return ForgeKnowledgeDoc(
         path=path.resolve(),
+        id=frontmatter.get("id") if isinstance(frontmatter.get("id"), str) else path.stem,
         title=frontmatter.get("title") if isinstance(frontmatter.get("title"), str) else None,
         type=frontmatter.get("type") if isinstance(frontmatter.get("type"), str) else None,
         refs=tuple(_string_list(frontmatter.get("refs", []))),

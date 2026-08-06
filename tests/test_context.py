@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.resources
 import json
 import shutil
@@ -110,6 +111,14 @@ def test_flow_context_markdown(capsys) -> None:
     assert "container_flow:" in output
 
 
+def test_knowledge_plan_lists_approved_plan(capsys) -> None:
+    assert main(["knowledge", "plan", "--project-dir", str(EXAMPLE_ROOT), "--format", "json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["summary"]["knowledge"] == 1
+    assert payload["knowledge"][0]["id"] == "create-note-delivery"
+
+
 def test_init_scaffolds_traversable_repo(tmp_path: Path, capsys) -> None:
     root = tmp_path / "demo"
     assert main(["init", "--root", str(root), "--name", "Demo System", "--id", "demo_system", "--no-animation"]) == 0
@@ -143,6 +152,11 @@ def test_init_scaffolds_traversable_repo(tmp_path: Path, capsys) -> None:
     assert (forge_root / "skills" / "forge-orchestrator" / "SKILL.md").exists()
     assert (forge_root / "skills" / "forge-schema" / "SKILL.md").exists()
     assert (forge_root / "skills" / "forge-hydrate" / "SKILL.md").exists()
+    assert (forge_root / "skills" / "forge-test" / "SKILL.md").exists()
+    assert (forge_root / "skills" / ".forge-skill-manifest.json").exists()
+    assert (forge_root / "verification.yaml").exists()
+    assert (forge_root / "verification-codes.yaml").exists()
+    assert (forge_root / "verification" / "reporting.yaml").exists()
     assert "dist/" in (root / ".gitignore").read_text(encoding="utf-8")
     assert "*.egg-info/" in (root / ".gitignore").read_text(encoding="utf-8")
     codex_skill = root / ".codex" / "skills" / "forge-build"
@@ -183,6 +197,81 @@ def test_init_scaffolds_traversable_repo(tmp_path: Path, capsys) -> None:
     assert main(["crawl", "--project-dir", str(root), "--format", "json"]) == 0
     crawl_payload = json.loads(capsys.readouterr().out)
     assert crawl_payload["decisions"] == []
+
+
+def test_update_skills_only_changes_managed_skill_content(tmp_path: Path, capsys) -> None:
+    root = tmp_path / "demo"
+    assert main(["init", "--root", str(root), "--no-animation"]) == 0
+    skill = root / "forge" / "skills" / "forge-test" / "SKILL.md"
+    schema = root / "forge" / "system.yaml"
+    before_schema = schema.read_bytes()
+    skill.write_text("local edit\n", encoding="utf-8")
+
+    assert main(["update", "skills", "--project-dir", str(root), "--skill", "forge-test", "--dry-run"]) == 0
+    assert "preserve:" in capsys.readouterr().out
+    assert skill.read_text(encoding="utf-8") == "local edit\n"
+    assert schema.read_bytes() == before_schema
+
+    assert main(["update", "skills", "--project-dir", str(root), "--skill", "forge-test", "--force"]) == 0
+    assert "name: forge-test" in skill.read_text(encoding="utf-8")
+    assert schema.read_bytes() == before_schema
+
+
+def test_update_skills_updates_all_resources_and_retires_managed_files(tmp_path: Path) -> None:
+    root = tmp_path / "demo"
+    assert main(["init", "--root", str(root), "--no-animation"]) == 0
+    skill_root = root / "forge" / "skills" / "forge-test"
+    schema = root / "forge" / "system.yaml"
+    before_schema = schema.read_bytes()
+    harness = skill_root / "reference_harness.py"
+    metadata = skill_root / "agents" / "openai.yaml"
+    retired = skill_root / "references" / "retired.md"
+    manifest_path = root / "forge" / "skills" / ".forge-skill-manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    harness.write_text("local harness edit\n", encoding="utf-8")
+    metadata.write_text("local metadata edit\n", encoding="utf-8")
+    retired.parent.mkdir(parents=True, exist_ok=True)
+    retired.write_text("retired packaged resource\n", encoding="utf-8")
+    manifest["forge-test/references/retired.md"] = hashlib.sha256(retired.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    assert main(["update", "skills", "--project-dir", str(root), "--skill", "forge-test", "--force"]) == 0
+
+    assert "def _junit_cases" in harness.read_text(encoding="utf-8")
+    assert "interface:" in metadata.read_text(encoding="utf-8")
+    assert not retired.exists()
+    assert schema.read_bytes() == before_schema
+
+
+def test_verification_normalizes_junit_for_sqa(tmp_path: Path, capsys) -> None:
+    report = tmp_path / "junit.xml"
+    output = tmp_path / "forge" / "verification" / "runs" / "latest" / "report.json"
+    report.write_text(
+        '<testsuite><testcase name="creates_workspace" time="0.2"/><testcase name="rejects_blank"><failure message="blank body"/></testcase></testsuite>',
+        encoding="utf-8",
+    )
+
+    assert main(
+        [
+            "verification",
+            "normalize",
+            "--adapter",
+            "junit",
+            "--report",
+            str(report),
+            "--output",
+            str(output),
+            "--run-id",
+            "run-1",
+        ]
+    ) == 0
+    payload = json.loads(output.read_text(encoding="utf-8"))
+
+    assert payload["summary"]["passed"] == 1
+    assert payload["summary"]["failed"] == 1
+    assert payload["cases"][1]["message"] == "blank body"
+
 
 
 def test_knowledge_command_filters_by_ref(tmp_path: Path, capsys) -> None:

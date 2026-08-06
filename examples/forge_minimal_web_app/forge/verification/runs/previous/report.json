@@ -1,0 +1,33 @@
+{
+  "run": {
+    "id": "example-sqa-run-000",
+    "profile": "isolated-preview",
+    "revision": "example-baseline",
+    "status": "completed"
+  },
+  "summary": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "duration_seconds": 10.8
+  },
+  "coverage": {
+    "framework": "coverage.py",
+    "line_percent": 81.0,
+    "branch_percent": 68.0
+  },
+  "cases": [
+    {
+      "id": "create_note_happy_path",
+      "status": "passed",
+      "duration_seconds": 5.1
+    },
+    {
+      "id": "create_note_rejects_blank_body",
+      "status": "passed",
+      "duration_seconds": 5.7
+    }
+  ],
+  "verdicts": []
+}

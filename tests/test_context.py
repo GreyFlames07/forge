@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import importlib.resources
 import json
+import re
 import shutil
 import socket
 import tomllib
@@ -351,6 +352,13 @@ def test_packaged_skill_docs_match_source_skill_docs() -> None:
     for source_skill_doc in source_skill_docs:
         package_skill_doc = package_skills / source_skill_doc.parent.name / "SKILL.md"
         assert package_skill_doc.read_text(encoding="utf-8") == source_skill_doc.read_text(encoding="utf-8")
+
+
+def test_active_skill_docs_use_outcome_terminology() -> None:
+    for skill_doc in (REPO_ROOT / "skills").glob("forge-*/**/*.md"):
+        if "coding_agent_skills_reference" in skill_doc.parts:
+            continue
+        assert not re.search(r"\bslices?\b", skill_doc.read_text(encoding="utf-8"), re.IGNORECASE), skill_doc
 
 
 def test_packaged_framework_docs_match_source_docs() -> None:

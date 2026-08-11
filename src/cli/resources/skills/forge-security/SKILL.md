@@ -1,6 +1,6 @@
 ---
 name: forge-security
-description: Review and improve security posture across the Forge V4 merged model. Use when defining or reviewing system security, container security, entity sensitivity, persistence handling, operation-level access assumptions, trust boundaries, API/auth flows, sensitive data contracts, logging/redaction obligations, or security posture for a Forge V4 build slice. Use after or alongside forge-schema and before forge-build when security assumptions need to become concrete architecture, implementation, or verification obligations.
+description: Review and improve security posture across the Forge V4 merged model. Use when defining or reviewing system security, container security, entity sensitivity, persistence handling, operation-level access assumptions, trust boundaries, API/auth flows, sensitive data contracts, logging/redaction obligations, or security posture for a Forge V4 build outcome. Use after or alongside forge-schema and before forge-build when security assumptions need to become concrete architecture, implementation, or verification obligations.
 ---
 
 # forge-security
@@ -141,7 +141,7 @@ Identify whether the security review targets:
 - one container
 - one entity or persisted data path
 - one operation or API surface
-- one build slice
+- one build outcome
 
 Use scoped context only as needed:
 

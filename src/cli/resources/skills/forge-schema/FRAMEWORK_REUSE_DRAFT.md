@@ -38,7 +38,7 @@ For each option, name:
 YAGNI hardening:
 
 - Propose frameworks before custom code, but do not adopt them automatically.
-- Prefer the smallest option that satisfies the current build slice.
+- Prefer the smallest option that satisfies the current build outcome.
 - Reject any option that adds unused flows, roles, queues, admin surfaces,
   multi-tenant models, billing products, deployment units, or configuration.
 - Model a managed/framework capability as an external dependency unless this
@@ -58,4 +58,4 @@ Useful examples to consider:
 
 Do not select a technology because it is popular. Select it only when it reduces
 owned code while preserving the system's business intent, security posture, data
-ownership, deployment model, and build slice.
+ownership, deployment model, and build outcome.

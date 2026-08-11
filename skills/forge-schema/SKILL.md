@@ -123,7 +123,7 @@ cost, data ownership, or integration shape clearly justifies owning it.
 Keep this pass YAGNI-hardened: a framework is useful only when it reduces owned
 code and operational risk for the current approved outcome. Do not adopt a framework,
 managed service, starter, queue, worker, database, auth layer, or policy engine
-because a future version might need it. If the current slice can use a local
+because a future version might need it. If the current outcome can use a local
 framework primitive, existing repository pattern, or simpler managed feature,
 prefer that over a broader platform.
 
@@ -306,7 +306,7 @@ that the system calls but does not own. Create a container only when this system
 deploys, operates, or meaningfully owns that runtime.
 
 Reject reuse options that add more surface area than the custom or native
-alternative for the current slice. A reusable framework that introduces unused
+alternative for the current outcome. A reusable framework that introduces unused
 flows, roles, queues, admin surfaces, multi-tenant models, billing products, or
 deployment units is still bloat until those responsibilities are real.
 
@@ -380,7 +380,7 @@ For the approved outcome, identify what implementation should later annotate:
 Do not author detailed C3 centrally. Produce an annotation responsibility plan:
 
 ```text
-When building this slice:
+When building this outcome:
 - account_router should become @forge:component role: interface
 - create_account should become @forge:operation
 - AccountPayload should become @forge:type
@@ -453,7 +453,7 @@ Before calling schema work complete, check:
 5. Were non-core capabilities checked against existing frameworks, managed
    services, platform primitives, or bootstrap templates?
 6. Did each proposed reuse option beat the smallest native/local option for the
-   current slice?
+   current outcome?
 7. Were unused framework features, future workflows, speculative services, and
    premature integration layers excluded from the schema?
 8. Are containers real runtime units?
@@ -499,7 +499,7 @@ When not making changes, produce a design brief with:
 - Do not invent custom implementations for commodity capabilities before
   proposing existing framework, platform, managed-service, or bootstrap options.
 - Do not adopt a reuse option that adds more runtime, schema, configuration, or
-  operational surface than the current slice needs.
+  operational surface than the current outcome needs.
 - Do not model unused framework capabilities as current architecture.
 - Do not hide uncertainty inside confident YAML.
 - Do not use technology names as architecture justification.

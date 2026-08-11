@@ -206,7 +206,7 @@ Drive execution by verifiable goals:
 - for validation work, write or update tests for invalid inputs before calling the validation complete
 - for bug fixes, reproduce the bug with a failing test before fixing it when feasible
 - for refactors, establish current behavior before changing structure and verify behavior afterward
-- for multi-step slices, use a short plan where each step has its own verification command or observation
+- for multi-step outcomes, use a short plan where each step has its own verification command or observation
 - leave one runnable check for every non-trivial branch, parser, persistence path, security path, or cross-container contract
 - do not create test helpers until duplication appears or repository conventions already provide them
 

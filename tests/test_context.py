@@ -207,14 +207,33 @@ def test_update_skills_only_changes_managed_skill_content(tmp_path: Path, capsys
     before_schema = schema.read_bytes()
     skill.write_text("local edit\n", encoding="utf-8")
 
-    assert main(["update", "skills", "--project-dir", str(root), "--skill", "forge-test", "--dry-run"]) == 0
+    assert main(["update", "skills", "--project-dir", str(root), "--dry-run"]) == 0
     assert "preserve:" in capsys.readouterr().out
     assert skill.read_text(encoding="utf-8") == "local edit\n"
     assert schema.read_bytes() == before_schema
 
-    assert main(["update", "skills", "--project-dir", str(root), "--skill", "forge-test", "--force"]) == 0
+    assert main(["update", "skills", "--project-dir", str(root), "--force"]) == 0
     assert "name: forge-test" in skill.read_text(encoding="utf-8")
     assert schema.read_bytes() == before_schema
+
+
+def test_update_skills_creates_missing_skill_surface_links(tmp_path: Path) -> None:
+    root = tmp_path / "demo"
+    assert main(["init", "--root", str(root), "--no-animation"]) == 0
+
+    for surface in (".claude/skills", ".codex/skills", ".agents/skills", ".copilot/skills"):
+        (root / surface / "forge-test").unlink()
+    (root / ".github" / "prompts" / "forge-test.prompt.md").unlink()
+
+    assert main(["update", "skills", "--project-dir", str(root)]) == 0
+
+    for surface in (".claude/skills", ".codex/skills", ".agents/skills", ".copilot/skills"):
+        link = root / surface / "forge-test"
+        assert link.is_symlink()
+        assert link.resolve() == root / "forge" / "skills" / "forge-test"
+    prompt_link = root / ".github" / "prompts" / "forge-test.prompt.md"
+    assert prompt_link.is_symlink()
+    assert prompt_link.resolve() == root / "forge" / "skills" / "forge-test" / "SKILL.md"
 
 
 def test_update_skills_updates_all_resources_and_retires_managed_files(tmp_path: Path) -> None:
@@ -236,7 +255,7 @@ def test_update_skills_updates_all_resources_and_retires_managed_files(tmp_path:
     manifest["forge-test/references/retired.md"] = hashlib.sha256(retired.read_bytes()).hexdigest()
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
-    assert main(["update", "skills", "--project-dir", str(root), "--skill", "forge-test", "--force"]) == 0
+    assert main(["update", "skills", "--project-dir", str(root), "--force"]) == 0
 
     assert "def _junit_cases" in harness.read_text(encoding="utf-8")
     assert "interface:" in metadata.read_text(encoding="utf-8")

@@ -36,7 +36,7 @@ Do not redesign the system here. If implementation proves the system, containers
 
 When available, use `forge knowledge list --ref <kind>:<id>` for runbooks,
 test suites, deployment notes, operational notes, and domain docs related to
-the selected slice. Treat knowledge docs as supporting context, not canonical
+the selected outcome. Treat knowledge docs as supporting context, not canonical
 architecture truth. If a doc contradicts Forge schema or annotations, report
 drift and route to `forge-review` before building from it.
 
@@ -45,11 +45,11 @@ drift and route to `forge-review` before building from it.
 Forge Build treats lazy as efficient, not careless. Before writing code, stop at
 the first rung that works:
 
-1. Does this behavior need to exist for the selected slice?
+1. Does this behavior need to exist for the selected outcome?
 2. Does the repository already have this behavior or a pattern to reuse?
 3. Does the language, framework, browser, database, shell, or platform already do it?
 4. Does an already-installed dependency solve it without new ownership?
-5. Can the slice be implemented as a small direct change?
+5. Can the outcome be implemented as a small direct change?
 6. Only then add new structure, and only the minimum that passes the checks.
 
 Never simplify away trust-boundary validation, data-loss-safe error handling,
@@ -157,7 +157,7 @@ Workflow:
 7. Implement the minimum code needed for the whole approved outcome.
 8. Add or update C3 annotations in the same code change.
 9. Run relevant tests and `forge crawl --format json`.
-10. Fix broken references, missing annotations, contract drift, and failed tests before calling the slice complete.
+10. Fix broken references, missing annotations, contract drift, and failed tests before calling the outcome complete.
 
 The C3 scope map should identify:
 

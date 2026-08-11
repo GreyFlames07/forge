@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 from argparse import Namespace
 from dataclasses import dataclass
@@ -11,6 +12,7 @@ from pathlib import Path
 from cli.commands.base import add_project_dir_arg
 
 MANIFEST_NAME = ".forge-skill-manifest.json"
+SKILL_SURFACES = (".claude/skills", ".codex/skills", ".agents/skills", ".copilot/skills")
 
 
 @dataclass(frozen=True)
@@ -26,7 +28,6 @@ def register_update(subparsers) -> None:
     parser = subparsers.add_parser("update", help="Update Forge-managed project skills")
     parser.add_argument("target", choices=["skills"], help="Managed content to update")
     add_project_dir_arg(parser)
-    parser.add_argument("--skill", help="Update one skill only")
     parser.add_argument("--dry-run", action="store_true", help="Report changes without writing files")
     parser.add_argument("--force", action="store_true", help="Replace locally modified managed skill files")
     parser.set_defaults(func=run)
@@ -35,22 +36,19 @@ def register_update(subparsers) -> None:
 def run(args: Namespace) -> int:
     """Update project-local skills without touching any other project files."""
     root = Path(args.project_dir).resolve() if args.project_dir else Path.cwd()
-    results = update_skills(root, skill=args.skill, dry_run=args.dry_run, force=args.force)
+    results = update_skills(root, dry_run=args.dry_run, force=args.force)
     for result in results:
         print(f"{result.action}: {result.path.as_posix()}")
     return 0
 
 
-def update_skills(root: Path, *, skill: str | None, dry_run: bool, force: bool) -> list[UpdateResult]:
-    """Synchronize packaged skills using a three-way content manifest."""
+def update_skills(root: Path, *, dry_run: bool, force: bool) -> list[UpdateResult]:
+    """Synchronize every packaged skill using a three-way content manifest."""
     skills_root = root / "forge" / "skills"
     if not (root / "forge" / "system.yaml").is_file():
         raise FileNotFoundError(f"Not a Forge project: {root}")
     available = _packaged_skills()
-    selected = [skill] if skill else sorted(available)
-    unknown = sorted(set(selected).difference(available))
-    if unknown:
-        raise ValueError(f"Unknown packaged skill: {unknown[0]}")
+    selected = sorted(available)
     manifest_path = skills_root / MANIFEST_NAME
     baseline = _read_manifest(manifest_path)
     updated_manifest = dict(baseline)
@@ -102,6 +100,7 @@ def update_skills(root: Path, *, skill: str | None, dry_run: bool, force: bool) 
     if not dry_run:
         skills_root.mkdir(parents=True, exist_ok=True)
         manifest_path.write_text(json.dumps(updated_manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        _create_missing_skill_surface_links(root, selected)
     return results
 
 
@@ -176,3 +175,29 @@ def _upstream_bytes(path: Path) -> bytes:
     if "Read before starting:" in text and "forge/USING_FORGE.md" not in text:
         text = text.replace("Read before starting:\n", "Read before starting:\n\n- `forge/USING_FORGE.md`\n", 1)
     return text.encode("utf-8")
+
+
+def _create_missing_skill_surface_links(root: Path, skill_names: list[str]) -> None:
+    """Create agent-surface links for newly added packaged skills."""
+    for surface in SKILL_SURFACES:
+        surface_root = root / surface
+        surface_root.mkdir(parents=True, exist_ok=True)
+        for skill_name in skill_names:
+            link = surface_root / skill_name
+            if not link.exists() and not link.is_symlink():
+                link.symlink_to(_relative_target(surface_root, root / "forge" / "skills" / skill_name), target_is_directory=True)
+
+    prompts_root = root / ".github" / "prompts"
+    prompts_root.mkdir(parents=True, exist_ok=True)
+    for skill_name in skill_names:
+        link = prompts_root / f"{skill_name}.prompt.md"
+        if not link.exists() and not link.is_symlink():
+            link.symlink_to(
+                _relative_target(prompts_root, root / "forge" / "skills" / skill_name / "SKILL.md"),
+                target_is_directory=False,
+            )
+
+
+def _relative_target(link_parent: Path, destination: Path) -> Path:
+    """Return a relative destination suitable for a symlink."""
+    return Path(os.path.relpath(destination, start=link_parent))

@@ -1,0 +1,9 @@
+{
+  "path": [
+    "component",
+    0,
+    "id"
+  ],
+  "value": "Bad-ID",
+  "expected": "schema"
+}

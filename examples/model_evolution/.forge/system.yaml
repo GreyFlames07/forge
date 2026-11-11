@@ -1,0 +1,12 @@
+schema_version: 1.0.0
+system:
+  id: team_notes
+  name: Team Notes
+  purpose: Read organization-owned notes.
+  boundary: Notes application and its SQLite store.
+  actors:
+  - id: member
+    name: Member
+    kind: person
+    role: Reads notes in their organization.
+  external_systems: []

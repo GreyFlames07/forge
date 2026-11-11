@@ -1,0 +1,20 @@
+{
+  "path": [
+    "entity",
+    0,
+    "lifecycle"
+  ],
+  "value": {
+    "states": [
+      "active"
+    ],
+    "transitions": [
+      {
+        "from": "active",
+        "to": "gone",
+        "condition": "delete"
+      }
+    ]
+  },
+  "expected": "lifecycle_state"
+}

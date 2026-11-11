@@ -1,0 +1,1728 @@
+{
+  "container": {
+    "id": "application",
+    "name": "Application",
+    "system": "system:team_notes",
+    "kind": "console_application",
+    "technology": "Python",
+    "responsibilities": [
+      "Authorize and retrieve notes."
+    ],
+    "source_roots": [
+      "src"
+    ]
+  },
+  "component": {
+    "id": "note_repository",
+    "name": "Note Repository",
+    "description": "Read notes with organization isolation.",
+    "container": "container:application",
+    "responsibilities": [
+      "Enforce organization boundaries at reads."
+    ]
+  },
+  "code": {
+    "id": "fetch_note",
+    "name": "Fetch Note",
+    "description": "Query by note ID and organization; deny missing or foreign notes.",
+    "component": "component:note_repository",
+    "symbol": "fetch_note",
+    "file": "src/notes.py"
+  },
+  "test_case": {
+    "id": "allow_own_organization",
+    "name": "Allow Own Organization",
+    "description": "Seed an owned note and assert access succeeds.",
+    "symbol": "test_allow_own_organization",
+    "verifies": [
+      {
+        "criterion": "criterion:allow_owned_note",
+        "description": "Checks a known valid note ID with owner organization."
+      }
+    ],
+    "file": "tests/test_notes.py"
+  },
+  "flow": {
+    "id": "read_note",
+    "name": "Read Note",
+    "description": "Read an authorized note.",
+    "level": "container",
+    "scope": "system:team_notes",
+    "trigger": {
+      "description": "Member requests a note",
+      "actor": "actor:member"
+    },
+    "inputs": [],
+    "outcomes": [
+      "Return only a note owned by the caller organization."
+    ],
+    "steps": [
+      {
+        "id": "read",
+        "name": "Read",
+        "description": "read",
+        "performs": "container:application",
+        "inputs": [],
+        "outputs": [],
+        "code": [],
+        "next": [
+          {
+            "step": "load"
+          }
+        ]
+      },
+      {
+        "id": "load",
+        "name": "Load",
+        "description": "load",
+        "performs": "container:database",
+        "inputs": [],
+        "outputs": [],
+        "code": [],
+        "next": []
+      }
+    ]
+  },
+  "entity": {
+    "id": "note",
+    "name": "Note",
+    "description": "An organization-owned note.",
+    "owner": "component:note_repository",
+    "canonical_structure": "data_structure:note_record",
+    "lifecycle": {
+      "states": [
+        "active",
+        "archived"
+      ],
+      "transitions": [
+        {
+          "from": "active",
+          "to": "archived",
+          "condition": "Owner archives note."
+        }
+      ]
+    }
+  },
+  "data_structure": {
+    "id": "note_batch",
+    "name": "Note Batch",
+    "description": "Nested and indexed note payload.",
+    "component": "component:note_repository",
+    "kind": "response",
+    "definition": {
+      "fields": [
+        {
+          "name": "notes",
+          "type": {
+            "array": {
+              "ref": "data_structure:note_record"
+            }
+          },
+          "required": true
+        },
+        {
+          "name": "by_id",
+          "type": {
+            "map": {
+              "key": "string",
+              "value": {
+                "ref": "data_structure:note_record"
+              }
+            }
+          },
+          "required": false
+        },
+        {
+          "name": "metadata",
+          "type": {
+            "object": [
+              {
+                "name": "state",
+                "type": {
+                  "enum": [
+                    "active",
+                    "archived"
+                  ]
+                },
+                "required": true
+              }
+            ]
+          },
+          "required": true
+        }
+      ]
+    }
+  },
+  "storage": {
+    "id": "note_table",
+    "name": "Note Table",
+    "description": "SQLite table storing organization notes.",
+    "entity": "entity:note",
+    "structure": "data_structure:note_record",
+    "owner": "component:note_repository",
+    "store": "container:database",
+    "kind": "relational",
+    "location": {
+      "table": "notes"
+    },
+    "access_patterns": [
+      "Read by note ID and organization."
+    ]
+  },
+  "specification": {
+    "id": "note_access",
+    "name": "Note Access",
+    "applies_to": [
+      "system:team_notes"
+    ],
+    "requirements": [
+      {
+        "id": "tenant_isolation",
+        "name": "Tenant Isolation",
+        "statement": "A member cannot read another organization's notes.",
+        "category": "security",
+        "applies_to": [
+          "component:note_repository"
+        ],
+        "acceptance_criteria": [
+          {
+            "id": "prevent_cross_organization_access",
+            "description": "Deny a different organization without returning note contents."
+          },
+          {
+            "id": "allow_owned_note",
+            "description": "Return the requested note when its organization matches."
+          }
+        ]
+      }
+    ],
+    "content": "# Note access\n\nOrganization ownership is enforced at the storage boundary.\n"
+  },
+  "decision": {
+    "id": "scope_note_reads",
+    "from": "requirement:tenant_isolation",
+    "to": "code:fetch_note",
+    "description": "Filter both note ID and organization at the storage boundary."
+  },
+  "document": {
+    "id": "isolation_design",
+    "name": "Isolation Design",
+    "kind": "explanation",
+    "relates_to": [
+      "requirement:tenant_isolation",
+      "decision:scope_note_reads"
+    ],
+    "content": "Keep ownership checks beside the data query.\n"
+  },
+  "project": {
+    "schema_version": "1.0.0",
+    "id": "team_notes",
+    "repository_id": "team_notes_repo",
+    "system": "system:team_notes"
+  },
+  "system": {
+    "id": "team_notes",
+    "name": "Team Notes",
+    "purpose": "Read organization-owned notes.",
+    "boundary": "Notes application and its SQLite store.",
+    "actors": [
+      {
+        "id": "member",
+        "name": "Member",
+        "kind": "person",
+        "role": "Reads notes in their organization."
+      }
+    ],
+    "external_systems": []
+  },
+  "actor": {
+    "id": "member",
+    "name": "Member",
+    "kind": "person",
+    "role": "Reads notes in their organization."
+  },
+  "flow_step": {
+    "id": "read",
+    "name": "Read",
+    "description": "read",
+    "performs": "container:application",
+    "inputs": [],
+    "outputs": [],
+    "code": [],
+    "next": [
+      {
+        "step": "load"
+      }
+    ]
+  },
+  "requirement": {
+    "id": "tenant_isolation",
+    "name": "Tenant Isolation",
+    "statement": "A member cannot read another organization's notes.",
+    "category": "security",
+    "applies_to": [
+      "component:note_repository"
+    ],
+    "acceptance_criteria": [
+      {
+        "id": "prevent_cross_organization_access",
+        "description": "Deny a different organization without returning note contents."
+      },
+      {
+        "id": "allow_owned_note",
+        "description": "Return the requested note when its organization matches."
+      }
+    ]
+  },
+  "criterion": {
+    "id": "prevent_cross_organization_access",
+    "description": "Deny a different organization without returning note contents."
+  },
+  "id": "team_notes",
+  "path": "src/notes.py",
+  "reference": "code:fetch_note",
+  "scope_ref": "component:note_repository",
+  "deployment": {
+    "environment": "development"
+  },
+  "external_system": {
+    "id": "provider",
+    "name": "Provider",
+    "purpose": "Send messages",
+    "interaction": "HTTP"
+  },
+  "interface": {
+    "name": "Read note",
+    "kind": "function",
+    "description": "Read a note",
+    "inputs": [],
+    "outputs": []
+  },
+  "verification": {
+    "criterion": "criterion:allow_owned_note",
+    "description": "Checks a known valid note ID with owner organization."
+  },
+  "edge": {
+    "step": "ready",
+    "condition": "else"
+  },
+  "parallel": {
+    "branches": [
+      "a",
+      "b"
+    ],
+    "join": "done"
+  },
+  "lifecycle": {
+    "states": [
+      "active",
+      "archived"
+    ],
+    "transitions": [
+      {
+        "from": "active",
+        "to": "archived",
+        "condition": "Owner archives note."
+      }
+    ]
+  },
+  "transition": {
+    "from": "active",
+    "to": "archived",
+    "condition": "Owner archives note."
+  },
+  "data_type": {
+    "array": {
+      "ref": "data_structure:note_record"
+    }
+  },
+  "data_field": {
+    "name": "value",
+    "type": "string",
+    "required": true
+  },
+  "definition": {
+    "source": "code:fetch_note"
+  },
+  "storage_location": {
+    "table": "notes"
+  },
+  "crawler": {
+    "schema_version": "1.0.0",
+    "test_roots": [
+      "tests"
+    ],
+    "ignore_patterns": [],
+    "comment_profiles": {
+      ".py": [
+        "#"
+      ]
+    }
+  },
+  "model": {
+    "schema_version": "1.0.0",
+    "container": [
+      {
+        "id": "application",
+        "name": "Application",
+        "system": "system:team_notes",
+        "kind": "console_application",
+        "technology": "Python",
+        "responsibilities": [
+          "Authorize and retrieve notes."
+        ],
+        "source_roots": [
+          "src"
+        ]
+      },
+      {
+        "id": "database",
+        "name": "Database",
+        "system": "system:team_notes",
+        "kind": "database",
+        "technology": "SQLite",
+        "responsibilities": [
+          "Persist notes."
+        ],
+        "source_roots": []
+      }
+    ],
+    "component": [
+      {
+        "id": "note_repository",
+        "name": "Note Repository",
+        "description": "Read notes with organization isolation.",
+        "container": "container:application",
+        "responsibilities": [
+          "Enforce organization boundaries at reads."
+        ]
+      }
+    ],
+    "code": [
+      {
+        "id": "fetch_note",
+        "name": "Fetch Note",
+        "description": "Query by note ID and organization; deny missing or foreign notes.",
+        "component": "component:note_repository",
+        "symbol": "fetch_note",
+        "file": "src/notes.py"
+      },
+      {
+        "id": "validate_request",
+        "name": "Validate Request",
+        "description": "Run independent ID checks concurrently, wait for both, and reject invalid input.",
+        "component": "component:note_repository",
+        "symbol": "validate_request",
+        "file": "src/notes.py"
+      }
+    ],
+    "test_case": [
+      {
+        "id": "allow_own_organization",
+        "name": "Allow Own Organization",
+        "description": "Seed an owned note and assert access succeeds.",
+        "symbol": "test_allow_own_organization",
+        "verifies": [
+          {
+            "criterion": "criterion:allow_owned_note",
+            "description": "Checks a known valid note ID with owner organization."
+          }
+        ],
+        "file": "tests/test_notes.py"
+      },
+      {
+        "id": "deny_other_organization",
+        "name": "Deny Other Organization",
+        "description": "Seed an owned note and assert foreign access is denied.",
+        "symbol": "test_deny_other_organization",
+        "verifies": [
+          {
+            "criterion": "criterion:prevent_cross_organization_access",
+            "description": "Checks a known valid note ID with other organization."
+          }
+        ],
+        "file": "tests/test_notes.py"
+      }
+    ],
+    "flow": [
+      {
+        "id": "read_note",
+        "name": "Read Note",
+        "description": "Read an authorized note.",
+        "level": "container",
+        "scope": "system:team_notes",
+        "trigger": {
+          "description": "Member requests a note",
+          "actor": "actor:member"
+        },
+        "inputs": [],
+        "outcomes": [
+          "Return only a note owned by the caller organization."
+        ],
+        "steps": [
+          {
+            "id": "read",
+            "name": "Read",
+            "description": "read",
+            "performs": "container:application",
+            "inputs": [],
+            "outputs": [],
+            "code": [],
+            "next": [
+              {
+                "step": "load"
+              }
+            ]
+          },
+          {
+            "id": "load",
+            "name": "Load",
+            "description": "load",
+            "performs": "container:database",
+            "inputs": [],
+            "outputs": [],
+            "code": [],
+            "next": []
+          }
+        ]
+      },
+      {
+        "id": "validate_request",
+        "name": "Validate Request",
+        "description": "Complete both independent request checks before use.",
+        "level": "component",
+        "scope": "container:application",
+        "trigger": {
+          "description": "Validate request identifiers."
+        },
+        "inputs": [],
+        "outcomes": [
+          "Reject invalid identifiers or proceed."
+        ],
+        "expands": {
+          "flow": "flow:read_note",
+          "step": "read"
+        },
+        "steps": [
+          {
+            "id": "prepare",
+            "name": "Prepare",
+            "description": "prepare",
+            "performs": "component:note_repository",
+            "inputs": [],
+            "outputs": [],
+            "code": [
+              "code:validate_request"
+            ],
+            "next": [],
+            "parallel": {
+              "branches": [
+                "check_id",
+                "check_org"
+              ],
+              "join": "ready"
+            }
+          },
+          {
+            "id": "check_id",
+            "name": "Check Id",
+            "description": "check id",
+            "performs": "component:note_repository",
+            "inputs": [],
+            "outputs": [],
+            "code": [],
+            "next": [
+              {
+                "step": "ready"
+              }
+            ]
+          },
+          {
+            "id": "check_org",
+            "name": "Check Org",
+            "description": "check org",
+            "performs": "component:note_repository",
+            "inputs": [],
+            "outputs": [],
+            "code": [],
+            "next": [
+              {
+                "step": "ready"
+              }
+            ]
+          },
+          {
+            "id": "ready",
+            "name": "Ready",
+            "description": "ready",
+            "performs": "component:note_repository",
+            "inputs": [],
+            "outputs": [],
+            "code": [],
+            "next": []
+          }
+        ]
+      }
+    ],
+    "entity": [
+      {
+        "id": "note",
+        "name": "Note",
+        "description": "An organization-owned note.",
+        "owner": "component:note_repository",
+        "canonical_structure": "data_structure:note_record",
+        "lifecycle": {
+          "states": [
+            "active",
+            "archived"
+          ],
+          "transitions": [
+            {
+              "from": "active",
+              "to": "archived",
+              "condition": "Owner archives note."
+            }
+          ]
+        }
+      }
+    ],
+    "data_structure": [
+      {
+        "id": "note_batch",
+        "name": "Note Batch",
+        "description": "Nested and indexed note payload.",
+        "component": "component:note_repository",
+        "kind": "response",
+        "definition": {
+          "fields": [
+            {
+              "name": "notes",
+              "type": {
+                "array": {
+                  "ref": "data_structure:note_record"
+                }
+              },
+              "required": true
+            },
+            {
+              "name": "by_id",
+              "type": {
+                "map": {
+                  "key": "string",
+                  "value": {
+                    "ref": "data_structure:note_record"
+                  }
+                }
+              },
+              "required": false
+            },
+            {
+              "name": "metadata",
+              "type": {
+                "object": [
+                  {
+                    "name": "state",
+                    "type": {
+                      "enum": [
+                        "active",
+                        "archived"
+                      ]
+                    },
+                    "required": true
+                  }
+                ]
+              },
+              "required": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "note_record",
+        "name": "Note Record",
+        "description": "Stored note representation.",
+        "component": "component:note_repository",
+        "entity": "entity:note",
+        "kind": "record",
+        "definition": {
+          "fields": [
+            {
+              "name": "id",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "organization",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "body",
+              "type": "string",
+              "required": true
+            }
+          ]
+        }
+      }
+    ],
+    "storage": [
+      {
+        "id": "note_table",
+        "name": "Note Table",
+        "description": "SQLite table storing organization notes.",
+        "entity": "entity:note",
+        "structure": "data_structure:note_record",
+        "owner": "component:note_repository",
+        "store": "container:database",
+        "kind": "relational",
+        "location": {
+          "table": "notes"
+        },
+        "access_patterns": [
+          "Read by note ID and organization."
+        ]
+      }
+    ],
+    "specification": [
+      {
+        "id": "note_access",
+        "name": "Note Access",
+        "applies_to": [
+          "system:team_notes"
+        ],
+        "requirements": [
+          {
+            "id": "tenant_isolation",
+            "name": "Tenant Isolation",
+            "statement": "A member cannot read another organization's notes.",
+            "category": "security",
+            "applies_to": [
+              "component:note_repository"
+            ],
+            "acceptance_criteria": [
+              {
+                "id": "prevent_cross_organization_access",
+                "description": "Deny a different organization without returning note contents."
+              },
+              {
+                "id": "allow_owned_note",
+                "description": "Return the requested note when its organization matches."
+              }
+            ]
+          }
+        ],
+        "content": "# Note access\n\nOrganization ownership is enforced at the storage boundary.\n"
+      }
+    ],
+    "decision": [
+      {
+        "id": "scope_note_reads",
+        "from": "requirement:tenant_isolation",
+        "to": "code:fetch_note",
+        "description": "Filter both note ID and organization at the storage boundary."
+      }
+    ],
+    "document": [
+      {
+        "id": "isolation_design",
+        "name": "Isolation Design",
+        "kind": "explanation",
+        "relates_to": [
+          "requirement:tenant_isolation",
+          "decision:scope_note_reads"
+        ],
+        "content": "Keep ownership checks beside the data query.\n"
+      }
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "id": "team_notes",
+      "repository_id": "team_notes_repo",
+      "system": "system:team_notes"
+    },
+    "system": {
+      "id": "team_notes",
+      "name": "Team Notes",
+      "purpose": "Read organization-owned notes.",
+      "boundary": "Notes application and its SQLite store.",
+      "actors": [
+        {
+          "id": "member",
+          "name": "Member",
+          "kind": "person",
+          "role": "Reads notes in their organization."
+        }
+      ],
+      "external_systems": []
+    }
+  },
+  "system_file": {
+    "schema_version": "1.0.0",
+    "system": {
+      "id": "team_notes",
+      "name": "Team Notes",
+      "purpose": "Read organization-owned notes.",
+      "boundary": "Notes application and its SQLite store.",
+      "actors": [
+        {
+          "id": "member",
+          "name": "Member",
+          "kind": "person",
+          "role": "Reads notes in their organization."
+        }
+      ],
+      "external_systems": []
+    }
+  },
+  "containers_file": {
+    "schema_version": "1.0.0",
+    "containers": [
+      {
+        "id": "application",
+        "name": "Application",
+        "system": "system:team_notes",
+        "kind": "console_application",
+        "technology": "Python",
+        "responsibilities": [
+          "Authorize and retrieve notes."
+        ],
+        "source_roots": [
+          "src"
+        ]
+      },
+      {
+        "id": "database",
+        "name": "Database",
+        "system": "system:team_notes",
+        "kind": "database",
+        "technology": "SQLite",
+        "responsibilities": [
+          "Persist notes."
+        ],
+        "source_roots": []
+      }
+    ],
+    "flows": [
+      {
+        "id": "read_note",
+        "name": "Read Note",
+        "description": "Read an authorized note.",
+        "level": "container",
+        "scope": "system:team_notes",
+        "trigger": {
+          "description": "Member requests a note",
+          "actor": "actor:member"
+        },
+        "inputs": [],
+        "outcomes": [
+          "Return only a note owned by the caller organization."
+        ],
+        "steps": [
+          {
+            "id": "read",
+            "name": "Read",
+            "description": "read",
+            "performs": "container:application",
+            "inputs": [],
+            "outputs": [],
+            "code": [],
+            "next": [
+              {
+                "step": "load"
+              }
+            ]
+          },
+          {
+            "id": "load",
+            "name": "Load",
+            "description": "load",
+            "performs": "container:database",
+            "inputs": [],
+            "outputs": [],
+            "code": [],
+            "next": []
+          }
+        ]
+      }
+    ]
+  },
+  "entities_file": {
+    "schema_version": "1.0.0",
+    "entities": [
+      {
+        "id": "note",
+        "name": "Note",
+        "description": "An organization-owned note.",
+        "owner": "component:note_repository",
+        "canonical_structure": "data_structure:note_record",
+        "lifecycle": {
+          "states": [
+            "active",
+            "archived"
+          ],
+          "transitions": [
+            {
+              "from": "active",
+              "to": "archived",
+              "condition": "Owner archives note."
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "decisions_file": {
+    "schema_version": "1.0.0",
+    "decisions": [
+      {
+        "id": "scope_note_reads",
+        "from": "requirement:tenant_isolation",
+        "to": "code:fetch_note",
+        "description": "Filter both note ID and organization at the storage boundary."
+      }
+    ]
+  },
+  "snapshot": {
+    "schema_version": "1.1.0",
+    "model": {
+      "schema_version": "1.0.0",
+      "container": [
+        {
+          "id": "application",
+          "name": "Application",
+          "system": "system:team_notes",
+          "kind": "console_application",
+          "technology": "Python",
+          "responsibilities": [
+            "Authorize and retrieve notes."
+          ],
+          "source_roots": [
+            "src"
+          ]
+        },
+        {
+          "id": "database",
+          "name": "Database",
+          "system": "system:team_notes",
+          "kind": "database",
+          "technology": "SQLite",
+          "responsibilities": [
+            "Persist notes."
+          ],
+          "source_roots": []
+        }
+      ],
+      "component": [
+        {
+          "id": "note_repository",
+          "name": "Note Repository",
+          "description": "Read notes with organization isolation.",
+          "container": "container:application",
+          "responsibilities": [
+            "Enforce organization boundaries at reads."
+          ]
+        }
+      ],
+      "code": [
+        {
+          "id": "fetch_note",
+          "name": "Fetch Note",
+          "description": "Query by note ID and organization; deny missing or foreign notes.",
+          "component": "component:note_repository",
+          "symbol": "fetch_note",
+          "file": "src/notes.py"
+        },
+        {
+          "id": "validate_request",
+          "name": "Validate Request",
+          "description": "Run independent ID checks concurrently, wait for both, and reject invalid input.",
+          "component": "component:note_repository",
+          "symbol": "validate_request",
+          "file": "src/notes.py"
+        }
+      ],
+      "test_case": [
+        {
+          "id": "allow_own_organization",
+          "name": "Allow Own Organization",
+          "description": "Seed an owned note and assert access succeeds.",
+          "symbol": "test_allow_own_organization",
+          "verifies": [
+            {
+              "criterion": "criterion:allow_owned_note",
+              "description": "Checks a known valid note ID with owner organization."
+            }
+          ],
+          "file": "tests/test_notes.py"
+        },
+        {
+          "id": "deny_other_organization",
+          "name": "Deny Other Organization",
+          "description": "Seed an owned note and assert foreign access is denied.",
+          "symbol": "test_deny_other_organization",
+          "verifies": [
+            {
+              "criterion": "criterion:prevent_cross_organization_access",
+              "description": "Checks a known valid note ID with other organization."
+            }
+          ],
+          "file": "tests/test_notes.py"
+        }
+      ],
+      "flow": [
+        {
+          "id": "read_note",
+          "name": "Read Note",
+          "description": "Read an authorized note.",
+          "level": "container",
+          "scope": "system:team_notes",
+          "trigger": {
+            "description": "Member requests a note",
+            "actor": "actor:member"
+          },
+          "inputs": [],
+          "outcomes": [
+            "Return only a note owned by the caller organization."
+          ],
+          "steps": [
+            {
+              "id": "read",
+              "name": "Read",
+              "description": "read",
+              "performs": "container:application",
+              "inputs": [],
+              "outputs": [],
+              "code": [],
+              "next": [
+                {
+                  "step": "load"
+                }
+              ]
+            },
+            {
+              "id": "load",
+              "name": "Load",
+              "description": "load",
+              "performs": "container:database",
+              "inputs": [],
+              "outputs": [],
+              "code": [],
+              "next": []
+            }
+          ]
+        },
+        {
+          "id": "validate_request",
+          "name": "Validate Request",
+          "description": "Complete both independent request checks before use.",
+          "level": "component",
+          "scope": "container:application",
+          "trigger": {
+            "description": "Validate request identifiers."
+          },
+          "inputs": [],
+          "outcomes": [
+            "Reject invalid identifiers or proceed."
+          ],
+          "expands": {
+            "flow": "flow:read_note",
+            "step": "read"
+          },
+          "steps": [
+            {
+              "id": "prepare",
+              "name": "Prepare",
+              "description": "prepare",
+              "performs": "component:note_repository",
+              "inputs": [],
+              "outputs": [],
+              "code": [
+                "code:validate_request"
+              ],
+              "next": [],
+              "parallel": {
+                "branches": [
+                  "check_id",
+                  "check_org"
+                ],
+                "join": "ready"
+              }
+            },
+            {
+              "id": "check_id",
+              "name": "Check Id",
+              "description": "check id",
+              "performs": "component:note_repository",
+              "inputs": [],
+              "outputs": [],
+              "code": [],
+              "next": [
+                {
+                  "step": "ready"
+                }
+              ]
+            },
+            {
+              "id": "check_org",
+              "name": "Check Org",
+              "description": "check org",
+              "performs": "component:note_repository",
+              "inputs": [],
+              "outputs": [],
+              "code": [],
+              "next": [
+                {
+                  "step": "ready"
+                }
+              ]
+            },
+            {
+              "id": "ready",
+              "name": "Ready",
+              "description": "ready",
+              "performs": "component:note_repository",
+              "inputs": [],
+              "outputs": [],
+              "code": [],
+              "next": []
+            }
+          ]
+        }
+      ],
+      "entity": [
+        {
+          "id": "note",
+          "name": "Note",
+          "description": "An organization-owned note.",
+          "owner": "component:note_repository",
+          "canonical_structure": "data_structure:note_record",
+          "lifecycle": {
+            "states": [
+              "active",
+              "archived"
+            ],
+            "transitions": [
+              {
+                "from": "active",
+                "to": "archived",
+                "condition": "Owner archives note."
+              }
+            ]
+          }
+        }
+      ],
+      "data_structure": [
+        {
+          "id": "note_batch",
+          "name": "Note Batch",
+          "description": "Nested and indexed note payload.",
+          "component": "component:note_repository",
+          "kind": "response",
+          "definition": {
+            "fields": [
+              {
+                "name": "notes",
+                "type": {
+                  "array": {
+                    "ref": "data_structure:note_record"
+                  }
+                },
+                "required": true
+              },
+              {
+                "name": "by_id",
+                "type": {
+                  "map": {
+                    "key": "string",
+                    "value": {
+                      "ref": "data_structure:note_record"
+                    }
+                  }
+                },
+                "required": false
+              },
+              {
+                "name": "metadata",
+                "type": {
+                  "object": [
+                    {
+                      "name": "state",
+                      "type": {
+                        "enum": [
+                          "active",
+                          "archived"
+                        ]
+                      },
+                      "required": true
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "note_record",
+          "name": "Note Record",
+          "description": "Stored note representation.",
+          "component": "component:note_repository",
+          "entity": "entity:note",
+          "kind": "record",
+          "definition": {
+            "fields": [
+              {
+                "name": "id",
+                "type": "integer",
+                "required": true
+              },
+              {
+                "name": "organization",
+                "type": "string",
+                "required": true
+              },
+              {
+                "name": "body",
+                "type": "string",
+                "required": true
+              }
+            ]
+          }
+        }
+      ],
+      "storage": [
+        {
+          "id": "note_table",
+          "name": "Note Table",
+          "description": "SQLite table storing organization notes.",
+          "entity": "entity:note",
+          "structure": "data_structure:note_record",
+          "owner": "component:note_repository",
+          "store": "container:database",
+          "kind": "relational",
+          "location": {
+            "table": "notes"
+          },
+          "access_patterns": [
+            "Read by note ID and organization."
+          ]
+        }
+      ],
+      "specification": [
+        {
+          "id": "note_access",
+          "name": "Note Access",
+          "applies_to": [
+            "system:team_notes"
+          ],
+          "requirements": [
+            {
+              "id": "tenant_isolation",
+              "name": "Tenant Isolation",
+              "statement": "A member cannot read another organization's notes.",
+              "category": "security",
+              "applies_to": [
+                "component:note_repository"
+              ],
+              "acceptance_criteria": [
+                {
+                  "id": "prevent_cross_organization_access",
+                  "description": "Deny a different organization without returning note contents."
+                },
+                {
+                  "id": "allow_owned_note",
+                  "description": "Return the requested note when its organization matches."
+                }
+              ]
+            }
+          ],
+          "content": "# Note access\n\nOrganization ownership is enforced at the storage boundary.\n"
+        }
+      ],
+      "decision": [
+        {
+          "id": "scope_note_reads",
+          "from": "requirement:tenant_isolation",
+          "to": "code:fetch_note",
+          "description": "Filter both note ID and organization at the storage boundary."
+        }
+      ],
+      "document": [
+        {
+          "id": "isolation_design",
+          "name": "Isolation Design",
+          "kind": "explanation",
+          "relates_to": [
+            "requirement:tenant_isolation",
+            "decision:scope_note_reads"
+          ],
+          "content": "Keep ownership checks beside the data query.\n"
+        }
+      ],
+      "project": {
+        "schema_version": "1.0.0",
+        "id": "team_notes",
+        "repository_id": "team_notes_repo",
+        "system": "system:team_notes"
+      },
+      "system": {
+        "id": "team_notes",
+        "name": "Team Notes",
+        "purpose": "Read organization-owned notes.",
+        "boundary": "Notes application and its SQLite store.",
+        "actors": [
+          {
+            "id": "member",
+            "name": "Member",
+            "kind": "person",
+            "role": "Reads notes in their organization."
+          }
+        ],
+        "external_systems": []
+      }
+    },
+    "findings": [
+      {
+        "code": "excluded",
+        "ref": "",
+        "message": "Source excluded by crawler configuration",
+        "severity": "info",
+        "source": "src/__pycache__/notes.cpython-314.pyc"
+      },
+      {
+        "code": "excluded",
+        "ref": "",
+        "message": "Source excluded by crawler configuration",
+        "severity": "info",
+        "source": "tests/__pycache__/test_notes.cpython-314-pytest-9.2.0.pyc"
+      }
+    ],
+    "links": [
+      {
+        "from": "test_case:deny_other_organization",
+        "to": "criterion:prevent_cross_organization_access",
+        "relation": "verifies",
+        "description": "Checks a known valid note ID with other organization."
+      },
+      {
+        "from": "test_case:allow_own_organization",
+        "to": "criterion:allow_owned_note",
+        "relation": "verifies",
+        "description": "Checks a known valid note ID with owner organization."
+      },
+      {
+        "from": "decision:scope_note_reads",
+        "to": "code:fetch_note",
+        "relation": "to",
+        "description": "Filter both note ID and organization at the storage boundary."
+      },
+      {
+        "from": "actor:member",
+        "to": "system:team_notes",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "code:fetch_note",
+        "to": "component:note_repository",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "code:validate_request",
+        "to": "component:note_repository",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "component:note_repository",
+        "to": "container:application",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "container:application",
+        "to": "system:team_notes",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "container:database",
+        "to": "system:team_notes",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "criterion:allow_owned_note",
+        "to": "requirement:tenant_isolation",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "criterion:prevent_cross_organization_access",
+        "to": "requirement:tenant_isolation",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "data_structure:note_batch",
+        "to": "component:note_repository",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "data_structure:note_batch",
+        "to": "data_structure:note_record",
+        "relation": "uses_type"
+      },
+      {
+        "from": "data_structure:note_batch",
+        "to": "data_structure:note_record",
+        "relation": "uses_type"
+      },
+      {
+        "from": "data_structure:note_record",
+        "to": "component:note_repository",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "data_structure:note_record",
+        "to": "entity:note",
+        "relation": "represents"
+      },
+      {
+        "from": "decision:scope_note_reads",
+        "to": "requirement:tenant_isolation",
+        "relation": "from"
+      },
+      {
+        "from": "document:isolation_design",
+        "to": "decision:scope_note_reads",
+        "relation": "explains"
+      },
+      {
+        "from": "document:isolation_design",
+        "to": "requirement:tenant_isolation",
+        "relation": "explains"
+      },
+      {
+        "from": "entity:note",
+        "to": "component:note_repository",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "entity:note",
+        "to": "data_structure:note_record",
+        "relation": "canonical_structure"
+      },
+      {
+        "from": "flow:read_note",
+        "to": "system:team_notes",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "flow:read_note",
+        "to": "actor:member",
+        "relation": "triggered_by"
+      },
+      {
+        "from": "flow:read_note/step:load",
+        "to": "flow:read_note",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "flow:read_note/step:load",
+        "to": "container:database",
+        "relation": "performed_by"
+      },
+      {
+        "from": "flow:read_note/step:read",
+        "to": "flow:read_note",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "flow:read_note/step:read",
+        "to": "container:application",
+        "relation": "performed_by"
+      },
+      {
+        "from": "flow:validate_request",
+        "to": "container:application",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "flow:validate_request",
+        "to": "flow:read_note/step:read",
+        "relation": "expands"
+      },
+      {
+        "from": "flow:validate_request/step:check_id",
+        "to": "flow:validate_request",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "flow:validate_request/step:check_id",
+        "to": "component:note_repository",
+        "relation": "performed_by"
+      },
+      {
+        "from": "flow:validate_request/step:check_org",
+        "to": "flow:validate_request",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "flow:validate_request/step:check_org",
+        "to": "component:note_repository",
+        "relation": "performed_by"
+      },
+      {
+        "from": "flow:validate_request/step:prepare",
+        "to": "flow:validate_request",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "flow:validate_request/step:prepare",
+        "to": "code:validate_request",
+        "relation": "code"
+      },
+      {
+        "from": "flow:validate_request/step:prepare",
+        "to": "component:note_repository",
+        "relation": "performed_by"
+      },
+      {
+        "from": "flow:validate_request/step:ready",
+        "to": "flow:validate_request",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "flow:validate_request/step:ready",
+        "to": "component:note_repository",
+        "relation": "performed_by"
+      },
+      {
+        "from": "project:team_notes",
+        "to": "system:team_notes",
+        "relation": "models"
+      },
+      {
+        "from": "requirement:tenant_isolation",
+        "to": "component:note_repository",
+        "relation": "applies_to"
+      },
+      {
+        "from": "requirement:tenant_isolation",
+        "to": "specification:note_access",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "specification:note_access",
+        "to": "system:team_notes",
+        "relation": "applies_to"
+      },
+      {
+        "from": "storage:note_table",
+        "to": "component:note_repository",
+        "relation": "belongs_to"
+      },
+      {
+        "from": "storage:note_table",
+        "to": "entity:note",
+        "relation": "entity"
+      },
+      {
+        "from": "storage:note_table",
+        "to": "container:database",
+        "relation": "store"
+      },
+      {
+        "from": "storage:note_table",
+        "to": "data_structure:note_record",
+        "relation": "structure"
+      }
+    ],
+    "locations": {
+      "system:team_notes": {
+        "file": ".forge/system.yaml",
+        "line": 1
+      },
+      "actor:member": {
+        "file": ".forge/system.yaml",
+        "line": 1
+      },
+      "container:application": {
+        "file": ".forge/containers.yaml",
+        "line": 1
+      },
+      "container:database": {
+        "file": ".forge/containers.yaml",
+        "line": 1
+      },
+      "flow:read_note": {
+        "file": ".forge/containers.yaml",
+        "line": 1
+      },
+      "entity:note": {
+        "file": ".forge/entities.yaml",
+        "line": 1
+      },
+      "decision:scope_note_reads": {
+        "file": ".forge/decisions.yaml",
+        "line": 1
+      },
+      "specification:note_access": {
+        "file": ".forge/specifications/note_access.md",
+        "line": 1
+      },
+      "requirement:tenant_isolation": {
+        "file": ".forge/specifications/note_access.md",
+        "line": 1
+      },
+      "criterion:prevent_cross_organization_access": {
+        "file": ".forge/specifications/note_access.md",
+        "line": 1
+      },
+      "criterion:allow_owned_note": {
+        "file": ".forge/specifications/note_access.md",
+        "line": 1
+      },
+      "document:isolation_design": {
+        "file": ".forge/knowledge/isolation.md",
+        "line": 1
+      },
+      "component:note_repository": {
+        "file": "src/notes.py",
+        "line": 6
+      },
+      "code:fetch_note": {
+        "file": "src/notes.py",
+        "line": 15
+      },
+      "data_structure:note_record": {
+        "file": "src/notes.py",
+        "line": 31
+      },
+      "data_structure:note_batch": {
+        "file": "src/notes.py",
+        "line": 51
+      },
+      "storage:note_table": {
+        "file": "src/notes.py",
+        "line": 83
+      },
+      "flow:validate_request": {
+        "file": "src/notes.py",
+        "line": 98
+      },
+      "code:validate_request": {
+        "file": "src/notes.py",
+        "line": 155
+      },
+      "test_case:deny_other_organization": {
+        "file": "tests/test_notes.py",
+        "line": 11
+      },
+      "test_case:allow_own_organization": {
+        "file": "tests/test_notes.py",
+        "line": 28
+      },
+      "flow:read_note/step:read": {
+        "file": ".forge/containers.yaml",
+        "line": 1
+      },
+      "flow:read_note/step:load": {
+        "file": ".forge/containers.yaml",
+        "line": 1
+      },
+      "flow:validate_request/step:prepare": {
+        "file": "src/notes.py",
+        "line": 98
+      },
+      "flow:validate_request/step:check_id": {
+        "file": "src/notes.py",
+        "line": 98
+      },
+      "flow:validate_request/step:check_org": {
+        "file": "src/notes.py",
+        "line": 98
+      },
+      "flow:validate_request/step:ready": {
+        "file": "src/notes.py",
+        "line": 98
+      }
+    },
+    "history": [],
+    "source": {
+      "revision": "6cfc59d0b6865e32f25d32fd73664625f7fada06",
+      "tree_state": "dirty",
+      "input_digest": "d3c9a7034a9a84ed0eb5057e4a647152c2a6ccb8bc3a4186e0b12e99597bb1e2",
+      "model_digest": "e4fd1dc4fc60ef72249e708813c7dc9f5bef0c6f88f8a9b722a3ea88a79239f3",
+      "files": null
+    },
+    "freshness": {
+      "system:team_notes": "unreviewed",
+      "actor:member": "unreviewed",
+      "container:application": "unreviewed",
+      "container:database": "unreviewed",
+      "component:note_repository": "unreviewed",
+      "code:fetch_note": "unreviewed",
+      "code:validate_request": "unreviewed",
+      "test_case:allow_own_organization": "unreviewed",
+      "test_case:deny_other_organization": "unreviewed",
+      "flow:read_note": "unreviewed",
+      "flow:read_note/step:read": "unreviewed",
+      "flow:read_note/step:load": "unreviewed",
+      "flow:validate_request": "unreviewed",
+      "flow:validate_request/step:prepare": "unreviewed",
+      "flow:validate_request/step:check_id": "unreviewed",
+      "flow:validate_request/step:check_org": "unreviewed",
+      "flow:validate_request/step:ready": "unreviewed",
+      "entity:note": "unreviewed",
+      "data_structure:note_batch": "unreviewed",
+      "data_structure:note_record": "unreviewed",
+      "storage:note_table": "unreviewed",
+      "specification:note_access": "unreviewed",
+      "requirement:tenant_isolation": "unreviewed",
+      "criterion:prevent_cross_organization_access": "unreviewed",
+      "criterion:allow_owned_note": "unreviewed",
+      "decision:scope_note_reads": "unreviewed",
+      "document:isolation_design": "unreviewed"
+    }
+  },
+  "finding": {
+    "code": "missing_test",
+    "ref": "criterion:example",
+    "message": "No tests",
+    "severity": "warning",
+    "source": ".forge/specifications/example.md"
+  },
+  "link": {
+    "from": "actor:member",
+    "to": "system:team_notes",
+    "relation": "belongs_to"
+  },
+  "source_identity": {
+    "revision": "6cfc59d0b6865e32f25d32fd73664625f7fada06",
+    "tree_state": "dirty",
+    "input_digest": "d3c9a7034a9a84ed0eb5057e4a647152c2a6ccb8bc3a4186e0b12e99597bb1e2",
+    "model_digest": "e4fd1dc4fc60ef72249e708813c7dc9f5bef0c6f88f8a9b722a3ea88a79239f3",
+    "files": null
+  },
+  "history_entry": {
+    "owner": "decision:old",
+    "target": "code:old",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "owner_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "project_settings": {
+    "version": 1,
+    "projectId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "model": {
+      "id": "example",
+      "system": "system:example"
+    }
+  },
+  "entity_shape": {
+    "entity": "entity:note",
+    "definition": {
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    }
+  }
+}

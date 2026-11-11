@@ -1,0 +1,11 @@
+{
+  "path": [
+    "component",
+    {
+      "id": "note_repository"
+    },
+    "parent_component"
+  ],
+  "value": "component:note_repository",
+  "expected": "ownership_cycle"
+}

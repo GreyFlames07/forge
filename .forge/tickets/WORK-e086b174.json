@@ -1,0 +1,43 @@
+{
+  "acceptance": [
+    {
+      "description": "Closing or reselecting a modified ticket asks whether to discard unsaved edits.",
+      "id": "AC1"
+    },
+    {
+      "description": "Keep editing preserves every edited field; Discard restores the saved version or closes the editor.",
+      "id": "AC2"
+    },
+    {
+      "description": "Saved unchanged tickets close without prompting.",
+      "id": "AC3"
+    },
+    {
+      "description": "Reloading or leaving the page warns about unsaved changes, including dashboard navigation.",
+      "id": "AC4"
+    },
+    {
+      "description": "Component tests and a real browser create-save-edit-cancel-save-reload journey pass; reports remain inspectable outside Forge.",
+      "id": "AC5"
+    }
+  ],
+  "delivery": {
+    "base_branch": "codex/project-workbench",
+    "working_branch": "codex/WORK-e086b174-unsaved-ticket"
+  },
+  "description": "Self-hosted Forge acceptance ticket. Fix Close and reselecting the current ticket silently discarding unsaved edits; also protect navigation/reload. Keep changes narrowly scoped; preserve existing unrelated work. Add focused component tests and real browser coverage, maintain the Forge model annotations, and report native evidence. Do not commit, push, deploy, or change unrelated files.",
+  "id": "WORK-e086b174",
+  "model_refs": [
+    "code:manage_project_tickets"
+  ],
+  "priority": "normal",
+  "status": "ready",
+  "title": "Prevent accidental loss of unsaved ticket changes",
+  "type": "bug",
+  "verification": {
+    "unit": {
+      "command": "npm --prefix apps/dashboard test -- src/project-page.test.tsx"
+    }
+  },
+  "version": 1
+}

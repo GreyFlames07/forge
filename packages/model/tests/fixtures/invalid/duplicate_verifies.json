@@ -1,0 +1,18 @@
+{
+  "path": [
+    "test_case",
+    0,
+    "verifies"
+  ],
+  "value": [
+    {
+      "criterion": "criterion:allow_owned_note",
+      "description": "a"
+    },
+    {
+      "criterion": "criterion:allow_owned_note",
+      "description": "b"
+    }
+  ],
+  "expected": "duplicate_verification"
+}

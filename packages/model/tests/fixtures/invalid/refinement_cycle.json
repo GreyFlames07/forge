@@ -1,0 +1,15 @@
+{
+  "path": [
+    "specification",
+    {
+      "id": "note_access"
+    },
+    "requirements",
+    0,
+    "refines"
+  ],
+  "value": [
+    "requirement:tenant_isolation"
+  ],
+  "expected": "refinement_cycle"
+}

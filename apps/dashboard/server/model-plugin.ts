@@ -1,0 +1,27 @@
+import { localApi } from "./local-api";
+import { fileURLToPath } from "node:url";
+import type { Plugin } from "vite";
+const repository = fileURLToPath(new URL("../../../", import.meta.url));
+
+/** Development uses the same live server as the installed CLI. Builds contain UI only. */
+// @forge:code
+// id: serve_dashboard_snapshot
+// name: Serve Live Dashboard Model
+// description: Proxy model and operation requests to the packaged local server.
+// component: component:cli_dashboard
+// @forge:end
+export function modelPlugin(): Plugin {
+  return {
+    name: "forge-local-api",
+    configureServer(server) {
+      const api = localApi(process.env.FORGE_MODEL_PYTHON || `${repository}packages/cli/.venv/bin/python`,
+        process.env.FORGE_MODEL_ROOT || repository,
+        {...process.env, PYTHONPATH: `${repository}packages/model/src:${repository}packages/cli/src`});
+      server.httpServer?.once("close", api.close);
+      server.middlewares.use((request, response, next) => {
+        if (request.url?.startsWith("/api/forge/") || request.url?.split("?")[0] === "/forge-model.json") api.handle(request, response);
+        else next();
+      });
+    },
+  };
+}

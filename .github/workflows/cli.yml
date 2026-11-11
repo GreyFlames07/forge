@@ -1,0 +1,25 @@
+name: Workbench CLI validation
+on:
+  push:
+  pull_request:
+
+jobs:
+  cli:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+      - run: make cli-install
+      - run: npm --prefix apps/dashboard ci
+      - run: make cli-check

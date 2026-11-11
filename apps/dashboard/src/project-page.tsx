@@ -19,7 +19,7 @@ function fresh(): Ticket {
 // @forge:code
 // id: manage_project_tickets
 // name: Manage Project Tickets
-// description: Search and clear ticket queries; create and edit model-linked tickets with explicit discard protection for editor and navigation changes; launch agents and show process state separately from verification.
+// description: Search ticket queries ignoring surrounding whitespace without changing the input, and clear queries; create and edit model-linked tickets with explicit discard protection for editor and navigation changes; launch agents and show process state separately from verification.
 // component: component:dashboard_workbench
 // @forge:end
 export function ProjectPage() {
@@ -77,7 +77,7 @@ export function ProjectPage() {
       window.removeEventListener('popstate', pop, true);
     };
   }, [dirty]);
-  const visible = data.tickets.filter(row => (filter==='all'||row.ticket.status===filter) && `${row.ticket.id} ${row.ticket.title}`.toLowerCase().includes(search.toLowerCase()));
+  const visible = data.tickets.filter(row => (filter==='all'||row.ticket.status===filter) && `${row.ticket.id} ${row.ticket.title}`.toLowerCase().includes(search.trim().toLowerCase()));
   const card = (row: WorkState['tickets'][number]) => <li key={row.ticket.id}><button disabled={busy} className={`w-full rounded-sm border bg-background p-3 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring ${ticket?.id===row.ticket.id?'ring-1 ring-ring':''}`} onClick={()=>leave(()=>choose(row.ticket,row.revision))}><span className="block text-xs text-muted-foreground">{row.ticket.id} · {row.ticket.priority} · {row.ticket.status.replaceAll('_',' ')}</span><span className="block break-words text-sm font-medium">{row.ticket.title}</span><TicketProgress row={row} data={data}/></button></li>;
   return <section className="flex h-full min-h-0 flex-col gap-4 overflow-auto" aria-label="Project management">
     <Dialog.Root open={!!pending} onOpenChange={open=>{if(!open)setPending(null);}}>

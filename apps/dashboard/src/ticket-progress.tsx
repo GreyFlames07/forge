@@ -38,8 +38,8 @@ export function currentTicketRevision() {
   return source?.tree_state === 'dirty' ? null : source?.revision;
 }
 
-export function TicketProgress({ row, data, detailed = false }: { row: Row; data: WorkState; detailed?: boolean }) {
-  const progress = ticketProgress(row, data, currentTicketRevision());
+export function TicketProgress({ row, data, detailed = false, revision, sourceDirty }: { row: Row; data: WorkState; detailed?: boolean; revision?: string | null; sourceDirty?: boolean }) {
+  const progress = ticketProgress(row, data, revision === undefined ? currentTicketRevision() : revision);
   return <div className={detailed ? 'space-y-2 rounded-sm border bg-muted/30 p-4 text-sm' : 'mt-3 space-y-1 text-xs text-muted-foreground'}>
     <p>Agent: {progress.agent}</p>
     <p className={progress.verified ? 'font-medium text-foreground' : ''}>{progress.evidenceLabel} · {progress.passed}/{progress.total} acceptance checks</p>
@@ -47,7 +47,7 @@ export function TicketProgress({ row, data, detailed = false }: { row: Row; data
       <p>Workflow: <strong>{ticketStages.find(([status]) => status === row.ticket.status)?.[1]}</strong> (declared)</p>
       {row.ticket.status === 'done' && !progress.verified && <p role="status">Marked done, but current acceptance evidence does not verify completion.</p>}
       <p>{progress.next}</p>
-      {cachedModel()?.source?.tree_state === 'dirty' && <p>Current checkout has uncommitted changes; commit-bound evidence cannot verify this working tree.</p>}
+      {(sourceDirty ?? (cachedModel()?.source?.tree_state === 'dirty')) && <p>Current checkout has uncommitted changes; commit-bound evidence cannot verify this working tree.</p>}
       <p className="text-xs text-muted-foreground">Unit and deployed E2E evidence must match the saved ticket and current clean revision. Agent exit and workflow status do not prove completion.</p>
     </>}
   </div>;

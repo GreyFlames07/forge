@@ -1,0 +1,3 @@
+interface:
+  display_name: "Forge Model Maintain"
+  short_description: "Reconcile model freshness and migrate Forge formats"

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Forge Test"
+  short_description: "Verify real behaviour with unit and infrastructure tests"

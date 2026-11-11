@@ -7,7 +7,8 @@
   ],
   "delivery": {
     "base_branch": "codex/factory-verification-repair",
-    "working_branch": "codex/factory-e2e-integration"
+    "working_branch": "codex/factory-e2e-integration",
+    "pull_request": "https://github.com/GreyFlames07/forge/pull/37"
   },
   "description": "Factory end-to-end trial. Ticket search should ignore leading and trailing whitespace without changing the visible input, while preserving the current status filter and board/list views. Work in this isolated checkout on its current codex/factory-e2e-integration branch. Add focused unit and real-browser regression tests. You are authorized to commit the ticket and your narrowly scoped changes, push this branch, and open a draft PR targeting codex/factory-verification-repair. Record its URL in this ticket, commit and push that update, then run unit and real local-infrastructure browser checks against the final clean commit. Import and link honest native evidence for AC1, including the tested commit and deployed revision if actually applicable. Do not merge or deploy production. Report exact PR, commit, test commands and any unverified evidence.",
   "id": "WORK-ee64733e",

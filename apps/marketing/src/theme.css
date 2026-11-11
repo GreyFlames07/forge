@@ -1,0 +1,72 @@
+/* Shared Model-page palette. All pages consume these semantic roles. */
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #242521;
+  --primary: #222320;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f3;
+  --surface-selected: #eaeae7;
+  --muted-foreground: #62625e;
+  --border: #d9d9d7;
+  --line-strong: #858580;
+  --focus-ring: #62625e;
+  --navigation-accent: #ff8054;
+  --error-text: #a33124;
+  --inverse-background: #222320;
+  --inverse-foreground: #f4f4f3;
+  --inverse-muted: #bdbdb7;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #191a18;
+  --foreground: #eeeeea;
+  --primary: #eeeeea;
+  --primary-foreground: #191a18;
+  --secondary: #242521;
+  --surface-selected: #33342f;
+  --muted-foreground: #b6b7af;
+  --border: #454640;
+  --line-strong: #85867d;
+  --focus-ring: #b6b7af;
+  --error-text: #ff9e8c;
+  --inverse-background: #11120f;
+}
+
+/* Animate the shared colours once at the root so every surface follows the
+   same clock. Registered colours also reverse smoothly on repeated toggles. */
+@property --background { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --foreground { syntax: "<color>"; inherits: true; initial-value: #242521; }
+@property --primary { syntax: "<color>"; inherits: true; initial-value: #222320; }
+@property --primary-foreground { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --secondary { syntax: "<color>"; inherits: true; initial-value: #f4f4f3; }
+@property --surface-selected { syntax: "<color>"; inherits: true; initial-value: #eaeae7; }
+@property --muted-foreground { syntax: "<color>"; inherits: true; initial-value: #62625e; }
+@property --border { syntax: "<color>"; inherits: true; initial-value: #d9d9d7; }
+@property --line-strong { syntax: "<color>"; inherits: true; initial-value: #858580; }
+@property --focus-ring { syntax: "<color>"; inherits: true; initial-value: #62625e; }
+@property --navigation-accent { syntax: "<color>"; inherits: true; initial-value: #ff8054; }
+@property --error-text { syntax: "<color>"; inherits: true; initial-value: #a33124; }
+@property --inverse-background { syntax: "<color>"; inherits: true; initial-value: #222320; }
+@property --inverse-foreground { syntax: "<color>"; inherits: true; initial-value: #f4f4f3; }
+@property --inverse-muted { syntax: "<color>"; inherits: true; initial-value: #bdbdb7; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    transition: --background 520ms cubic-bezier(.4, 0, .2, 1),
+      --foreground 520ms cubic-bezier(.4, 0, .2, 1),
+      --primary 520ms cubic-bezier(.4, 0, .2, 1),
+      --primary-foreground 520ms cubic-bezier(.4, 0, .2, 1),
+      --secondary 520ms cubic-bezier(.4, 0, .2, 1),
+      --surface-selected 520ms cubic-bezier(.4, 0, .2, 1),
+      --muted-foreground 520ms cubic-bezier(.4, 0, .2, 1),
+      --border 520ms cubic-bezier(.4, 0, .2, 1),
+      --line-strong 520ms cubic-bezier(.4, 0, .2, 1),
+      --focus-ring 520ms cubic-bezier(.4, 0, .2, 1),
+      --navigation-accent 520ms cubic-bezier(.4, 0, .2, 1),
+      --error-text 520ms cubic-bezier(.4, 0, .2, 1),
+      --inverse-background 520ms cubic-bezier(.4, 0, .2, 1),
+      --inverse-foreground 520ms cubic-bezier(.4, 0, .2, 1),
+      --inverse-muted 520ms cubic-bezier(.4, 0, .2, 1);
+  }
+}

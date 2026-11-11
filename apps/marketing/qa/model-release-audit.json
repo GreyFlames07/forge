@@ -1,0 +1,75 @@
+{
+  "date": "2026-10-29",
+  "scope": "Marketing /model page; production Vite build, no deployment",
+  "result": "No unresolved blocker found in the tested model-page scope",
+  "fixes": [
+    "Restore focus to the Details opener when a popup closes",
+    "Stack flow steps and parallel branches on narrow screens",
+    "Make narrow popup tab menus scrollable without overlapping labels",
+    "Keep detail labels and values readable on phones",
+    "Keep mobile diagrams readable with local horizontal scrolling",
+    "Raise secondary text contrast",
+    "Split production JavaScript into stable cacheable chunks"
+  ],
+  "verification": {
+    "automated_tests": 68,
+    "typescript_and_production_build": "pass; no chunk-size warning",
+    "diagram_selections_both_modes": 74,
+    "popup_categories": 25,
+    "disclosure_interactions": 39,
+    "popup_layout_checks": 42,
+    "viewports": [
+      [
+        320,
+        740
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        768,
+        1024
+      ],
+      [
+        1024,
+        600
+      ],
+      [
+        530,
+        487
+      ],
+      [
+        1059,
+        974
+      ]
+    ],
+    "rapid_mode_toggle_anchor_y_before_after": [
+      214.2265625,
+      214.2265625
+    ],
+    "keyboard": "All popup categories tested with ArrowRight; Escape returns focus; 18 consecutive Tab presses remained in the dialog",
+    "accessibility_tree": "One exposed tabpanel per category; inactive panels hidden and inert; dialogs named and described",
+    "reduced_motion": "Regression test verifies immediate Files mode switch; CSS reviewed for popup, tab, graph and route motion overrides",
+    "console_errors_or_warnings_in_final_browser_check": [],
+    "content_source": "docs/product-model-glossary.md; locally authored illustrative examples remain independent"
+  },
+  "performance": {
+    "simulated_network_mbps": 1.6,
+    "simulated_request_latency_ms": 150,
+    "compression": "gzip; no-store; aggregate server bandwidth limit",
+    "navigation_and_accessible_page_ms": 2521,
+    "measurement": "Wall time including browser-tool overhead on local desktop; not LCP, INP or a field metric",
+    "largest_js_chunk_kb_before": 702.4,
+    "largest_js_chunk_kb_after": 367.0,
+    "total_gzipped_js_kb": 222.86,
+    "note": "Chunk split improves caching; total download size is roughly unchanged"
+  },
+  "limits": [
+    "One desktop in-app browser engine, not a real-device or cross-browser certification",
+    "200% reflow checked using a half-sized CSS viewport; native browser zoom was not controlled",
+    "Accessibility tree and keyboard checked; no spoken screen-reader session",
+    "Reduced motion verified in regression tests and CSS, not by changing the host OS setting",
+    "Deployment/CDN behavior, live authentication, billing and other pages are outside this model-page release pass"
+  ]
+}

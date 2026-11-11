@@ -19,7 +19,8 @@ test('traces requirements to authored tests and keeps controls inside the viewpo
   await page.getByRole('button', { name: 'Tenant isolation Access' }).click();
   await page.getByRole('button', {name: 'Deny foreign records.', exact: true}).click();
   await page.getByRole('button', { name: 'Reject foreign reads', exact: true }).click();
-  await expect(page.getByText('No execution result linked to this test case.')).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'What this test does'})).toBeVisible();
+  await expect(page.getByText('No execution result linked to this test case.')).toHaveCount(0);
   await tableView(page, 'Test cases');
   await expect(page.getByRole('columnheader', { name: 'Criteria linked' })).toBeVisible();
   await expect(page.getByRole('tablist', {name: 'Validation view'}).getByRole('tab')).toHaveCount(2);

@@ -190,7 +190,7 @@ export function DataPage({ theme, headerActions }: { theme: "light" | "dark"; he
             <span className="ml-auto text-xs text-muted-foreground">{graph.visible.length} of {graph.items.length}</span>
           </div>
           {!graph.visible.length ? <p role="status" className="p-8 text-sm text-muted-foreground">{search ? "No matching records." : (scope === "entities" || scope === "business") ? "No entities documented. Check Unassigned structures for standalone definitions." : "No unassigned structures documented."}</p> : view === "table" ?
-            <div className="min-h-0 overflow-auto"><Table aria-label={(scope === "entities" || scope === "business") ? "Entities" : scope === "structures" ? "Structures" : "Unassigned structures"}>
+            <div className="min-h-0 overflow-auto"><Table aria-label={(scope === "entities" || scope === "business") ? "Entities" : scope === "structures" ? "Structures" : scope === "unassigned" ? "Unassigned structures" : "All records"}>
               <TableHeader><TableRow>{(["name", "owner", "structure", "storage"] as const).map((key) => <TableHead key={key} className="px-3 text-left" aria-sort={sort.key === key ? sort.descending ? "descending" : "ascending" : "none"}><Button variant="ghost" className="h-auto justify-start gap-1 px-0 py-2 text-left text-xs has-[>svg]:px-0" onClick={() => setSort({ key, descending: sort.key === key ? !sort.descending : false })}>{({ name: "Name", owner: "Owner", structure: "Structure", storage: "Storage" })[key]}<ArrowUpDown className="size-3" /></Button></TableHead>)}</TableRow></TableHeader>
               <TableBody>{rows.map((entry) => <TableRow key={entry.id} data-state={entry.id === item?.id ? "selected" : undefined} className="cursor-pointer" onClick={() => select(entry.id)}>
                 <TableCell className="px-3 align-top"><Button variant="ghost" aria-pressed={entry.id === item?.id} className="h-auto w-full justify-start whitespace-normal p-0 text-left text-xs leading-5 font-medium" onClick={() => select(entry.id)}>{entry.name}</Button></TableCell>
@@ -203,7 +203,7 @@ export function DataPage({ theme, headerActions }: { theme: "light" | "dark"; he
             <ReactFlowProvider>
               <ReactFlow nodes={nodes} edges={graph.edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} colorMode={theme} proOptions={{ hideAttribution: true }}
                  minZoom={.001} maxZoom={1.8} nodesDraggable={false} nodesConnectable={false} nodesFocusable={false} edgesFocusable={false} elementsSelectable={false} deleteKeyCode={null} zoomOnDoubleClick={false}>
-                <FitContext minZoom={.1} bounds={graph.bounds} frameKey={JSON.stringify([nodes.map((node) => node.id), graph.bounds])} onReady={ready} />
+                <FitContext minZoom={.55} bounds={graph.bounds} frameKey={JSON.stringify([nodes.map((node) => node.id), graph.bounds])} onReady={ready} />
                 <ViewControls bounds={graph.bounds} />
                 {!graph.edges.length && <Panel position="top-left"><span className="rounded-sm bg-background px-2 py-1 text-xs text-muted-foreground">No declared relationships</span></Panel>}
               </ReactFlow>

@@ -28,7 +28,7 @@ function model(count = 2): Snapshot {
 
 async function open(page: Page, snapshot: Snapshot, query = "") {
   await page.route("**/forge-model.json", (route) => route.fulfill({ json: snapshot }));
-  await page.goto(`/?page=Data${query}`);
+  await page.goto(`/?page=Data&dataScope=all${query}`);
   await expect(page.getByRole("button", { name: "Inspect Note 0", exact: true })).toBeVisible();
 }
 
@@ -67,7 +67,7 @@ test("view switching preserves standalone selection and keyboard access", async 
   const table = page.getByRole("tab", { name: "Table", exact: true });
   await table.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("table", { name: "Unassigned structures" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "All records" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Detached structure", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("tab", { name: "Diagram", exact: true }).click();
   await expect(standalone).toHaveAttribute("aria-pressed", "true");
@@ -98,7 +98,7 @@ test("large models open at readable zoom; explicit fit shows every record", asyn
 test("failed refresh keeps the last diagram and recovers on retry", async ({ page }) => {
   let fail = false;
   await page.route("**/forge-model.json", (route) => fail ? route.fulfill({ status: 503, body: "Unavailable" }) : route.fulfill({ json: model() }));
-  await page.goto("/?page=Data");
+  await page.goto("/?page=Data&dataScope=all");
   await expect(page.getByRole("button", { name: "Inspect Note 0", exact: true })).toBeVisible();
   fail = true;
   await page.getByRole("button", { name: "Refresh model", exact: true }).click();
@@ -114,7 +114,7 @@ test("view transitions settle on the latest choice and preserve diagram fitting"
   await open(page, model());
   const panel = page.locator('.data-view-panel');
   await page.getByRole('tab', { name: 'Table', exact: true }).click();
-  await expect(page.getByRole('table', { name: 'Entities', exact: true })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'All records', exact: true })).toBeVisible();
   await expect(panel).toHaveCSS('opacity', '1');
   await expect.poll(() => page.locator('.data-view-toggle').evaluate((toggle) => getComputedStyle(toggle, '::before').transform)).toBe('matrix(1, 0, 0, 1, 77, 0)');
   await page.getByRole('tab', { name: 'Diagram', exact: true }).click();

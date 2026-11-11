@@ -45,8 +45,8 @@ test('Data view switches keep header control positions stable', async ({ page })
   await page.goto('/?page=Data');
   const header = page.locator('.dashboard-header');
   const scope = header.getByRole('combobox', { name: 'Data scope' });
-  await expect(scope).toBeDisabled();
-  await expect(scope).toContainText('All records');
+  await expect(scope).toBeEnabled();
+  await expect(scope).toContainText('Business entities');
   const toggle = header.getByRole('tablist');
   await expect(toggle).toBeVisible();
   // Let initial page entry settle; sample throughout both view transitions.

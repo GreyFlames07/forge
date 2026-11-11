@@ -1,0 +1,27 @@
+{
+  "acceptance": [
+    {
+      "description": "Clear search is available when a search is entered and restores tickets when selected.",
+      "id": "AC1"
+    }
+  ],
+  "delivery": {
+    "base_branch": "codex/ticket-review-board",
+    "working_branch": "codex/WORK-e5c24672-clear-search"
+  },
+  "description": "Add a small accessible Clear search button beside the Project management ticket search when text is present. Clicking it clears the query and restores matching tickets. Keep the change narrowly scoped and preserve all unrelated work. Run a focused component test and a real local browser check. Do not commit, push or deploy. Report what was verified and what remains unverified.",
+  "id": "WORK-e5c24672",
+  "model_refs": [
+    "code:manage_project_tickets"
+  ],
+  "priority": "normal",
+  "status": "ready",
+  "title": "Clear ticket search in one click",
+  "type": "feature",
+  "verification": {
+    "unit": {
+      "command": "npm --prefix apps/dashboard test -- src/project-page.test.tsx"
+    }
+  },
+  "version": 1
+}

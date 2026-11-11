@@ -1,0 +1,22 @@
+{
+  "path": [
+    "data_structure",
+    0,
+    "definition"
+  ],
+  "value": {
+    "fields": [
+      {
+        "name": "x",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "x",
+        "type": "integer",
+        "required": false
+      }
+    ]
+  },
+  "expected": "duplicate_field"
+}

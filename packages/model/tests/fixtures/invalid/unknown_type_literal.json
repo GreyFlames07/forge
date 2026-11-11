@@ -1,0 +1,17 @@
+{
+  "path": [
+    "data_structure",
+    0,
+    "definition"
+  ],
+  "value": {
+    "fields": [
+      {
+        "name": "x",
+        "type": "member",
+        "required": true
+      }
+    ]
+  },
+  "expected": "schema"
+}

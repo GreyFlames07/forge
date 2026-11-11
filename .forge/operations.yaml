@@ -1,0 +1,24 @@
+schema_version: 1.0.0
+operations:
+  deploy/local:
+    description: Start a tracked Forge local target after checking for occupied ports.
+    environment: local
+
+    timeout: 90s
+    requires: [python3, npm]
+    require_healthy: true
+    inputs:
+      target:
+        default: dashboard
+        enum: [dashboard, commercial]
+  observe/local:
+    description: Observe model-declared endpoints for the selected environment.
+    environment: local
+
+    timeout: 60s
+  test/local:
+    description: Run product Python, dashboard, browser and isolated commercial tests with model-linked evidence.
+    environment: local
+
+    timeout: 30m
+    requires: [npm, docker]

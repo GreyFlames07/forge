@@ -1,0 +1,621 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@custom-variant dark (&:is(.dark *));
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+:root {
+  --radius: 0.3rem;
+  --background: #ffffff;
+  --foreground: #242521;
+  --card: #ffffff;
+  --card-foreground: #242521;
+  --popover: #ffffff;
+  --popover-foreground: #242521;
+  --primary: #ff8054;
+  --primary-foreground: #242521;
+  --secondary: #f4f3f0;
+  --secondary-foreground: #242521;
+  --muted: #f4f3f0;
+  --muted-foreground: #6b6d66;
+  --accent: #f4f3f0;
+  --accent-foreground: #242521;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: #e6e6e1;
+  --input: #e6e6e1;
+  --ring: #ff8054;
+  --sidebar: var(--background);
+  --sidebar-foreground: #242521;
+  --sidebar-primary: #ff8054;
+  --sidebar-primary-foreground: #242521;
+  --sidebar-accent: #f4f3f0;
+  --sidebar-accent-foreground: #242521;
+  --sidebar-border: #e6e6e1;
+  --sidebar-ring: #ff8054;
+}
+.dark {
+  --background: #20211e;
+  --foreground: #f4f3f0;
+  --card: #272824;
+  --card-foreground: #f4f3f0;
+  --popover: #272824;
+  --popover-foreground: #f4f3f0;
+  --primary: #ff8054;
+  --primary-foreground: #171717;
+  --secondary: #30312c;
+  --secondary-foreground: #f4f3f0;
+  --muted: #30312c;
+  --muted-foreground: #b3b5ac;
+  --accent: #30312c;
+  --accent-foreground: #f4f3f0;
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: #ff8054;
+  --sidebar: var(--background);
+  --sidebar-foreground: #f4f3f0;
+  --sidebar-primary: #ff8054;
+  --sidebar-primary-foreground: #171717;
+  --sidebar-accent: #30312c;
+  --sidebar-accent-foreground: #f4f3f0;
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: #ff8054;
+}
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+}
+
+/* Interpolate the shared palette once so every surface, label and SVG stays
+   synchronized. Geometry and component interaction transitions stay independent. */
+@property --background {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #242521;
+}
+@property --card {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --card-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #242521;
+}
+@property --popover {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --popover-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #242521;
+}
+@property --primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ff8054;
+}
+@property --primary-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #242521;
+}
+@property --secondary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4f3f0;
+}
+@property --secondary-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #242521;
+}
+@property --muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4f3f0;
+}
+@property --muted-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6b6d66;
+}
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4f3f0;
+}
+@property --accent-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #242521;
+}
+@property --destructive {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(0.577 0.245 27.325);
+}
+@property --border {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e6e6e1;
+}
+@property --input {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e6e6e1;
+}
+@property --ring {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ff8054;
+}
+@property --sidebar-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #242521;
+}
+@property --sidebar-primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ff8054;
+}
+@property --sidebar-primary-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #242521;
+}
+@property --sidebar-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4f3f0;
+}
+@property --sidebar-accent-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #242521;
+}
+@property --sidebar-border {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e6e6e1;
+}
+@property --sidebar-ring {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ff8054;
+}
+html {
+  color-scheme: light;
+  transition-property: --background, --foreground, --card, --card-foreground, --popover, --popover-foreground, --primary, --primary-foreground, --secondary, --secondary-foreground, --muted, --muted-foreground, --accent, --accent-foreground, --destructive, --border, --input, --ring, --sidebar-foreground, --sidebar-primary, --sidebar-primary-foreground, --sidebar-accent, --sidebar-accent-foreground, --sidebar-border, --sidebar-ring;
+  transition-duration: 460ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+html.dark {
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { transition: none; }
+}
+
+/* Original Forge logo lettering, extracted from the supplied brand asset. */
+@font-face {
+  font-family: "Forge Urbanist";
+  src: url("/fonts/urbanist-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+.forge-wordmark {
+  font:
+    400 29px/1.25 "Forge Urbanist",
+    sans-serif;
+  letter-spacing: normal;
+  padding-right: 2px;
+}
+
+/* Keep the sidebar and content edge moving together in both directions. */
+[data-slot="sidebar-gap"],
+[data-slot="sidebar-container"],
+[data-slot="sidebar-menu-button"] {
+  transition-duration: 260ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.forge-mark,
+.forge-mark svg {
+  transition:
+    width 260ms ease-out,
+    height 260ms ease-out;
+}
+.forge-wordmark {
+  opacity: 1;
+  max-width: 100px;
+  transition:
+    opacity 180ms ease-out,
+    max-width 260ms ease-out;
+}
+[data-collapsible="icon"] .forge-wordmark {
+  opacity: 0;
+  max-width: 0;
+  padding-right: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  [data-slot="sidebar-menu-button"],
+  .forge-mark,
+  .forge-mark svg,
+  .forge-wordmark {
+    transition: none;
+  }
+}
+
+.c1-canvas .react-flow {
+  --xy-background-color: var(--background);
+  --xy-node-boxshadow-hover-default: none;
+  --xy-node-boxshadow-selected-default: none;
+}
+.c1-canvas .react-flow__edgelabel-renderer {
+  z-index: 5;
+}
+.c1-canvas .react-flow__node {
+  border: 0;
+  box-shadow: none;
+}
+
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  overscroll-behavior: contain;
+}
+.sidebar-scroll > ul {
+  padding-bottom: 1rem;
+}
+
+/* Editorial details shared with the Forge marketing website. */
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.dashboard-header h1 {
+  font-size: 18px;
+  font-weight: 500;
+}
+[data-slot="button"] {
+  font-weight: 400;
+  box-shadow: none;
+}
+[data-slot="sidebar-menu-button"],
+[data-slot="sidebar-menu-sub-button"] {
+  font-size: 13px;
+}
+.c1-canvas .react-flow {
+  --xy-background-color: var(--background);
+  --xy-edge-stroke-default: var(--muted-foreground);
+}
+.context-record {
+  border-radius: 4px;
+  background-color: var(--background);
+  /* The root palette already animates. Button's transition-all would apply a
+     second colour transition on top, making selected cards lag behind. */
+  transition-property: box-shadow, transform, opacity;
+}
+.context-record[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 5%, var(--background));
+}
+
+/* Give the model workspace all remaining desktop height below the header. */
+@media (min-width: 1024px) {
+  .context-page {
+    height: calc(100svh - 4rem);
+    min-height: 520px;
+    display: flex;
+    flex-direction: column;
+  }
+  .context-view {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .context-view > * {
+    margin-block: 0;
+  }
+  .context-frame {
+    flex: 1;
+    min-height: 0;
+  }
+  .context-frame > div {
+    min-height: 0;
+  }
+  .context-frame .c1-canvas {
+    height: auto;
+    min-height: 0;
+    flex: 1;
+  }
+  .context-frame aside {
+    overflow-y: auto;
+  }
+  .context-view > [role="alert"] {
+    flex-shrink: 0;
+  }
+}
+
+.c1-canvas .react-flow__edge.animated path.react-flow__edge-path {
+  stroke-linecap: round;
+  animation: context-direction 1.2s linear infinite;
+}
+@keyframes context-direction {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .c1-canvas .react-flow__edge.animated path.react-flow__edge-path {
+    animation: none;
+  }
+}
+
+/* Keep card movement and viewport fitting on the same timeline. */
+.c1-canvas .flow-layout .react-flow__node {
+  transition: opacity 240ms ease, transform 360ms cubic-bezier(0.25, 0.1, 0.25, 1) 120ms,
+    width 360ms cubic-bezier(0.25, 0.1, 0.25, 1) 120ms,
+    height 360ms cubic-bezier(0.25, 0.1, 0.25, 1) 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .c1-canvas .flow-layout .react-flow__node { transition: none; }
+}
+
+/* Animate selection intensity, not theme colours, so the palette still fades
+   uniformly when appearance changes during a selection transition. */
+@property --flow-emphasis {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.flow-step,
+.flow-branch,
+.flow-step-badge,
+.flow-connection {
+  --flow-emphasis: 0;
+  transition: --flow-emphasis 280ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.flow-step[data-highlight="source"],
+.flow-branch[data-highlight="branch"],
+.flow-step-badge[data-active="true"],
+.flow-connection.is-highlighted {
+  --flow-emphasis: 1;
+}
+.flow-step[data-highlight="destination"] {
+  --flow-emphasis: 0.45;
+}
+.flow-step,
+.flow-branch {
+  background-color: color-mix(in srgb, var(--primary) calc(var(--flow-emphasis) * 10%), transparent);
+  outline: 1px solid color-mix(in srgb, var(--primary) calc(var(--flow-emphasis) * 50%), transparent);
+}
+.flow-step-badge {
+  background-color: color-mix(in srgb, var(--primary) calc(var(--flow-emphasis) * 100%), var(--background));
+  color: color-mix(in srgb, var(--primary-foreground) calc(var(--flow-emphasis) * 100%), var(--foreground));
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-step, .flow-branch, .flow-step-badge, .flow-connection {
+    transition: none;
+  }
+}
+
+/* Shared boxes travel through the list rather than blinking between steps. */
+.flow-step-highlights .flow-step {
+  background: transparent;
+  outline: none;
+}
+.flow-step-outline {
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-step-outline { transition: none; }
+}
+
+/* Fade only the data surface; keep tabs and inspector stable while switching. */
+.data-view-panel {
+  opacity: 1;
+  transition: opacity 220ms ease-out;
+}
+.data-view-panel[data-phase="out"] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .data-view-panel { transition: none; }
+}
+
+/* One shared indicator slides beneath the two shadcn tab triggers. */
+.data-view-toggle {
+  position: relative;
+  isolation: isolate;
+  width: 160px;
+}
+.data-view-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / 2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  pointer-events: none;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.data-view-toggle[data-view="table"]::before {
+  transform: translateX(100%);
+}
+.data-view-toggle [data-slot="tabs-trigger"] {
+  flex-basis: 0;
+  z-index: 1;
+  transition: color 180ms ease;
+}
+.data-view-toggle [data-slot="tabs-trigger"][data-state="active"] {
+  background: transparent;
+  border-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .data-view-toggle::before,
+  .data-view-toggle [data-slot="tabs-trigger"] { transition: none; }
+}
+
+.documents-frame { display: grid; grid-template-columns: 260px minmax(0, 1fr); transition: grid-template-columns 220ms ease; }
+.documents-frame[data-open="false"] { grid-template-columns: 0 minmax(0, 1fr); }
+.document-markdown { font-size: .875rem; line-height: 1.85; overflow-wrap: anywhere; }
+.document-markdown > * + * { margin-top: 1.25rem; }
+.document-markdown h1, .document-markdown h2, .document-markdown h3 { font-weight: 500; color: var(--foreground); line-height: 1.4; }
+.document-markdown h1 { font-size: 1.25rem; }
+.document-markdown h2 { font-size: 1.125rem; }
+.document-markdown ul { list-style: disc; padding-left: 1.5rem; }
+.document-markdown ol { list-style: decimal; padding-left: 1.5rem; }
+.document-markdown li + li { margin-top: .35rem; }
+.document-markdown p, .document-markdown li { color: var(--muted-foreground); }
+.document-markdown a { color: var(--foreground); text-decoration: underline; text-decoration-color: var(--primary); text-underline-offset: 4px; }
+.document-markdown pre { overflow: auto; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.document-markdown code { font-size: .8rem; background: var(--muted); padding: .1rem .25rem; border-radius: 3px; }
+.document-markdown pre code { padding: 0; background: none; }
+.document-markdown blockquote { border-left: 2px solid var(--border); padding-left: 1rem; }
+@media (max-width: 640px) {
+  .documents-frame { grid-template-columns: minmax(0, 1fr); grid-template-rows: 220px minmax(300px, 1fr); }
+  .documents-frame[data-open="false"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: 0 minmax(300px, 1fr); }
+  .documents-frame nav { border-right: 0; border-bottom: 1px solid var(--border); }
+}
+@media (prefers-reduced-motion: reduce) { .documents-frame { transition: none; } }
+
+/* Leave room around focus rings and animate the space occupied by page tools. */
+.header-actions {
+  margin-left: auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  display: flex;
+  justify-content: safe flex-end;
+  /* Layout commits once; HeaderActions coordinates control movement together. */
+}
+.header-actions-content {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .5rem;
+  width: max-content;
+  padding: .5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-actions { transition: none; }
+}
+
+.documents-page { padding: 0; }
+.documents-page .context-view { gap: 0; }
+.documents-page .context-view > [role="alert"] { margin: 1rem; }
+
+/* A hidden file tree must not leave a second divider against the main sidebar. */
+.documents-frame[data-open="false"] > nav { border-width: 0; }
+
+
+/* Only changing tools leave/enter; the title, information and refresh stay visible. */
+.dashboard-header [data-header-motion="enter"] {
+  transform-origin: right center;
+  animation: header-tools-enter 420ms cubic-bezier(.42, 0, .58, 1) both;
+}
+.dashboard-header [data-header-motion="exit"] {
+  transform-origin: right center;
+  animation: header-tools-exit 240ms cubic-bezier(.42, 0, .58, 1) both;
+  pointer-events: none;
+}
+.dashboard-header .header-actions { overflow-y: hidden; }
+@keyframes header-tools-enter {
+  from { transform: translateX(12px) scale(.88, .96); }
+  to { transform: translateX(0) scale(1); }
+}
+@keyframes header-tools-exit {
+  from { transform: translateX(0) scale(1); }
+  to { transform: translateX(12px) scale(.88, .96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-header [data-header-motion="enter"],
+  .dashboard-header [data-header-motion="exit"] { animation: none; }
+}
+
+.verification-level-track {
+  transition: transform 360ms cubic-bezier(.22, 1, .36, 1);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .verification-level-track { transition: none; }
+}
+
+/* The rail and inspector stay fixed while the four content panels slide. */
+.verification-level-rail { width: 92px; }
+.verification-level-indicator { position: absolute; inset: 0 0 auto; height: 76px; border-radius: 6px; background: color-mix(in srgb, var(--primary) 8%, transparent); transition: transform 360ms cubic-bezier(.22,1,.36,1); }
+.verification-trace-card { transition: border-color 220ms ease, background-color 220ms ease; }
+@media (max-width: 640px) { .verification-level-rail { width: 70px; } }
+@media (prefers-reduced-motion: reduce) { .verification-level-indicator, .verification-trace-card { transition: none; } }
+
+/* Verification links need text contrast on light backgrounds; retain the brand accent for outlines. */
+:root { --verification-link: #b7431d; }
+.dark { --verification-link: #ff9975; }
+[aria-label="Testing and validation explorer"] .text-primary,
+[aria-label="Testing and validation explorer"] button[class*="text-primary"] {
+  color: var(--verification-link);
+}
+
+/* Keep the surrounding verification tree present while emphasizing a selected branch. */
+.verification-branch-muted { opacity: 0.35; transition: opacity 180ms ease; }
+.verification-branch-highlight .verification-trace-card { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+@media (prefers-reduced-motion: reduce) { .verification-branch-muted { transition: none; } }
+
+.overview-health-healthy .context-record { border: 2px solid #059669 !important; }
+.overview-health-unhealthy .context-record { border: 2px solid #dc2626 !important; }
+.overview-health-unknown .context-record { border: 2px dashed var(--muted-foreground) !important; }

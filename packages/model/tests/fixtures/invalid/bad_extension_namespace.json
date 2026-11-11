@@ -1,0 +1,11 @@
+{
+  "path": [
+    "component",
+    0,
+    "extensions"
+  ],
+  "value": {
+    "extra": {}
+  },
+  "expected": "schema"
+}

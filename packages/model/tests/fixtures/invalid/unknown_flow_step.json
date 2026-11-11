@@ -1,0 +1,15 @@
+{
+  "path": [
+    "flow",
+    0,
+    "steps",
+    0,
+    "next"
+  ],
+  "value": [
+    {
+      "step": "missing"
+    }
+  ],
+  "expected": "flow_target"
+}

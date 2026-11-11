@@ -1,0 +1,13 @@
+{
+  "path": [
+    "decision",
+    {
+      "id": "scope_note_reads"
+    },
+    "supersedes"
+  ],
+  "value": [
+    "decision:scope_note_reads"
+  ],
+  "expected": "supersession_cycle"
+}

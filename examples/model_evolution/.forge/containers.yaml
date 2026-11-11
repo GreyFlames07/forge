@@ -1,0 +1,58 @@
+schema_version: 1.0.0
+containers:
+- id: application
+  name: Application
+  system: system:team_notes
+  kind: console_application
+  technology: Python
+  responsibilities:
+  - Authorize and retrieve notes.
+  source_roots:
+  - src
+- id: database
+  name: Database
+  system: system:team_notes
+  kind: database
+  technology: SQLite
+  responsibilities:
+  - Persist notes.
+  source_roots: []
+- id: administration
+  name: Administration
+  system: system:team_notes
+  kind: console_application
+  technology: Python
+  responsibilities:
+  - Validate administrative requests.
+  source_roots:
+  - admin
+flows:
+- id: read_note
+  name: Read Note
+  description: Read an authorized note.
+  level: container
+  scope: system:team_notes
+  trigger:
+    description: Member requests a note
+    actor: actor:member
+  inputs: []
+  outcomes:
+  - Return only a note owned by the caller organization.
+  steps:
+  - id: read
+    name: Read
+    description: read
+    performs: container:application
+    inputs: []
+    outputs: []
+    code: []
+    next:
+    - step: load
+  - id: load
+    name: Load
+    description: load
+    performs: container:database
+    inputs: []
+    outputs: []
+    code: []
+    next: []

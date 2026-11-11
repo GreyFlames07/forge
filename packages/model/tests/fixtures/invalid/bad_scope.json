@@ -1,0 +1,11 @@
+{
+  "path": [
+    "specification",
+    0,
+    "applies_to"
+  ],
+  "value": [
+    "decision:scope_note_reads"
+  ],
+  "expected": "schema"
+}

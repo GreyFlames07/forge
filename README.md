@@ -1,156 +1,53 @@
-# Forge
+# Forge V4
 
-Forge is a Python CLI and framework for V4 system design and delivery. It keeps
-C1/C2 architecture central, keeps C3 implementation architecture beside code,
-and gives skills narrow context from the merged model.
+Forge is a customer-owned software lifecycle workbench in development for its first public release. See each product README for implementation status and verification boundaries. Internal archived implementation is preserved under `legacy/`.
 
-Forge is **skills-first**. The skills drive the work. The CLI exists to provide
-scoped context, validation, and audit artifacts to the active skill.
+## Products
 
-## What This Repository Contains
+| Path | Responsibility |
+|---|---|
+| `packages/model/` | Architecture/data models, annotations, extraction, validation and versioned evidence contracts |
+| `packages/cli/` | CLI, script runner, project lifecycle and agent handoffs |
+| `skills/` | V4 coding-agent skills; agents maintain model and docs alongside code |
+| `apps/dashboard/` | Customer-hosted interface, API, audit storage and execution controls |
+| `apps/marketing/` | Marketing, accounts, billing, entitlements and distribution |
+| `recipes/` | Customer CLI/workflow templates adapted into `.forge/scripts/` |
+| `contracts/` | Shared execution and licensing interfaces; model schemas remain in `packages/model/schemas/` |
+| `deploy/` | Deployment assets for Forge Dashboard and Marketing themselves |
+| `examples/` | Generic projects for hands-on development |
+| `tests/` | Cross-product acceptance and compatibility tests |
+| `scripts/` | Repository development and release tooling |
+| `legacy/` | Previous implementation, tests, skills, packaging, docs and archived workflows |
 
-- `src/cli`: the Forge CLI implementation
-- `skills/`: the Forge skill source used by initialized repositories
-- `FRAMEWORK_V4.md`: the V4 framework process used to seed `forge/FRAMEWORK_V4.md`
-- `SCHEMA_REFERENCE_V4.md`: the V4 schema contract used to seed `forge/SCHEMA_REFERENCE_V4.md`
-- `examples/`: example Forge repositories and audit artifacts
+Start with the [product checklists](docs/v4-product-plan.md#product-checklists). The [business review](docs/v4-business-review.md) records commercial assumptions. Ostire is reserved for final fresh-customer acceptance after all products work.
 
-## CLI Commands
+## Packaging and customer workspace
 
-- `forge init`: scaffold a new Forge workspace and explain how to use it
-- `forge crawl`: extract the merged V4 model from central files and code annotations
-- `forge context`: render scoped context for a system, flow, container, entity,
-  component, operation, or data shape
-- `forge knowledge`: list supporting Markdown knowledge docs attached to Forge
-  refs such as containers, flows, entities, components, and operations
-- `forge update skills`: refresh only `forge/skills/` using conflict-safe manifests
-- `forge audit`: generate a self-contained architecture audit dashboard
+The CLI distribution bundles `packages/cli/`, the model engine and schemas from `packages/model/`, project templates and canonical `skills/` resources. Source directories are development boundaries, not a requirement for separately published packages. Build outputs are generated; do not hand-maintain resource copies.
 
-## What Forge Is
+Customer models, configuration, knowledge, outcomes and operation scripts live under `.forge/`, with scripts in `.forge/scripts/` and their manifest in `.forge/operations.yaml`. Local generated state is ignored under `.forge/local/`. Agent skill discovery paths and CI workflow paths follow their respective platforms.
 
-- a framework for capturing architectural truth before implementation detail
-- a skills-first workflow for moving from business discovery to a flow-complete delivery outcome
-- a scoped context generator for build, review, and security tasks
-- an audit artifact generator for human review
-- a lightweight index for repo-native delivery knowledge such as runbooks,
-  testing notes, security notes, operations notes, and domain glossaries
+The dashboard ships separately with its backend, frontend and compatible model functionality. `apps/marketing/` stays Forge-hosted and includes accounts, billing and entitlement issuance. The detailed [repository and packaging layout](docs/v4-product-plan.md#repository-layout) is in the plan.
 
-## What Forge Is Not
+## Development
 
-- a generic project scaffolder for arbitrary app stacks
-- a replacement for implementation skills such as build, review, and security
-- a reason to model every payload, component, or environment detail up front
-- a reason to widen scope beyond an approved, coherent and verifiable outcome
+Run `make help`. New boundaries contain scope documents until implementation lands. See each product README for current status. Product runtime code will not import archived implementation; reuse must be explicit, tested extraction.
 
-## Recommended Workflow
+To validate the retained implementation:
 
-1. Run `forge init` in an empty repository.
-2. Read:
-   - `forge/USING_FORGE.md`
-   - `forge/FRAMEWORK_V4.md`
-   - `forge/SCHEMA_REFERENCE_V4.md`
-3. Use `forge-business` to create `business-plan.md` for new ideas.
-4. Use `forge-schema` to define:
-   - `forge/system.yaml`
-   - `forge/containers.yaml`
-   - `forge/entities.yaml`
-   - `forge/decisions.yaml`
-   - `forge/crawler.yaml`
-5. Use `forge-hydrate` when an existing codebase needs to be reverse-engineered into Forge V4.
-6. Use business actions to speculate cross-container runtime flows before settling containers.
-7. Define a complete actor/system outcome, its acceptance conditions, and all material flow outcomes.
-8. Add C3 annotations beside implementation code as the outcome is built.
-8. Use `forge crawl`, `forge context`, and `forge audit` to validate the merged model.
-9. Use `forge-review` and `forge-security` before build work.
-11. Use `forge-build` to implement the approved outcome and `forge-test` to independently prove it.
-
-The intended operating mode is:
-
-1. choose the active skill first
-2. ask that skill what scope it needs
-3. use `forge crawl` to validate extraction
-4. use `forge context` only for narrow scope
-5. use `forge audit` when you need a review artifact
-
-An initialized repository keeps the Forge-owned schema workspace under `./forge/`. The repo root stays available for product code, app docs, and non-Forge tooling.
-
-## Golden Path Examples
-
-- `examples/forge_minimal_web_app`: the V4 example used for docs, smoke tests,
-  crawler extraction, context, and audit rendering
-
-## Local Development
-
-Use the project virtual environment:
-
-```bash
-.venv/bin/python -m pip install -e .[dev]
+```sh
+make legacy-install
+make legacy-check
 ```
 
-## Validation Commands
+The familiar `make lint`, `make typecheck`, `make test`, `make compile`, `make build`, `make verify-package`, `make smoke-init` and `make check` currently forward to the archived implementation and print that scope. The product model has dedicated `make model-install` and `make model-check` targets; see [its README](packages/model/README.md). No product distribution is published by these checks.
 
-```bash
-make lint
-make typecheck
-make test
-make compile
-make build
-make verify-package
-make smoke-init
-make check
-```
+Separate active GitHub workflows validate the retained package and the product model. The previous publish workflow is archived and inactive; V4 publishing requires its own reviewed workflow and package/version decisions.
 
-`make verify-package` builds the wheel, installs it into a fresh Python 3.11+
-virtual environment, and confirms that the installed `forge` entrypoint works.
+## Simplified runtime
 
-## Packaging
-
-Build artifacts are generated with:
-
-```bash
-.venv/bin/python -m build
-```
-
-This produces:
-
-- `dist/*.tar.gz`
-- `dist/*.whl`
-
-Validate package metadata before release with:
-
-```bash
-make check-dist
-```
-
-## Local Testing
-
-Run the full local verification path:
-
-```bash
-make check
-```
-
-That covers linting, type checking, tests, compile validation, build output,
-distribution metadata checks, clean wheel install, and `forge init` smoke
-validation.
-
-If you want to test the richer example schema directly:
-
-```bash
-EXAMPLE="examples/forge_minimal_web_app"
-.venv/bin/forge audit --project-dir "$EXAMPLE" --output /tmp/forge-audit-example.html
-```
-
-That generates the audit artifact and opens it unless `--no-open` is supplied.
-
-## Framework Notes
-
-- Forge is flow-complete: model broadly, then deliver one approved, meaningful outcome at a time.
-- The framework should reduce context, not increase it.
-- Components and exact schemas should only appear when runtime boundaries and
-  business action intent are already clear.
-- Important decisions should be captured in `forge/decisions.yaml`.
-
-## Maintainer Notes
-
-- Release instructions live in [docs/RELEASING.md](/Users/willdefina/Documents/2026%20-%20Business/dev-tools/forge/docs/RELEASING.md).
+Forge has five product containers: CLI/local server, dashboard frontend, cloud
+dashboard backend, commercial website and commercial API. The model engine is a
+shared library; build/release scripts are development tooling. Local viewing reads
+working files; cloud viewing reads a selected GitHub source branch. No publishing
+workflow or model branch is required. See [dashboard deployment](deploy/dashboard/README.md).

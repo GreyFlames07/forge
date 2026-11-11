@@ -1,0 +1,21 @@
+{
+  "path": [
+    "data_structure",
+    0,
+    "definition"
+  ],
+  "value": {
+    "fields": [
+      {
+        "name": "x",
+        "type": {
+          "array": {
+            "ref": "data_structure:missing"
+          }
+        },
+        "required": true
+      }
+    ]
+  },
+  "expected": "unresolved_reference"
+}

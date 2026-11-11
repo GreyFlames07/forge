@@ -1,0 +1,88 @@
+schema_version: 1.0.0
+entities:
+- id: forge_organisation
+  name: Forge Organisation
+  description: Owns billing and projects. A personal workspace is auto-created for
+    each verified user. Its opaque billing identity preserves existing Stripe references.
+  owner: container:commercial_api
+  category: business
+- id: forge_membership
+  name: Organisation Membership
+  description: One user occupies one seat in each organisation regardless of project
+    count. Roles are owner, admin, member or project-only guest.
+  owner: container:commercial_api
+  category: business
+- id: forge_project
+  name: Registered Project
+  description: Server-generated UUID, organisation owner and name. Unique organisation/request
+    ID makes creation retry-safe. Repository integrations do not grant access or define
+    identity.
+  owner: container:commercial_api
+  category: business
+- id: forge_project_access
+  name: Project Access
+  description: Explicit admin, contributor or viewer assignment. Organisation owners/admins
+    administer projects; ordinary members and guests see only assigned projects.
+  owner: container:commercial_api
+  category: business
+- id: forge_invitation
+  name: Membership Invitation
+  description: Email-bound, expiring and revocable invitation for an organisation
+    or project. Acceptance validates issuer authority and current verified website identity, is repeatable,
+    and never silently charges.
+  owner: container:commercial_api
+  category: business
+- id: forge_subscription
+  name: Workspace Subscription
+  description: One monthly/annual subscription per organisation, independent of member and project counts.
+    Membership removal revokes access immediately without changing billing quantity.
+  owner: container:commercial_api
+  category: business
+- id: forge_cli_session
+  name: CLI Session
+  description: Website-approved identity with hashed access and rotating refresh credentials,
+    fixed maximum expiry and server revocation.
+  owner: container:commercial_api
+  category: technical
+- id: forge_installation
+  name: Licensed Installation
+  description: User/organisation-bound credential and signed expiring entitlement.
+    Refresh rechecks membership and recent subscription observation.
+  owner: container:commercial_api
+  category: business
+- id: model_snapshot
+  name: Model Snapshot
+  description: Versioned model, findings, links, locations, history and source provenance
+    envelope.
+  owner: component:model_engine
+  category: technical
+- id: execution_run
+  name: Execution Run
+  description: Reserved invocation with request identity, source digest, script digest,
+    target, state and collected result.
+  owner: component:cli_runner
+  category: technical
+- id: local_project_binding
+  name: Local Project Binding
+  description: Checkout model descriptor with an offline local ID or authoritative
+    backend project UUID.
+  owner: component:cli_project
+  category: technical
+- id: cli_pairing_request
+  name: Cli Pairing Request
+  description: Expiring hashed device code, user code, polling interval and one-time
+    approval/consumption state.
+  owner: component:commercial_cli_identity
+  category: technical
+- id: billing_event
+  name: Billing Event
+  description: Deduplicated provider event ID and customer mapping with attempts,
+    next retry and processing timestamp.
+  owner: component:commercial_billing
+  category: technical
+- id: commercial_audit_entry
+  name: Commercial Audit Entry
+  description: Persisted actor, account, action, target and creation timestamp for
+    account mutations.
+  owner: component:commercial_http_api
+  category: technical

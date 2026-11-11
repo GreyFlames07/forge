@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forge-workbench-cli"
+version = "0.1.0"
+description = "Forge V4 project CLI and script runner"
+requires-python = ">=3.11"
+dependencies = ["forge-product-model==0.1.0", "PyYAML>=6,<7", "jsonschema>=4.23,<5", "PyJWT[crypto]>=2.10,<3", "keyring>=25,<26"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.9,<1", "mypy>=1.14,<2", "types-PyYAML", "types-jsonschema", "build", "coverage>=7.10,<8"]
+
+[project.scripts]
+forge = "forge_cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+forge_cli = [
+  "resources/**/*",
+  "resources/skills/forge/references/model-contract/example/.forge/*",
+  "resources/skills/forge/references/model-contract/example/.forge/**/*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.mypy]
+python_version = "3.11"
+check_untyped_defs = true
+disallow_untyped_defs = true

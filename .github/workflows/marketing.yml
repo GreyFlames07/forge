@@ -1,0 +1,27 @@
+name: Marketing validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  marketing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/marketing/package-lock.json
+      - run: npm --prefix apps/marketing ci
+      - run: npm --prefix apps/marketing exec -- playwright install --with-deps chromium
+      - run: npm --prefix apps/marketing run test:integration
+      - run: npm --prefix apps/marketing run build
+      - run: npm --prefix apps/marketing run test:browser
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: marketing-browser-failures
+          path: apps/marketing/test-results/
+          if-no-files-found: ignore

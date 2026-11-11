@@ -1,0 +1,4 @@
+schema_version: 1.0.0
+id: team_notes
+repository_id: team_notes_repo
+system: system:team_notes

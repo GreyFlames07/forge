@@ -1,0 +1,14 @@
+{
+  "path": [
+    "test_case",
+    0,
+    "verifies"
+  ],
+  "value": [
+    {
+      "criterion": "criterion:missing",
+      "description": "Missing"
+    }
+  ],
+  "expected": "unresolved_reference"
+}

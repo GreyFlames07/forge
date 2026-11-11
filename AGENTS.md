@@ -2,16 +2,32 @@
 
 **Project**: forge | **Language**: Python | **Package Manager**: Not detected
 
+## Repository layout
+
+- `packages/model/`: V4 model/extraction/validation.
+- `packages/cli/` and `skills/`: V4 CLI, runner and canonical agent skills.
+- `apps/dashboard/`: customer-hosted dashboard.
+- `apps/marketing/`: commercial website, billing and licensing.
+- `recipes/`: optional customer integration script/workflow templates.
+- `contracts/`: cross-product execution/licensing interfaces; model schemas stay in `packages/model/schemas/`.
+- `deploy/`: Forge application deployment assets, separate from repository tooling in `scripts/`.
+- `legacy/`: previous implementation; preserve behaviour unless intentionally fixing it.
+- `docs/v4-product-plan.md`: product checklists and acceptance requirements.
+
+Customer project files use `.forge/`, including `.forge/scripts/`. Keep one source of truth for schemas and skills; bundle generated resources at build time.
+
+Do not import legacy code into new runtime products. Extract reusable behaviour explicitly with tests. Agents maintain the model alongside code. Use generic examples during development; Ostire is final customer acceptance only.
+
 ## Commands
 
-- `make lint`: run Ruff on `src` and `tests`
-- `make typecheck`: run mypy
-- `make test`: run pytest
-- `make compile`: compile CLI Python modules
-- `make build`: sync package resources and build distributions
-- `make verify-package`: build and smoke-test the wheel in a fresh venv
-- `make smoke-init`: smoke-test `forge init`
-- `make check`: run the full local verification path
+- `make help`: show scaffold and legacy targets.
+- `make legacy-install`: create an isolated legacy environment and install development dependencies.
+- `make legacy-check`: full retained-package verification.
+- `make lint`, `make typecheck`, `make test`, `make compile`, `make build`, `make verify-package`, `make smoke-init`, `make check`: compatibility aliases to the corresponding **archived implementation** target.
+
+Product CLI commands: `make cli-install` prepares its isolated environment; `make cli-check` runs lint, types, CLI tests, distribution builds, clean-wheel onboarding and self-model validation.
+
+Product model commands: `make model-install` creates its isolated environment; `make model-check` runs model lint, types, tests, example/self-model crawls and distribution builds. Do not present successful legacy checks as product-model coverage.
 
 ## Code Style
 

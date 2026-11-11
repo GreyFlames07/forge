@@ -1,216 +1,42 @@
 ---
 name: forge-hydrate
-description: Reverse-engineer an existing codebase into Forge V4. Use when creating or repairing Forge V4 schema and code-owned C3 annotations from existing implementation, tests, routes, data models, persistence code, UI surfaces, jobs, CLIs, or runtime behavior. Produces evidence-backed system, container, entity, decision, and annotation drafts without inventing unsupported business intent.
+description: "Reverse-engineer existing implementation, tests and deployment artifacts into the current Forge model with source evidence, partial coverage and explicit uncertainty."
 ---
 
 # forge-hydrate
 
-Read before starting:
+## Working contract
 
-- `../../FRAMEWORK_V4.md`
-- `../../SCHEMA_REFERENCE_V4.md`
-- `../forge-schema/SKILL.md`
-- `../forge-review/SKILL.md`
-- `../forge-security/SKILL.md`
-- `../forge-build/SKILL.md`
-
-Prefer when available:
-
-- `forge init`
-- `forge crawl --format json`
-- `forge list`
-- `forge context`
-- `forge knowledge list`
-- `forge audit`
+Read [the interview and delivery contract](../forge/references/delivery.md) before substantive work and [the model contract](../forge/references/model.md) before authoring model records. Reuse established answers and authorisation; do not restart discovery at each handoff. Use the installed CLI help for version-specific syntax.
 
 ## Purpose
 
-Hydrate Forge V4 from an existing implementation.
-
-This skill works in the reverse direction:
-
-```text
-code, tests, routes, schemas, storage, jobs, UI, runtime behavior
--> observed architecture
--> Forge V4 central schema
--> code-owned C3 annotations
-```
-
-Hydration documents what exists. Do not turn it into product strategy or a
-future-state redesign. If business intent is missing, mark it as inferred or
-route to `forge-business` later.
-
-## Knowledge Layer
-
-When available, inspect `forge knowledge list` and relevant `forge knowledge
-list --ref <kind>:<id>` output. Runbooks, testing docs, deployment notes, and
-glossaries are supporting evidence for hydration, especially when code alone is
-ambiguous. Do not infer canonical architecture from prose without code, tests,
-or explicit Forge schema support.
-
-## Evidence Standard
-
-Every hydrated claim should be backed by evidence.
-
-Use:
-
-- source files and line references
-- tests and fixtures
-- routes, handlers, controllers, screens, jobs, CLIs, queues, events, and schedulers
-- type definitions, validation schemas, DTOs, serializers, and API clients
-- database migrations, models, repositories, stores, and file adapters
-- configuration, deployment files, scripts, and package manifests
-- logs, docs, or README text only as supporting evidence
-
-Separate:
-
-- `observed`: directly visible in code or tests
-- `inferred`: likely from usage patterns but not explicit
-- `unknown`: cannot be responsibly determined
-
-Do not fill gaps with confident prose.
-
-## Decision Log
-
-Read and maintain `forge/decisions.yaml` when it exists.
-
-Record non-trivial hydration decisions, including:
-
-- why a source root maps to a runtime container
-- why a file group is treated as one component
-- why a route, screen, job, or CLI maps to an interface component
-- why a data model is a business entity rather than only a data shape
-- why behavior is marked inferred or unknown
-- why hydration intentionally defers a schema or annotation
-
-Use the `forge.decisions` schema from `SCHEMA_REFERENCE_V4.md`.
+Describe what exists without inventing what was intended. Use [hydration evidence and ownership](references/hydration.md) for the inventory and nuanced mapping rules. Hydration may be scoped to one flow, a changed subsystem or a baseline; it need not annotate every symbol.
 
 ## Modes
 
-Use `scaffold` mode when the repo has no Forge V4 workspace.
+- **Baseline:** inventory an unmodelled system and establish the smallest useful architecture/data/flow model.
+- **Enrich:** add evidence-backed detail or coverage to an existing model, preserving stable IDs.
+- **Reconcile:** compare changed implementation with the model; use model-maintain for update/review bookkeeping.
 
-Use `enrich` mode when Forge files or annotations already exist and need to be
-completed, corrected, or aligned with current code.
+## Model authoring
 
-If the user does not name a mode, choose based on whether `forge/` exists.
+Read [the shared authoring guide](../forge/references/model-authoring.md) and the exact schema definitions for each record you will create or change. It includes C1–C4, both flow levels, entities/lifecycles, data structures, storage, specifications/requirements/criteria, decisions and knowledge documents. Use its annotation and Markdown examples, then validate the actual authored files through extraction and semantic validation. Do not rely on remembered field names or glossary pseudocode.
 
-## Scaffold Mode
+## Workflow
 
-Workflow:
-
-1. Inspect repository structure, package manifests, entry points, tests, and deployment/config files.
-2. Identify likely runtime containers and their `source_root` values.
-3. Run `forge init` only when the user wants files created.
-4. Draft or update `forge/system.yaml`, `forge/containers.yaml`, `forge/entities.yaml`, and `forge/decisions.yaml`.
-5. Propose C3 annotation locations before adding large annotation batches.
-6. Add the smallest useful set of C3 annotations when the user asks for implementation.
-7. Run `forge crawl --format json` and fix malformed schema or annotation issues.
-
-Scaffold the broadest truthful architecture first, then deepen one flow or
-container at a time.
-
-## Enrich Mode
-
-Workflow:
-
-1. Run `forge crawl --format json`.
-2. Compare the merged Forge model to the actual codebase.
-3. Identify missing, stale, or misleading central schema.
-4. Identify missing, stale, or misleading C3 annotations.
-5. Patch only the scoped area requested by the user.
-6. Add or update decision entries for non-trivial interpretations.
-7. Run `forge crawl --format json` again and report remaining gaps.
-
-Do not rewrite working schema merely because a different structure is possible.
-Hydration should preserve useful existing Forge intent unless the code clearly
-contradicts it.
-
-## Hydration Targets
-
-Map implementation evidence into Forge V4 like this:
-
-- repository/product purpose -> `forge/system.yaml`
-- users, services, scheduled actors -> `system.actors`
-- third-party APIs, external stores, external systems -> `system.external_dependencies`
-- user-visible or system-visible actions -> `system.business_actions`
-- deployable/runnable units -> `containers`
-- code ownership roots -> `containers[].source_root`
-- cross-container behavior -> `container_flows`
-- domain objects with lifecycle or ownership -> `entities`
-- architectural decisions and assumptions -> `decisions`
-- screens, routers, workers, schedulers, CLIs, file/event boundaries -> `@forge:component role: interface`
-- services, domain modules, orchestration modules -> `@forge:component role: logic`
-- repositories, stores, adapters, database access -> `@forge:component role: persistence`
-- DTOs, schemas, API payloads, records, events -> `@forge:type`
-- durable storage behavior -> `@forge:persistence`
-- functions, handlers, methods, commands, or workflow steps -> `@forge:operation`
-
-## Flow Hydration
-
-Hydrate flows from observable runtime behavior.
-
-Use business actions to identify intent, then infer runtime steps from:
-
-- UI event to API call
-- API route to service call
-- service to repository or datastore
-- worker/job to queue, file, API, or database
-- CLI command to service or file behavior
-- branch behavior in tests, validation, authorization, or error handling
-
-Container flows belong in `forge/containers.yaml` only when control moves across
-runtime containers. Work inside one container belongs in C3 operation
-annotations through `container_flow`, `local_flow`, `passes`, and `flow_logic`.
-
-If a flow is visible but the business action is unclear, write a conservative
-business action with notes or mark the decision as inferred.
-
-## Annotation Rules
-
-Before adding annotations:
-
-1. Confirm the file is under a declared `source_root`.
-2. Match the host language comment style from `forge/crawler.yaml`.
-3. Place annotations near the code that owns the behavior.
-4. Prefer fewer accurate annotations over many vague annotations.
-5. Do not annotate decorative UI, incidental helpers, or private plumbing unless it is architecture-significant.
-6. Use stable `snake_case` ids.
-7. Preserve local code style and avoid unrelated edits.
-
-For `@forge:operation`, always include:
-
-- `id`
-- `input`
-- `returns`
-- `logic`
-- `participates_in` when the operation is part of a known flow
+1. Establish scope and exclusions. Inspect runtime entrypoints, deployment definitions, persistence, boundaries and representative tests before naming containers or components.
+2. Build a source evidence map: proposed record, owning source, observed behaviour, inference and unresolved questions. Use links and source anchors, not confidence invented from filename matches.
+3. Draft C1/C2 and data/storage boundaries centrally; place C3/C4 and test annotations with their authoritative implementation. Use annotation names and payloads from the current installed schema.
+4. Trace meaningful flows across real entrypoints and handoffs, including rejection, retries, asynchronous work and durable transitions. Distinguish configured paths from paths observed in execution.
+5. Import documented requirements as requirements. For inferred intent, present candidate statements for confirmation instead of making the current implementation its own acceptance oracle. Tests describe what is checked, not proof that the requirement is correct or currently passing.
+6. Preserve decisions and history. Record newly inferred rationale as a current inference, never as a historical fact. Follow reference rules in the hydration guide for deleted or superseded code.
+7. Extract/validate, examine trace coverage and review gaps. Ask focused questions only for consequential unknown intent or ambiguous boundaries. Report unmodelled areas and unsupported source verification.
 
 ## Output
 
-When drafting in chat, produce:
+Provide the model/annotation changes, evidence map, coverage boundaries, unresolved intent, validation findings and next review scope. Route new design to architect; hydration does not silently redesign working software. Follow substantial hydration with semantic review, and involve security when sensitive data or trust boundaries were modelled.
 
-- hydration scope
-- evidence summary
-- proposed central schema changes
-- proposed C3 annotation plan
-- inferred or unknown items
-- decisions to record
-- validation commands to run
+## Completion
 
-When editing files, keep changes narrow and finish with:
-
-- files changed
-- evidence used
-- decisions recorded
-- `forge crawl --format json` result
-- remaining gaps or review/security follow-ups
-
-## Guardrails
-
-1. Do not invent business strategy; route that to `forge-business`.
-2. Do not redesign architecture during hydration; route future-state design to `forge-schema`.
-3. Do not treat tests as perfect truth when implementation and tests disagree; report the conflict.
-4. Do not add broad annotations without first confirming source-root crawlability.
-5. Do not hide uncertainty.
-6. Do not claim full coverage unless crawl and evidence support it.
-7. Run `forge-review` after meaningful hydration and `forge-security` when sensitive flows or trust boundaries are hydrated.
+Report the delivered scope, changed artifacts, checks and observed evidence, model reconciliation or justified no-change, unresolved findings and the next concrete action. Distinguish implemented, tested locally, verified on infrastructure and not verified. Leave a resumable checkpoint when work remains; never equate a passing command with the whole outcome being complete.

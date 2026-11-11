@@ -1,0 +1,14 @@
+{
+  "localId": "forge",
+  "model": {
+    "id": "forge_model",
+    "system": "system:forge_model"
+  },
+  "monitoring": {
+    "environments": [
+      "local"
+    ],
+    "interval_seconds": 60
+  },
+  "version": 1
+}

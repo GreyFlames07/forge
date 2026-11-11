@@ -1,0 +1,3 @@
+interface:
+  display_name: "Forge Setup"
+  short_description: "Connect projects, agents and runnable operations"

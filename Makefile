@@ -1,82 +1,114 @@
-PYTHON ?= .venv/bin/python
-PYTEST ?= .venv/bin/pytest
-RUFF ?= .venv/bin/ruff
-MYPY ?= .venv/bin/mypy
-TWINE ?= .venv/bin/twine
+PYTHON ?= python3
+LEGACY_DIR := legacy/v3
+LEGACY_TARGETS := lint typecheck test compile build verify-package smoke-init check
 
-.PHONY: clean clean-package-resources sync-package-resources lint typecheck test compile build check-dist verify-package smoke-init check
+.DEFAULT_GOAL := help
+.PHONY: help legacy-install $(LEGACY_TARGETS) $(addprefix legacy-,$(LEGACY_TARGETS))
 
-clean:
-	rm -rf build dist /tmp/forge-dist
+help:
+	@echo "Forge V4 scaffold: see docs/v4-product-plan.md"
+	@echo "make legacy-install  - prepare the archived development environment"
+	@echo "make legacy-check    - verify the archived package"
+	@echo "make marketing-dev / marketing-check - V4 marketing prototype"
+	@echo "make model-install / model-check - product model schemas, extraction and validation"
+	@echo "make cli-install / cli-check - V4 command-line workbench and runner"
 
-clean-package-resources:
-	find src/cli/resources/skills -type d -name '__pycache__' -prune -exec rm -rf {} +
-	find src/cli/resources/skills -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
+legacy-install:
+	$(PYTHON) -m venv $(LEGACY_DIR)/.venv
+	$(LEGACY_DIR)/.venv/bin/python -m pip install -e './$(LEGACY_DIR)[dev]'
 
-sync-package-resources:
-	$(PYTHON) scripts/sync_package_resources.py
+$(LEGACY_TARGETS):
+	@echo "Forwarding $@ to archived implementation (not product validation)."
+	$(MAKE) -C $(LEGACY_DIR) $@
 
-test:
-	$(PYTEST) -q
+$(addprefix legacy-,$(LEGACY_TARGETS)):
+	$(MAKE) -C $(LEGACY_DIR) $(patsubst legacy-%,%,$@)
 
-lint:
-	$(RUFF) check src tests
+.PHONY: marketing-dev marketing-test marketing-build marketing-check
+marketing-dev:
+	npm --prefix apps/marketing run dev -- --port 4173 --strictPort
+marketing-test:
+	npm --prefix apps/marketing test
+marketing-build:
+	npm --prefix apps/marketing run build
+marketing-check: marketing-test marketing-build
 
-typecheck:
-	$(MYPY)
+.PHONY: dashboard-dev dashboard-test dashboard-browser-test dashboard-build dashboard-check
+dashboard-dev:
+	npm --prefix apps/dashboard run dev -- --port 4174 --strictPort
+dashboard-test:
+	$(MODEL_BIN)/ruff check --config packages/cli/pyproject.toml apps/dashboard/backend/*.py
+	npm --prefix apps/dashboard test
+	npm --prefix apps/dashboard run test:server
+	PYTHONPATH=packages/model/src:packages/cli/src packages/model/.venv/bin/python -m pytest apps/dashboard/server/test_export_model.py apps/dashboard/backend/test_*.py -q
+dashboard-build:
+	npm --prefix apps/dashboard run build
+dashboard-browser-test:
+	npm --prefix apps/dashboard run test:browser
+dashboard-check: dashboard-test dashboard-build dashboard-browser-test
 
-compile:
-	$(PYTHON) -m compileall -q src/cli/__init__.py src/cli/__main__.py src/cli/common.py src/cli/forge.py src/cli/yaml_io.py src/cli/commands
+# Product model checks are independent of retained-package compatibility aliases.
+MODEL_PYTHON := packages/model/.venv/bin/python
+MODEL_BIN := packages/model/.venv/bin
+.PHONY: model-install model-lint model-typecheck model-test model-build model-smoke model-package-check model-check
+model-install:
+	$(PYTHON) -m venv packages/model/.venv
+	$(MODEL_PYTHON) -m pip install -e './packages/model[dev]'
+model-lint:
+	$(MODEL_BIN)/ruff check packages/model/src packages/model/tests scripts/verify_model_package.py
+	$(MODEL_BIN)/ruff format --check packages/model/src packages/model/tests scripts/verify_model_package.py
+model-typecheck:
+	$(MODEL_BIN)/mypy --config-file packages/model/pyproject.toml packages/model/src
+model-test:
+	$(MODEL_BIN)/pytest packages/model/tests examples/team_notes/tests examples/model_evolution/tests -q
+model-build:
+	$(MODEL_PYTHON) -m build packages/model
+model-smoke:
+	$(MODEL_PYTHON) -m forge_model examples/team_notes > /dev/null
+	$(MODEL_PYTHON) examples/model_evolution/scenario.py > /dev/null
+	$(MODEL_PYTHON) -m forge_model . > /dev/null
+model-package-check: model-build
+	$(MODEL_PYTHON) scripts/verify_model_package.py
+model-check: model-lint model-typecheck model-test model-smoke model-package-check
 
-build: clean-package-resources sync-package-resources
-	rm -rf build dist
-	$(PYTHON) -m build
+# V4 workbench CLI; never forwards to the legacy implementation.
+CLI_PYTHON := packages/cli/.venv/bin/python
+CLI_BIN := packages/cli/.venv/bin
+.PHONY: cli-install cli-lint cli-typecheck cli-assets cli-test cli-build cli-package-check cli-check
+cli-install:
+	$(PYTHON) -m venv packages/cli/.venv
+	$(CLI_PYTHON) -m pip install -e './packages/model' -e './packages/cli[dev]'
+cli-lint:
+	$(CLI_PYTHON) scripts/sync_skill_cli_reference.py --check
+	$(CLI_PYTHON) scripts/sync_skill_model_reference.py --check
+	$(CLI_BIN)/ruff check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/sync_skill_model_reference.py
+	$(CLI_BIN)/ruff format --check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/sync_skill_model_reference.py
+	$(CLI_BIN)/ruff check --config packages/cli/pyproject.toml scripts/prepare_release.py scripts/register_dashboard_app.py
+	$(CLI_BIN)/ruff format --check --config packages/cli/pyproject.toml scripts/prepare_release.py scripts/register_dashboard_app.py
+cli-typecheck:
+	MYPYPATH=packages/model/src $(CLI_BIN)/mypy --config-file packages/cli/pyproject.toml packages/cli/src
+cli-assets:
+	FORGE_MODEL_PYTHON="$(abspath $(CLI_PYTHON))" npm --prefix apps/dashboard run build
+cli-test: cli-assets
+	$(CLI_BIN)/pytest packages/cli/tests -q
+cli-build: cli-assets
+	$(CLI_PYTHON) -m build packages/model
+	$(CLI_PYTHON) -m build packages/cli
+cli-package-check: cli-build
+	$(CLI_PYTHON) scripts/verify_cli_package.py
+cli-check: cli-lint cli-typecheck cli-test cli-package-check
+	$(CLI_PYTHON) -m forge_model . > /dev/null
 
-check-dist: build
-	$(TWINE) check dist/*
+CLI_COVERAGE = COVERAGE_FILE="$(abspath packages/cli/build/coverage/.coverage)" $(CLI_PYTHON) -m coverage
+.PHONY: cli-coverage
+cli-coverage: cli-assets
+	mkdir -p packages/cli/build/coverage
+	$(CLI_COVERAGE) erase --rcfile=packages/cli/coverage.ini
+	$(CLI_COVERAGE) run --rcfile=packages/cli/coverage.ini -m pytest packages/cli/tests -q
+	$(CLI_COVERAGE) combine --rcfile=packages/cli/coverage.ini
+	$(CLI_COVERAGE) report --rcfile=packages/cli/coverage.ini
+	$(CLI_COVERAGE) html --rcfile=packages/cli/coverage.ini -d packages/cli/build/coverage/html
 
-verify-package: clean-package-resources sync-package-resources
-	rm -rf build /tmp/forge-dist
-	$(PYTHON) -m build --outdir /tmp/forge-dist
-	$(TWINE) check /tmp/forge-dist/*
-	tmpvenv=$$(mktemp -d); \
-	tmpdir=$$(mktemp -d); \
-	$(PYTHON) -m venv "$$tmpvenv"; \
-	"$$tmpvenv/bin/python" -m ensurepip --upgrade >/dev/null; \
-	"$$tmpvenv/bin/python" -m pip install /tmp/forge-dist/*.whl >/dev/null; \
-	"$$tmpvenv/bin/forge" --help >/dev/null; \
-	"$$tmpvenv/bin/forge" init --root "$$tmpdir" --name "Wheel Smoke Project" --id wheel_smoke_project --no-animation >/dev/null; \
-	test -f "$$tmpdir/business-plan.md"; \
-	test -f "$$tmpdir/forge/SCHEMA_REFERENCE_V4.md"; \
-	test -f "$$tmpdir/forge/FRAMEWORK_V4.md"; \
-	test -f "$$tmpdir/forge/decisions.yaml"; \
-	test -f "$$tmpdir/forge/skills/forge-business/SKILL.md"; \
-	test -f "$$tmpdir/forge/skills/forge-schema/SKILL.md"; \
-	test -f "$$tmpdir/forge/skills/forge-hydrate/SKILL.md"; \
-	test -L "$$tmpdir/.codex/skills/forge-build"; \
-	test -L "$$tmpdir/.claude/skills/forge-schema"; \
-	test -L "$$tmpdir/.agents/skills/forge-review"; \
-	test -L "$$tmpdir/.copilot/skills/forge-security"; \
-	test -f "$$tmpdir/.github/copilot-instructions.md"; \
-	test -f "$$tmpdir/.github/instructions/forge.instructions.md"; \
-	test -L "$$tmpdir/.github/prompts/forge-build.prompt.md"
-
-smoke-init:
-	tmpdir=$$(mktemp -d); \
-	.venv/bin/forge init --root "$$tmpdir" --name "Smoke Project" --id smoke_project --no-animation >/dev/null; \
-	test -f "$$tmpdir/business-plan.md"; \
-	test -f "$$tmpdir/forge/USING_FORGE.md"; \
-	test -f "$$tmpdir/forge/decisions.yaml"; \
-	test -f "$$tmpdir/forge/skills/forge-business/SKILL.md"; \
-	test -f "$$tmpdir/forge/skills/forge-hydrate/SKILL.md"; \
-	test -f "$$tmpdir/forge/skills/forge-build/SKILL.md"; \
-	test -L "$$tmpdir/.codex/skills/forge-build"; \
-	test -L "$$tmpdir/.claude/skills/forge-schema"; \
-	test -L "$$tmpdir/.agents/skills/forge-review"; \
-	test -L "$$tmpdir/.copilot/skills/forge-security"; \
-	test -f "$$tmpdir/.github/copilot-instructions.md"; \
-	test -f "$$tmpdir/.github/instructions/forge.instructions.md"; \
-	test -L "$$tmpdir/.github/prompts/forge-build.prompt.md"; \
-	grep -q "Start With Skills" "$$tmpdir/forge/USING_FORGE.md"
-
-check: lint typecheck test compile check-dist verify-package smoke-init
+.PHONY: cli-smoke
+cli-smoke: cli-assets
+	$(CLI_BIN)/pytest packages/cli/tests/test_smoke_workflows.py packages/cli/tests/test_malformed_commands.py -q

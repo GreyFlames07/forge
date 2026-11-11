@@ -1,0 +1,6 @@
+schema_version: 1.0.0
+decisions:
+- id: scope_note_reads
+  from: requirement:tenant_isolation
+  to: code:fetch_note
+  description: Filter both note ID and organization at the storage boundary.

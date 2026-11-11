@@ -1,4 +1,3 @@
 interface:
   display_name: "Forge Security"
-  short_description: "Review Forge V4 security posture"
-  default_prompt: "Use $forge-security to review this Forge V4 model for security risks."
+  short_description: "Review boundaries and verify security improvements"

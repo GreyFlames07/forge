@@ -22,3 +22,26 @@ forge-audit.html
 forge-audit-*.png
 runtime-*.png
 v4-flow-numbered-edges*.png
+
+# Archived non-relocatable environment and future V4 local artifacts
+.venv-previous/
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+coverage/
+
+# Generated product model artifacts
+**/.forge/local/
+
+# Dashboard browser verification artifacts
+apps/dashboard/test-results/
+apps/dashboard/playwright-report/
+
+# Hosted dashboard build and local Worker credentials
+apps/dashboard/dist-hosted/
+.dev.vars
+.wrangler/
+
+apps/dashboard/dist-server/

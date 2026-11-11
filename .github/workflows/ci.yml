@@ -1,8 +1,12 @@
-name: CI
+name: Archived implementation validation
 
 on:
   push:
   pull_request:
+
+defaults:
+  run:
+    working-directory: legacy/v3
 
 jobs:
   validate:

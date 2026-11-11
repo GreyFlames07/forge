@@ -361,6 +361,33 @@ The report should include:
 
 Keep reports factual and reproducible. Do not handwave coverage.
 
+## GitHub Delivery Discipline
+
+When the repository uses GitHub, manage the build as reviewable delivery work.
+Repository-local `AGENTS.md`, contribution guidance, and branch protection
+always take precedence.
+
+1. Inspect `git status`, the current branch, recent history, and repository
+   contribution guidance before changing code.
+2. Use one focused branch and pull request per approved outcome. Do not mix
+   unrelated cleanup, refactors, or other outcomes into its history.
+3. Commit cohesive, independently reviewable increments. Include the behavior,
+   focused tests, and required C3 annotations in the same commit whenever they
+   form one change.
+4. Run the relevant verification before each commit. Do not commit known broken
+   code, failing tests, generated noise, secrets, or local artifacts.
+5. Follow existing commit conventions. When none exist, use an imperative
+   Conventional Commit subject such as `feat: create note` or
+   `fix: reject blank note title`.
+6. Keep history understandable: order commits by dependency, write subjects
+   that describe the delivered behavior, and avoid fixup, WIP, merge, or
+   unrelated formatting commits in a review-ready branch.
+7. Before handoff, run `git diff --check`, inspect `git status` and the branch
+   diff against its base, then report the outcome, tests run, known risks, and
+   the commit that can be reverted for rollback.
+8. Never force-push or rewrite shared history. Push or open a pull request only
+   when authorized by the user and consistent with repository policy.
+
 ## Build Guardrails
 
 1. Deliver one approved, meaningful flow-complete outcome at a time.
@@ -381,3 +408,4 @@ A build or QA pass is complete only when:
 - code-owned C3 annotations are present for the touched architecture-significant code
 - operation inputs and returns line up across local, container, runtime, and system flow boundaries
 - review and security obligations for the outcome are resolved or explicitly handed back to the proper skill
+- the branch history is reviewable and the GitHub delivery checks above are complete when GitHub is in use

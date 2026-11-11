@@ -361,6 +361,15 @@ def test_active_skill_docs_use_outcome_terminology() -> None:
         assert not re.search(r"\bslices?\b", skill_doc.read_text(encoding="utf-8"), re.IGNORECASE), skill_doc
 
 
+def test_forge_build_skill_includes_github_delivery_discipline() -> None:
+    skill_text = (REPO_ROOT / "skills" / "forge-build" / "SKILL.md").read_text(encoding="utf-8")
+
+    assert "## GitHub Delivery Discipline" in skill_text
+    assert "one focused branch and pull request per approved outcome" in skill_text
+    assert "Commit cohesive, independently reviewable increments" in skill_text
+    assert "Never force-push or rewrite shared history" in skill_text
+
+
 def test_packaged_framework_docs_match_source_docs() -> None:
     for filename in ("FRAMEWORK_V4.md", "SCHEMA_REFERENCE_V4.md"):
         source_doc = REPO_ROOT / filename

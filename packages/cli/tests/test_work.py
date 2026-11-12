@@ -181,3 +181,28 @@ def test_delayed_completion_after_reconciliation_can_be_replayed(tmp_path: Path)
     store.report("request", "alice", "machine", "completed", "Review required")
     store.report("request", "alice", "machine", "completed", "Review required")
     assert store.listing("alice")["launches"][0]["state"] == "completed"
+
+
+def test_agent_handoff_exposes_the_running_forge_interpreter(
+    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An agent can use the same Forge installation even if global forge is stale."""
+    import sys
+
+    from forge_cli import agent_handoff
+
+    executable = tmp_path / "agent"
+    capture = tmp_path / "interpreter"
+    executable.write_text('#!/bin/sh\nprintf "%s" "$FORGE_PYTHON" > "$CAPTURE"\n')
+    executable.chmod(0o755)
+    monkeypatch.setenv("CAPTURE", str(capture))
+    monkeypatch.setattr(agent_handoff.shutil, "which", lambda _: str(executable))
+    monkeypatch.setattr(agent_handoff, "context", lambda *args: ("", False))
+    states: list[str] = []
+    agent_handoff.run_agent(
+        root,
+        {"ticket_data": ticket(), "agent": "codex", "id": "handoff-version"},
+        lambda state, detail: states.append(state),
+    )
+    assert capture.read_text() == sys.executable
+    assert states[-1] == "completed"

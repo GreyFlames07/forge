@@ -131,7 +131,7 @@ def main() -> None:
                 str(python),
                 "-c",
                 """
-import json, threading
+import json, threading, sys
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import yaml
@@ -155,7 +155,9 @@ try:
             "monitoring":{"checks":[{"id":"ready", "kind":"http", "path":"/readyz",
                                      "stale_after_seconds":60}]}}]
     }], "flows":[]}))
+    print("Checking packaged observation", file=sys.stderr, flush=True)
     assert run_project(root, "dev")
+    print("Checking packaged snapshot", file=sys.stderr, flush=True)
     snapshot = export_snapshot(root)
     assert snapshot["deployment_evidence"]["records"][0]["checks"][0]["health"] == "healthy"
     assert "sources" in snapshot and "structure_previews" in snapshot
@@ -167,7 +169,9 @@ finally:
             ],
             cwd=project,
             check=True,
-            timeout=30,
+            # The initialized observer itself has a 60-second runtime limit;
+            # allow time for it to finish and for the snapshot check to run.
+            timeout=90,
             env={
                 key: value
                 for key, value in os.environ.items()
@@ -175,7 +179,8 @@ finally:
             },
         )
         print(
-            "Clean wheel installation, onboarding, real scripts, run history and malformed commands passed"
+            "Clean wheel installation, onboarding, real scripts, run history "
+            "and malformed commands passed"
         )
 
 

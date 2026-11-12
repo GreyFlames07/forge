@@ -30,8 +30,8 @@ it('creates a ticket with stable acceptance identifiers through the API',async()
   await user.click(screen.getByRole('button',{name:'Add criterion'}));
   await user.type(screen.getByLabelText('AC1'),'Notes survive reload');
   await user.click(screen.getByRole('button',{name:'Save ticket'}));
-  await waitFor(()=>expect(fetcher.mock.calls.some(call=>JSON.parse(call[1].body).action==='save')).toBe(true));
-  const payload=JSON.parse(fetcher.mock.calls.find(call=>JSON.parse(call[1].body).action==='save')![1].body);
+  await waitFor(()=>expect(fetcher.mock.calls.some(call=>call[1].body && JSON.parse(call[1].body).action==='save')).toBe(true));
+  const payload=JSON.parse(fetcher.mock.calls.find(call=>call[1].body && JSON.parse(call[1].body).action==='save')![1].body);
   expect(payload.ticket.acceptance).toEqual([{id:'AC1',description:'Notes survive reload'}]);
   expect(payload.revision).toBe(0);
   expect(payload.ticket.type).toBe('bug');
@@ -121,4 +121,18 @@ it('AC1 clears ticket search and restores tickets in both views while preserving
     await user.click(screen.getByRole('button',{name:'Clear search'}));
     expect(screen.getByText('Beta ticket')).toBeVisible();
   }
+});
+
+it('loads the current model revision before assessing linked ticket evidence on direct entry', async()=>{
+  const saved={version:1,id:'WORK-direct',title:'Direct entry',type:'bug',status:'ready',priority:'normal',description:'',model_refs:[],acceptance:[{id:'AC1',description:'Works'}],verification:{e2e:{command:'browser',environment:'local'}},delivery:{base_branch:'main'}};
+  const proof={id:'e2e',ticket:'WORK-direct',ticket_digest:'intent',layer:'e2e',revision:'sha',source_clean:true,environment:'local',deployed_revision:'sha',working_tree_digest:null,substitutes:[],tests:[{id:'case',status:'passed',criteria:['AC1']}],artifacts:{}};
+  vi.stubGlobal('fetch',vi.fn(async(url,options)=>{
+    if(String(url).includes('forge-model.json')) return {ok:true,json:async()=>({schema_version:'1.1.0',model:{},links:[],findings:[],locations:{},sources:{},source_errors:{},freshness:{},source:{revision:'sha',tree_state:'clean'}})};
+    return {ok:true,json:async()=>({tickets:[{ticket:saved,revision:1,digest:'intent'}],launches:[],connectors:[],evidence:[proof]})};
+  }));
+  render(<ProjectPage/>);
+  const user=userEvent.setup();
+  await user.click(await screen.findByText('Direct entry'));
+  await waitFor(()=>expect(screen.getByRole('region',{name:'Ticket details'})).toHaveTextContent('Verification incomplete · 1/2 acceptance checks'));
+  expect(within(screen.getByRole('table')).getByText('passed')).toBeInTheDocument();
 });

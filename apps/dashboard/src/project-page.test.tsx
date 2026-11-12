@@ -123,6 +123,39 @@ it('AC1 clears ticket search and restores tickets in both views while preserving
   }
 });
 
+it('AC1 ignores surrounding search whitespace in board and list without changing input or status', async()=>{
+  const tickets=[
+    {id:'WORK-alpha',title:'Alpha ticket',status:'ready'},
+    {id:'WORK-beta',title:'Beta ticket',status:'ready'},
+    {id:'WORK-draft',title:'Alpha draft',status:'draft'},
+  ].map(ticket=>({ticket:{version:1,type:'feature',priority:'normal',description:'',model_refs:[],acceptance:[],verification:{},delivery:{base_branch:'main'},...ticket},revision:1}));
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({tickets,launches:[],connectors:[]})}));
+  render(<ProjectPage/>);
+  const user=userEvent.setup();
+  await screen.findByText('Alpha ticket');
+  const search=screen.getByRole('searchbox',{name:'Search tickets'});
+  await user.click(screen.getByRole('combobox',{name:'Status'}));
+  await user.click(screen.getByRole('option',{name:'ready'}));
+  const list=within(screen.getByRole('region',{name:'Ticket list'}));
+  for(const view of ['Board','List']){
+    await user.click(screen.getByRole('button',{name:view}));
+    for(const query of ['Alpha','WORK-alpha','']){
+      await user.clear(search);
+      if(query) await user.type(search,query);
+      const expected=list.getAllByRole('listitem').map(item=>item.textContent);
+      for(const padded of [`  ${query}`,`${query}  `,`  ${query}  `]){
+        await user.clear(search);
+        await user.type(search,padded);
+        expect(search).toHaveValue(padded);
+        expect(list.getAllByRole('listitem').map(item=>item.textContent)).toEqual(expected);
+        expect(screen.getByRole('combobox',{name:'Status'})).toHaveTextContent('ready');
+        expect(screen.getByRole('button',{name:view})).toHaveAttribute('aria-pressed','true');
+        expect(screen.queryByText('Alpha draft')).not.toBeInTheDocument();
+      }
+    }
+  }
+});
+
 it('loads the current model revision before assessing linked ticket evidence on direct entry', async()=>{
   const saved={version:1,id:'WORK-direct',title:'Direct entry',type:'bug',status:'ready',priority:'normal',description:'',model_refs:[],acceptance:[{id:'AC1',description:'Works'}],verification:{e2e:{command:'browser',environment:'local'}},delivery:{base_branch:'main'}};
   const proof={id:'e2e',ticket:'WORK-direct',ticket_digest:'intent',layer:'e2e',revision:'sha',source_clean:true,environment:'local',deployed_revision:'sha',working_tree_digest:null,substitutes:[],tests:[{id:'case',status:'passed',criteria:['AC1']}],artifacts:{}};

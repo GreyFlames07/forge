@@ -98,12 +98,14 @@ test('spreads a large code group across columns while retaining all code records
 });
 
 test('fits the real system with containers inside one core and components orbiting outside', async ({page, request}) => {
+  test.setTimeout(60_000);
   const response = await request.get('/forge-model.json');
   expect(response.ok()).toBe(true);
   const snapshot = await response.json();
   await page.goto('/?page=Testing+%26+validation&validationLevel=3');
   const canvas = page.getByRole('region', {name: 'Unit testing verification', exact: true});
-  await expect(canvas.locator('.verification-trace-card')).toHaveCount(snapshot.model.container.length + snapshot.model.component.length);
+  // The real self-model can take longer to load and lay out on shared CI runners.
+  await expect(canvas.locator('.verification-trace-card')).toHaveCount(snapshot.model.container.length + snapshot.model.component.length, {timeout: 30_000});
   await expect(canvas.locator('.react-flow__node:has([data-record-ref^="code:"])')).toHaveCount(0);
   await expect.poll(() => canvas.evaluate(element => {
     const pane = element.getBoundingClientRect();

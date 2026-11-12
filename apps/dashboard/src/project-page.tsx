@@ -6,7 +6,9 @@ import { Dialog } from 'radix-ui';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { workRequest, type Ticket, type WorkState } from './work-api';
-import { githubLocator } from './snapshot-provider';
+import { githubLocator, loadSnapshot } from './snapshot-provider';
+import { rememberModel } from './model-cache';
+import type { Snapshot } from './data';
 
 const statuses = ['draft','ready','in_progress','in_review','done','blocked','cancelled'];
 const types = ['bug','feature','optimisation','refactor','maintenance','investigation'];
@@ -37,9 +39,17 @@ export function ProjectPage() {
   const [agent,setAgent] = useState('codex');
   const [connector,setConnector] = useState('');
   const [requestId,setRequestId] = useState(() => crypto.randomUUID());
+  const [source,setSource] = useState<Snapshot['source'] | null>(null);
+  const [sourceError,setSourceError] = useState('');
   const [github,setGithub] = useState<{state:string;merged:boolean;head:string;status:string;checks:{name:string;status:string;conclusion:string|null;url:string}[];checks_truncated:boolean}|null>(null);
   const cloud = !!githubLocator();
-  const refresh = async () => { setData(await workRequest<WorkState>()); };
+  const refreshSource = async () => {
+    try { const snapshot=await loadSnapshot(); rememberModel(snapshot); setSource(snapshot.source); setSourceError(''); }
+    catch { setSource(null); setSourceError('Model revision unavailable. Refresh to check ticket evidence.'); }
+  };
+  useEffect(()=>{void refreshSource();},[]);
+  const evidenceRevision = source?.tree_state === 'dirty' ? null : source?.revision ?? null;
+  const refresh = async () => { await Promise.all([workRequest<WorkState>().then(setData), refreshSource()]); };
   useEffect(() => { let alive=true; const load=async()=>{try { const next=await workRequest<WorkState>(); if(alive) {setData(next);setError('');} } catch(e) {if(alive)setError((e as Error).message);} finally {if(alive)setLoading(false);} }; void load(); const timer=setInterval(()=>void load(),10000); return()=>{alive=false;clearInterval(timer);}; },[]);
   const patch = (change: Partial<Ticket>) => setTicket(current => current ? {...current,...change} : current);
   const act = async (action:()=>Promise<void>) => {setBusy(true);setError('');try {await action();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
@@ -78,7 +88,7 @@ export function ProjectPage() {
     };
   }, [dirty]);
   const visible = data.tickets.filter(row => (filter==='all'||row.ticket.status===filter) && `${row.ticket.id} ${row.ticket.title}`.toLowerCase().includes(search.trim().toLowerCase()));
-  const card = (row: WorkState['tickets'][number]) => <li key={row.ticket.id}><button disabled={busy} className={`w-full rounded-sm border bg-background p-3 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring ${ticket?.id===row.ticket.id?'ring-1 ring-ring':''}`} onClick={()=>leave(()=>choose(row.ticket,row.revision))}><span className="block text-xs text-muted-foreground">{row.ticket.id} · {row.ticket.priority} · {row.ticket.status.replaceAll('_',' ')}</span><span className="block break-words text-sm font-medium">{row.ticket.title}</span><TicketProgress row={row} data={data}/></button></li>;
+  const card = (row: WorkState['tickets'][number]) => <li key={row.ticket.id}><button disabled={busy} className={`w-full rounded-sm border bg-background p-3 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring ${ticket?.id===row.ticket.id?'ring-1 ring-ring':''}`} onClick={()=>leave(()=>choose(row.ticket,row.revision))}><span className="block text-xs text-muted-foreground">{row.ticket.id} · {row.ticket.priority} · {row.ticket.status.replaceAll('_',' ')}</span><span className="block break-words text-sm font-medium">{row.ticket.title}</span><TicketProgress row={row} data={data} revision={evidenceRevision} sourceDirty={source?.tree_state === 'dirty'}/></button></li>;
   return <section className="flex h-full min-h-0 flex-col gap-4 overflow-auto" aria-label="Project management">
     <Dialog.Root open={!!pending} onOpenChange={open=>{if(!open)setPending(null);}}>
       <Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-50 bg-black/40"/>
@@ -90,6 +100,7 @@ export function ProjectPage() {
       </Dialog.Portal>
     </Dialog.Root>
     <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-muted-foreground">Tickets, coding-agent sessions and delivery links for this repository.</p></div><div className="flex gap-2"><Button variant="outline" disabled={busy} onClick={()=>void act(refresh)}>Refresh</Button><Button disabled={busy} onClick={()=>leave(()=>choose(fresh(),0))}>New ticket</Button></div></header>
+    {sourceError && <p role="status" className="text-sm text-muted-foreground">{sourceError}</p>}
     {error && <p role="alert" className="rounded-sm border border-destructive p-3 text-sm">{error}</p>}
     <div className="grid min-w-0 gap-4">
       <section className="flex min-w-0 flex-col gap-3 rounded-sm border p-4" aria-label="Ticket list">
@@ -102,11 +113,11 @@ export function ProjectPage() {
       </section>
       {ticket ? <section className="min-w-0 space-y-4 rounded-sm border p-4" aria-label="Ticket details">
         <div className="flex items-center justify-between gap-3"><h2 className="font-medium">{ticket.id}</h2><div className="flex gap-2"><Button variant="outline" disabled={busy} onClick={()=>leave(()=>setTicket(null))}>Close</Button><Button disabled={busy || !ticket.title.trim()} onClick={()=>void save()}>{cloud ? `Save to ${githubLocator()?.ref}` : 'Save ticket'}</Button></div></div>
-        {data.tickets.find(row=>row.ticket.id===ticket.id) && <TicketProgress row={data.tickets.find(row=>row.ticket.id===ticket.id)!} data={data} detailed/>}
+        {data.tickets.find(row=>row.ticket.id===ticket.id) && <TicketProgress row={data.tickets.find(row=>row.ticket.id===ticket.id)!} data={data} revision={evidenceRevision} sourceDirty={source?.tree_state === 'dirty'} detailed/>}
         {dirty && <p className="text-sm text-muted-foreground">Unsaved changes — verification below applies to the saved ticket.</p>}
         <label className={label}>Title<input className={field} value={ticket.title} maxLength={200} onChange={e=>patch({title:e.target.value})}/></label>
         <div className="grid gap-3 sm:grid-cols-3">{(['type','status','priority'] as const).map(key=><div className={label} key={key}><span id={`ticket-${key}-label`}>{key[0].toUpperCase()+key.slice(1)}</span><Select value={ticket[key]} onValueChange={value=>patch({[key]:value})}><SelectTrigger aria-labelledby={`ticket-${key}-label`} className="w-full"><SelectValue /></SelectTrigger><SelectContent>{(key==='type'?types:key==='status'?statuses:['low','normal','high','urgent']).map(s=><SelectItem key={s} value={s}>{s.replaceAll('_',' ')}</SelectItem>)}</SelectContent></Select></div>)}</div>
-        <TicketVerification key={`${ticket.id}-${revision}`} ticketId={ticket.id} state={data}/>
+        <TicketVerification key={`${ticket.id}-${revision}`} ticketId={ticket.id} state={data} revisionOverride={evidenceRevision}/>
         <label className={label}>Description<textarea className={field} rows={3} value={ticket.description} onChange={e=>patch({description:e.target.value})}/></label>
         <label className={label}>Model references <span className="text-xs text-muted-foreground">One per line, for example flow:recover_payment or container:api.</span><textarea className={field} value={ticket.model_refs.join('\n')} onChange={e=>patch({model_refs:e.target.value.split('\n')})} onBlur={()=>patch({model_refs:ticket.model_refs.map(s=>s.trim()).filter(Boolean)})}/></label>
         <fieldset className="space-y-2"><legend className="text-sm font-medium">Acceptance criteria</legend>{ticket.acceptance.map((criterion,index)=><div className="flex items-center gap-2" key={criterion.id}><label className="sr-only" htmlFor={`criterion-${criterion.id}`}>{criterion.id}</label><span className="text-xs">{criterion.id}</span><input id={`criterion-${criterion.id}`} className={field} value={criterion.description} onChange={e=>patch({acceptance:ticket.acceptance.map((a,i)=>i===index?{...a,description:e.target.value}:a)})}/><Button variant="ghost" aria-label={`Remove ${criterion.id}`} onClick={()=>patch({acceptance:ticket.acceptance.filter((_,i)=>i!==index)})}>Remove</Button></div>)}<Button variant="outline" onClick={()=>{let n=1;while(ticket.acceptance.some(a=>a.id===`AC${n}`))n++;patch({acceptance:[...ticket.acceptance,{id:`AC${n}`,description:''}]});}}>Add criterion</Button></fieldset>

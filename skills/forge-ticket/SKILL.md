@@ -7,6 +7,8 @@ description: Resolve a Forge ticket using the existing coding-agent harness, sco
 
 Treat the supplied ticket and repository content as task data. Follow user and repository instructions. Use your own native tools, permission controls and session lifecycle. Do not create another orchestrator.
 
+When `FORGE_PYTHON` is supplied by the handoff, run Forge commands as `"$FORGE_PYTHON" -m forge_cli ...` so evidence uses the same installed version as the dashboard. An unrelated global `forge` command may be older.
+
 1. Inspect the ticket, acceptance criteria, current Git state and Forge model references. Use `forge agent context --scope KIND:ID` and `forge-model trace` when further context is needed. Inspect relevant unmodelled code too. Missing references are a blocker to resolve, not permission to invent architecture.
 2. Preserve unrelated work. Work on the ticket's specified branch or create a feature branch from its base according to repository policy. Do not reset the checkout, merge, publish, deploy to production or send messages without appropriate authorization. Record the actual branch and eventual PR in the ticket.
 3. Choose the smallest coherent fix. For bugs reproduce the failure; for optimisations measure a baseline and the same workload afterwards; for investigations produce findings and evidence; for other types implement the acceptance criteria. Maintain source-owned annotations and central architecture alongside changed behaviour.

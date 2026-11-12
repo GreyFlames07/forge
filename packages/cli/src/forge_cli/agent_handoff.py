@@ -3,8 +3,10 @@
 import fcntl
 import hashlib
 import json
+import os
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import urllib.parse
@@ -78,6 +80,7 @@ def _run_agent(
             process = subprocess.Popen(
                 args,
                 cwd=root,
+                env={**os.environ, "FORGE_PYTHON": sys.executable},
                 stdin=subprocess.PIPE,
                 stdout=log,
                 stderr=subprocess.STDOUT,

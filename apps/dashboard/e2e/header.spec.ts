@@ -168,10 +168,12 @@ test('page-specific controls compress laterally before replacement and settle ba
   await expect(page.locator('[data-header-control="container-picker"]')).toBeVisible();
   const sameNodes = () => page.evaluate(() => (window as any).sharedHeaderSelectors.every((selector: string, index: number) => document.querySelector(selector) === (window as any).sharedHeaderNodes[index]));
   expect(await sameNodes()).toBe(true);
+  if (!await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    await expect.poll(() => page.evaluate(() => (window as any).changedControls as string[])).toContain('container-picker');
+  }
   const changed = await page.evaluate(() => (window as any).changedControls as string[]);
   expect(changed).not.toContain('flow-picker');
   expect(changed).not.toContain('flow-details');
-  if (!await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)) expect(changed).toContain('container-picker');
   await page.getByRole('button', { name: 'Containers', exact: true }).click();
   await expect(page.locator('[data-header-control="container-picker"]')).toHaveCount(0);
   expect(await sameNodes()).toBe(true);

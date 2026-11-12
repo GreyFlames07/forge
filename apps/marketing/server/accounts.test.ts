@@ -346,10 +346,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         expect((await api("get", "/account", id)).body).toMatchObject({
           subscription: null,
         });
-      expect(Object.keys((await api("get", "/account")).body)).toEqual([
-        "subscription",
-        "organization",
-      ]);
+      expect(Object.keys((await api("get", "/account")).body)).toEqual(["subscription"]);
     });
     it("keeps retired repository-bound routes unavailable", async () => {
       for (const path of [
@@ -824,6 +821,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         "github_states",
         "github_connections",
         "account_migration",
+        "workspaces",
+        "workspace_members",
+        "workspace_projects",
+        "project_access",
+        "workspace_invitations",
+        "seat_requests",
       ]) {
         await expect(
           runtimePool.query(`SELECT * FROM commercial.${table}`),
@@ -873,202 +876,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       );
     });
 
-    async function workspaceFor(token = owner) {
-      const r = await api("get", "/workspaces", token).expect(200);
-      return r.body.workspaces.find(
-        (w: { personal_user_id: string }) => w.personal_user_id === token,
-      ).id as string;
-    }
-    async function makeProject(w: string, title = "Example") {
-      return (
-        await api("post", `/workspaces/${w}/projects`)
-          .send({ name: title, requestId: crypto.randomUUID() })
-          .expect(200)
-      ).body.id as string;
-    }
-    it("creates a stable personal workspace and preserves existing billing identity", async () => {
-      const a = await workspaceFor(),
-        b = await workspaceFor();
-      expect(a).toBe(b);
-      expect(
-        (
-          await pool.query(
-            "SELECT billing_account_id FROM commercial.workspaces WHERE id=$1",
-            [a],
-          )
-        ).rows[0].billing_account_id,
-      ).toBe(owner);
-      expect(
-        (
-          await pool.query(
-            "SELECT stripe_customer_id FROM commercial.accounts WHERE user_id=$1",
-            [owner],
-          )
-        ).rows[0].stripe_customer_id,
-      ).toBe("cus_org");
-    });
-// @forge:test_case
-// id: flow_bind_registered_project_10
-// name: Creates exactly one project for concurrent identical requests and rejects changed
-//   input
-// description: Real API and Postgres enforce idempotency, reject changed input and deny foreign
-//   workspace access.
-// verifies:
-// - criterion: criterion:flow_bind_registered_project_10_behavior
-//   description: Real API and Postgres enforce idempotency, reject changed input and deny
-//     foreign workspace access.
-// symbol: creates exactly one project for concurrent identical requests and rejects changed
-//   input
-// @forge:end
-    it("creates exactly one project for concurrent identical requests and rejects changed input", async () => {
-      const w = await workspaceFor(),
-        body = { name: "Example", requestId: crypto.randomUUID() };
-      const results = await Promise.all(
-        Array.from({ length: 5 }, () =>
-          api("post", `/workspaces/${w}/projects`).send(body),
-        ),
-      );
-      expect(results.map((r) => r.status)).toEqual([200, 200, 200, 200, 200]);
-      expect(new Set(results.map((r) => r.body.id)).size).toBe(1);
-      await api("post", `/workspaces/${w}/projects`)
-        .send({ ...body, name: "Different" })
-        .expect(409);
-      await api("get", `/projects/${results[0].body.id}`, other).expect(403);
-      await api("post", `/workspaces/${w}/projects`, other)
-        .send({ name: "Attack", requestId: crypto.randomUUID() })
-        .expect(403);
-    });
-    it("rejects malformed project inputs without creating records", async () => {
-      const w = await workspaceFor();
-      for (const body of [
-        { name: "", requestId: crypto.randomUUID() },
-        { name: [], requestId: crypto.randomUUID() },
-        { name: "Valid", requestId: "bad" },
-        { name: "x".repeat(121), requestId: crypto.randomUUID() },
-      ])
-        await api("post", `/workspaces/${w}/projects`).send(body).expect(400);
-      expect(
-        (
-          await pool.query(
-            "SELECT count(*)::int AS n FROM commercial.workspace_projects",
-          )
-        ).rows[0].n,
-      ).toBe(0);
-    });
-// @forge:test_case
-// id: flow_manage_organization_access_17
-// name: Accepts project invitations as a scoped guest without revealing other projects
-// description: Real API and Postgres enforce guest membership, project isolation and
-//   loss of access after removal.
-// verifies:
-// - criterion: criterion:flow_manage_organization_access_17_behavior
-//   description: Real API and Postgres enforce guest membership, project isolation and
-//     loss of access after removal.
-// symbol: accepts project invitations as a scoped guest without revealing other projects
-// @forge:end
-    it("accepts project invitations as a scoped guest without revealing other projects", async () => {
-      const w = await workspaceFor(),
-        a = await makeProject(w),
-        b = await makeProject(w, "Private");
-      await pool.query(
-        "UPDATE commercial.accounts SET seat_quantity=2,subscription_status='active' WHERE user_id=$1",
-        [owner],
-      );
-      const invite = (
-        await api("post", `/workspaces/${w}/invitations`)
-          .send({
-            email: userFor(other).email,
-            projectId: a,
-            role: "viewer",
-            requestId: crypto.randomUUID(),
-          })
-          .expect(200)
-      ).body.id;
-      await api("post", `/invitations/${invite}/accept`, member).expect(403);
-      await api("post", `/invitations/${invite}/accept`, other).expect(200);
-      await api("post", `/invitations/${invite}/accept`, other).expect(200);
-      expect(
-        (
-          await api("get", `/workspaces/${w}/projects`, other).expect(200)
-        ).body.projects.map((p: { id: string }) => p.id),
-      ).toEqual([a]);
-      await api("get", `/projects/${b}`, other).expect(403);
-      await api("get", "/account", other)
-        .set("X-Forge-Organization", w)
-        .expect(403);
-      await api("delete", `/workspaces/${w}/members/${other}`).expect(200);
-      await api("get", `/projects/${a}`, other).expect(403);
-      await api("delete", `/workspaces/${w}/members/${owner}`).expect(403);
-    });
-    it("accepts collaborators without purchasing capacity", async () => {
-      const w = await workspaceFor();
-      const invite = (
-        await api("post", `/workspaces/${w}/invitations`)
-          .send({
-            email: userFor(other).email,
-            role: "member",
-            requestId: crypto.randomUUID(),
-          })
-          .expect(200)
-      ).body.id;
-      await api("post", `/invitations/${invite}/accept`, other).expect(200);
-      expect(stripe.subscriptions.update).not.toHaveBeenCalled();
-      await pool.query(
-        "UPDATE commercial.accounts SET seat_quantity=2,subscription_status='active' WHERE user_id=$1",
-        [owner],
-      );
-      await api("delete", `/workspaces/${w}/invitations/${invite}`).expect(200);
-      await api("post", `/invitations/${invite}/accept`, other).expect(403);
-    });
-// @forge:test_case
-// id: flow_manage_organization_access_18
-// name: Enforces invitation expiry and current issuer authority
-// description: Expired invitations or revoked issuer authority cannot grant membership in
-//   real Postgres.
-// verifies:
-// - criterion: criterion:flow_manage_organization_access_18_behavior
-//   description: Expired invitations or revoked issuer authority cannot grant membership in
-//     real Postgres.
-// symbol: enforces invitation expiry and current issuer authority
-// @forge:end
-    it("enforces invitation expiry and current issuer authority", async () => {
-      const w = await workspaceFor();
-      const invite = (
-        await api("post", `/workspaces/${w}/invitations`)
-          .send({
-            email: userFor(other).email,
-            role: "member",
-            requestId: crypto.randomUUID(),
-          })
-          .expect(200)
-      ).body.id;
-      await pool.query(
-        "UPDATE commercial.workspace_invitations SET expires_at=now()-interval '1 second' WHERE id=$1",
-        [invite],
-      );
-      await api("post", `/invitations/${invite}/accept`, other).expect(410);
-    });
-    it("rejects retired seat purchases without contacting billing", async () => {
-      const w = await workspaceFor();
-      for (const user of [owner, other]) {
-        await api("post", `/workspaces/${w}/seats`, user)
-          .send({ quantity: 2, requestId: crypto.randomUUID(), confirm: true }).expect(410);
-      }
-      expect(stripe.subscriptions.update).not.toHaveBeenCalled();
-    });
-// @forge:test_case
-// id: flow_authorize_cli_07
-// name: Pairs the website identity, rotates refresh credentials, blocks replay and revokes
-//   sessions
-// description: The real API and Postgres issue and rotate credentials, reject replay and enforce
-//   revocation with a substituted identity provider.
-// verifies:
-// - criterion: criterion:flow_authorize_cli_07_behavior
-//   description: The real API and Postgres issue and rotate credentials, reject replay and
-//     enforce revocation with a substituted identity provider.
-// symbol: pairs the website identity, rotates refresh credentials, blocks replay and revokes
-//   sessions
-// @forge:end
     it("pairs the website identity, rotates refresh credentials, blocks replay and revokes sessions", async () => {
       const device = (
         await request(app)
@@ -1098,15 +905,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       expect(
         (await api("get", "/cli/me", t.access_token).expect(200)).body.id,
       ).toBe(owner);
-      const w = await workspaceFor();
-      const invite = (await api("post", `/workspaces/${w}/invitations`).send({
-        email: userFor(owner).email, role: "member", requestId: crypto.randomUUID(),
-      }).expect(200)).body.id;
-      // Even a valid native token cannot use its cached email for invitation access.
-      await api("get", "/invitations", t.access_token).expect(403);
-      await api("post", `/invitations/${invite}/accept`, t.access_token).expect(403);
-      expect((await pool.query("SELECT accepted_by FROM commercial.workspace_invitations WHERE id=$1", [invite])).rows[0].accepted_by).toBeNull();
-      await api("get", "/invitations").expect(200);
       await api("post", "/cli/approve", t.access_token)
         .send({ userCode: device.user_code, decision: "approve" })
         .expect(403);
@@ -1171,118 +969,32 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 //     refreshed access after membership revocation.
 // symbol: issues signed organisation leases, isolates installations and rechecks revoked membership
 // @forge:end
-    it("issues signed organisation leases, isolates installations and rechecks revoked membership", async () => {
+    it("issues account-bound leases and isolates installations", async () => {
       const { privateKey, publicKey } = generateKeyPairSync("ed25519");
-      app = createApp({
-        pool: runtimePool,
-        stripe: stripe as unknown as Stripe,
+      app = createApp({ pool: runtimePool, stripe: stripe as unknown as Stripe,
         auth: auth as unknown as SupabaseClient,
-        config: {
-          ...config,
-          entitlementPrivateKey: privateKey
-            .export({ type: "pkcs8", format: "pem" })
-            .toString(),
-          entitlementKeyId: "test",
-        },
-      });
-      const w = await workspaceFor();
-      await pool.query(
-        "UPDATE commercial.accounts SET subscription_status='active',reconciled_at=now(),current_period_end=now()+interval '30 days',seat_quantity=1 WHERE user_id=$1",
-        [owner],
-      );
-      await pool.query(
-        "INSERT INTO commercial.workspace_members VALUES($1,$2,'member')",
-        [w, other],
-      );
-      const registration = {
-        organization: w,
-        request_id: crypto.randomUUID(),
-        installation_token:
-          "forge_install_" + randomBytes(32).toString("base64url"),
-      };
-      const first = (
-        await api("post", "/installations/activate", other)
-          .send(registration)
-          .expect(200)
-      ).body;
-      const retry = (
-        await api("post", "/installations/activate", other)
-          .send(registration)
-          .expect(200)
-      ).body;
+        config: { ...config, entitlementPrivateKey: privateKey.export({type:"pkcs8",format:"pem"}).toString(), entitlementKeyId:"test" } });
+      await pool.query("UPDATE commercial.accounts SET subscription_status='active',reconciled_at=now(),current_period_end=now()+interval '30 days' WHERE user_id=$1", [owner]);
+      const registration = {request_id: crypto.randomUUID(), installation_token: "forge_install_" + randomBytes(32).toString("base64url")};
+      await api("post", "/installations/activate", other).send(registration).expect(403);
+      const first = (await api("post", "/installations/activate").send(registration).expect(200)).body;
+      const retry = (await api("post", "/installations/activate").send(registration).expect(200)).body;
       expect(retry.installation_id).toBe(first.installation_id);
       const [header, claims, signature] = first.lease.split(".");
-      expect(
-        verify(
-          null,
-          Buffer.from(header + "." + claims),
-          publicKey,
-          Buffer.from(signature, "base64url"),
-        ),
-      ).toBe(true);
-      expect(
-        JSON.parse(Buffer.from(claims, "base64url").toString()),
-      ).toMatchObject({
-        organization: w,
-        sub: other,
-        installation_id: first.installation_id,
-      });
-      await api("get", "/workspaces", registration.installation_token).expect(
-        403,
-      );
-      await api(
-        "post",
-        "/installations/refresh",
-        registration.installation_token,
-      )
-        .send({ organization: w, installation_id: first.installation_id })
-        .expect(200);
-      await api(
-        "post",
-        "/installations/refresh",
-        registration.installation_token,
-      )
-        .send({ organization: w, installation_id: crypto.randomUUID() })
-        .expect(401);
-      await api("delete", `/workspaces/${w}/members/${other}`).expect(200);
-      await api(
-        "post",
-        "/installations/refresh",
-        registration.installation_token,
-      )
-        .send({ organization: w, installation_id: first.installation_id })
-        .expect(403);
-      await api(
-        "post",
-        "/installations/deactivate",
-        registration.installation_token,
-      )
-        .send({ installation_id: first.installation_id })
-        .expect(200);
-      await api(
-        "post",
-        "/installations/refresh",
-        registration.installation_token,
-      )
-        .send({ organization: w, installation_id: first.installation_id })
-        .expect(401);
-      expect(
-        (await request(app).get("/api/cli/config")).body.public_keys.test,
-      ).toContain("PUBLIC KEY");
+      expect(verify(null, Buffer.from(header+"."+claims), publicKey, Buffer.from(signature,"base64url"))).toBe(true);
+      expect(JSON.parse(Buffer.from(claims,"base64url").toString())).toMatchObject({sub:owner,installation_id:first.installation_id});
+      await api("post", "/installations/refresh", registration.installation_token).send({installation_id:first.installation_id}).expect(200);
+      await api("post", "/installations/refresh", registration.installation_token).send({installation_id:crypto.randomUUID()}).expect(401);
+      await pool.query("UPDATE commercial.accounts SET subscription_status='canceled' WHERE user_id=$1", [owner]);
+      await api("post", "/installations/refresh", registration.installation_token).send({installation_id:first.installation_id}).expect(403);
+      await api("post", "/installations/deactivate", registration.installation_token).send({installation_id:first.installation_id}).expect(200);
+      await api("post", "/installations/refresh", registration.installation_token).send({installation_id:first.installation_id}).expect(401);
     });
-    it("returns actionable malformed-device errors and requires membership for billing selection", async () => {
+    it("rejects malformed device requests and ignores organisation headers", async () => {
       await request(app).post("/oauth/device/code").expect(400);
-      await request(app)
-        .post("/oauth/token")
-        .type("form")
-        .send({ client_id: "forge-cli", grant_type: "unknown" })
-        .expect(400);
-      await api("get", "/account")
-        .set("X-Forge-Organization", "not-a-uuid")
-        .expect(400);
-      await api("get", "/account")
-        .set("X-Forge-Organization", crypto.randomUUID())
-        .expect(403);
+      await request(app).post("/oauth/token").type("form").send({client_id:"forge-cli",grant_type:"unknown"}).expect(400);
+      await api("get", "/account").set("X-Forge-Organization", crypto.randomUUID()).expect(200);
+      await api("get", "/workspaces").expect(404);
     });
 
     it.skipIf(!existsSync(resolve("../../packages/cli/.venv/bin/python")))(
@@ -1365,13 +1077,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             verified: true,
             userId: owner,
           });
-          expect(
-            (
-              await pool.query(
-                "SELECT count(*)::int AS n FROM commercial.workspace_projects",
-              )
-            ).rows[0].n,
-          ).toBe(1);
+          expect((await pool.query("SELECT count(*)::int AS n FROM commercial.workspace_projects")).rows[0].n).toBe(0);
         } finally {
           await new Promise<void>((resolve, reject) =>
             server.close((e) => (e ? reject(e) : resolve())),
@@ -1489,16 +1195,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 // verifies:
 // - criterion: criterion:tenant_isolation
 //   description: With disposable PostgreSQL and substituted identity/provider clients, assert
-//     unauthorized account access is denied and guests only see assigned projects.
+//     unauthorized account access is denied.
 // - criterion: criterion:shared_login
 //   description: Exercise explicit approval, denial, expiry, refresh rotation, replay rejection
 //     and revocation against the account API.
-// - criterion: criterion:invitation_capacity
-//   description: Accept authorised collaborators without purchasing capacity and reject CLI email snapshots.
-// - criterion: criterion:retired_seat_purchase
-//   description: Retired seat endpoints return 410 without provider mutations.
 // - criterion: criterion:bounded_installation_access
 //   description: Verify locally signed installation leases, reject unrelated installation
-//     access and recheck revoked membership; provider rollout remains unverified.
+//     access and recheck subscription state; provider rollout remains unverified.
 // symbol: public key safety
 // @forge:end

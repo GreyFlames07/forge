@@ -36,11 +36,11 @@ The observed source was the uncommitted `codex/full-project-hydration` working t
 
 ## Runtime simplification verification — 2026-11-10
 
-The current self-model has five runtime containers: CLI/local server, dashboard
-frontend, cloud dashboard backend, commercial website, and commercial API. The
+The current self-model has four runtime containers: CLI/local server, dashboard
+frontend, commercial website, and commercial API. The
 model engine remains a shared library. Development tooling and the retired
 snapshot publisher are not product containers. Local requests read current working
-files; cloud requests resolve and compile a selected GitHub source branch.
+files; the cloud branch reader is deferred.
 
 | Check | Result |
 | --- | --- |

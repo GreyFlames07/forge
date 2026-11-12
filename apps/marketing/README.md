@@ -2,6 +2,8 @@
 
 React/TypeScript marketing website with a Supabase account integration and server-side Stripe billing integration. Provider configuration and live sandbox acceptance are still required; there is no deployed commercial authority yet.
 
+Accounts own subscriptions and CLI installation access directly. Historical workspace tables are retained but have no active account or project routes.
+
 - `npm run dev -- --port 4173 --strictPort`: local browser app; `/api` proxies to port 4175.
 - `npm run server`: commercial API/worker and built SPA, requires server environment.
 - `npm run db:migrate`: private commercial schema migration.

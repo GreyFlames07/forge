@@ -25,14 +25,6 @@ export async function accountApi<T>(
     method,
     headers: {
       Authorization: `Bearer ${data.session.access_token}`,
-      ...(path.startsWith("/account") &&
-      sessionStorage.getItem("forge.workspace." + data.session.user.id)
-        ? {
-            "X-Forge-Organization": sessionStorage.getItem(
-              "forge.workspace." + data.session.user.id,
-            )!,
-          }
-        : {}),
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -133,7 +125,7 @@ export function completeSocialSignIn(code: string): Promise<void> {
 // @forge:code
 // id: call_account_service
 // name: Call Account Service
-// description: Attach the current bearer token and selected organization to account API requests;
+// description: Attach the current bearer token to account API requests;
 //   query enabled social providers and deduplicate callback exchange.
 // component: component:commercial_auth_ui
 // @forge:end

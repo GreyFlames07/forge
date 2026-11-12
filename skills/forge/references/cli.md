@@ -49,14 +49,14 @@ ignored for account-only commands. `forge --version` prints the installed versio
 
 | Command | Specific arguments/options |
 |---|---|
-| `login` | `--org <UUID>`, `--server <website-origin>`, `--no-browser` |
+| `login` | `--server <website-origin>`, `--no-browser` |
 | `logout` | Revokes the CLI session and clears local login credentials |
-| `activate`, `deactivate` | `--org <UUID>`, `--headless`, `--token-stdin` |
+| `activate`, `deactivate` | `--headless`, `--token-stdin` |
 | `license status` | Shows signed cached lease validity/grace |
 | `license refresh` | `--headless`, `--token-stdin` |
-| `init [path]` | `--agent codex\|claude` (repeatable), `--dashboard <url>`, `--dry-run`, `--org <UUID>`, `--project-id <UUID>`, `--name <name>`, `--offline` |
-| `launch` | Mutually exclusive `--local` / `--remote <url>`, `--port <number>`, `--no-browser` |
-| `doctor` | `--remote` |
+| `init [path]` | `--agent codex\|claude` (repeatable), `--dry-run` |
+| `launch` | `--port <number>`, `--no-browser` |
+| `doctor` | Checks local configuration and prerequisites |
 | `status` | `--watch` |
 | `update skills` | `--agent codex\|claude` (repeatable), `--dry-run` |
 | `run [operation]` | Optional `--<selector>`, `--list`, execution flags below |
@@ -93,20 +93,9 @@ validation; 2 usage/configuration/service failure; 3 unknown execution state; 12
 timeout; 130 cancellation/interruption. A queued/running submission with code 0 is not
 operation success: use `forge runs inspect <id> --wait` in automation.
 
-## GitHub branch viewing
+## Local dashboard
 
-`forge launch --local` serves current working files, including uncommitted changes.
-`forge launch --remote https://viewer.example` opens the GitHub `origin` repository
-and current source branch. Alternatively select OWNER/REPO and a source branch in
-the hosted dashboard. Refresh reads that branch again. Private repositories require
-GitHub sign-in through the same cloud backend. The shared model engine compiles source
-files as data; repository scripts are never executed by cloud viewing.
-
-No publishing command, workflow, dedicated branch or generated manifest is required.
-Existing customer publishing files are not automatically deleted: after migrating,
-remove the old workflow/config/helper through normal repository review. Old snapshot
-branches can be retained for history; they are not used by the new viewer.
-
+`forge launch` serves the current working files, including uncommitted changes, on loopback. Hosted dashboard launch is not supported.
 
 ## Project and dashboard behavior
 
@@ -116,20 +105,12 @@ business intent. It installs the canonical Forge guidance, architecture, build, 
 edits. Canonical skills, templates, contracts and built dashboard assets are bundled at
 build time, not maintained as duplicate source trees.
 
-The existing dashboard is a UI prototype. Local launch serves that built UI and the
-canonical `/forge-model.json` endpoint (including bounded source previews and deployment evidence)
-on loopback, checking project identity
-before reusing a port. It does not implement hosted multiuser execution controls.
-Hosted launch resolves GitHub origin and the current branch locally. Repository access
-is checked by GitHub on each cloud model request; launch itself does not prove access.
-`doctor --remote` checks the configured backend's `/api/health` endpoint.
+Local launch serves the built dashboard and the canonical `/forge-model.json` endpoint on loopback, checking repository identity before reusing a port. Local operation controls invoke configured repository scripts.
 
 ## Website accounts and project identity
 
 The marketing website is the sole account authority. First use: `forge login --server https://<account-website>`; subsequent logins reuse it. Use the browser to approve the terminal code with your existing website account. Credentials remain in the OS keychain.
 
-`forge init --org <UUID> --name <name>` registers a project; `forge init --project-id <UUID>` links an existing accessible project. Repeated calls verify the committed binding rather than creating duplicates. `.forge/settings.json` contains `version`, backend `projectId`, and a model descriptor. Commit it; never put credentials in it. Legacy `.forge/project.yaml` is migrated without retaining a competing identity file.
+`forge init` creates a local model and does not register a remote project. It preserves existing `.forge/settings.json` identities and authored configuration; `--dry-run` changes no files. Legacy `.forge/project.yaml` is migrated without retaining a competing identity file.
 
-`forge init --offline` creates an unregistered local model. It can later be registered by running init while signed in. `--dry-run` changes neither local files nor backend state. UUID access is always verified server-side; copying a binding into a fork does not grant access.
-
-`forge activate --org <UUID>` obtains a signed installation lease after paid-seat and membership checks. The marketing service must have its signing key configured. Provider/CI service identity provisioning remains separate from human login.
+`forge activate` obtains a signed installation lease after account subscription checks. The marketing service must have its signing key configured. Provider/CI service identity provisioning remains separate from human login.

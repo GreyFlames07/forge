@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AgentSessions } from './agent-sessions';
@@ -15,7 +15,7 @@ afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();});
 it('shows messages and commands and preserves output when refresh fails',async()=>{
   const fetcher=vi.fn().mockResolvedValue({ok:true,json:async()=>({available:true,truncated:true,events:[{id:'1',kind:'message',title:'Agent',text:'**Checking the editor**',state:''},{id:'2',kind:'command',title:'npm test',text:'147 passed',state:'exit 0'}]})});
   vi.stubGlobal('fetch',fetcher);
-  render(<AgentSessions runs={[run]} cloud={false} busy={false} reconcile={()=>{}}/>);
+  render(<AgentSessions runs={[run]} busy={false} reconcile={()=>{}}/>);
   expect((await screen.findByText('Checking the editor')).tagName).toBe('STRONG');
   await userEvent.click(screen.getByText('npm test'));
   expect(screen.getByText(/npm test\s+147 passed/)).toBeVisible();
@@ -30,17 +30,10 @@ it('polls an active session and cancels polling when collapsed',async()=>{
   const fetcher=vi.fn().mockResolvedValue({ok:true,json:async()=>({available:false,truncated:false,events:[]})});
   vi.stubGlobal('fetch',fetcher);
   const {act}=await import('@testing-library/react');
-  render(<AgentSessions runs={[run]} cloud={false} busy={false} reconcile={()=>{}}/>);
+  render(<AgentSessions runs={[run]} busy={false} reconcile={()=>{}}/>);
   await act(async()=>{await vi.advanceTimersByTimeAsync(3000);});
   expect(fetcher).toHaveBeenCalledTimes(2);
   await act(async()=>{screen.getByRole('button',{name:'Agent activity'}).click();});
   await act(async()=>{await vi.advanceTimersByTimeAsync(6000);});
   expect(fetcher).toHaveBeenCalledTimes(2);
-});
-it('cloud status never requests native logs and stale heartbeat is explicit',async()=>{
-  const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
-  render(<AgentSessions runs={[{...run,state:'unknown'}]} cloud busy={false} reconcile={()=>{}}/>);
-  expect(screen.getByText(/Heartbeat lost/)).toBeVisible();
-  expect(screen.getByText(/Detailed activity stays/)).toBeVisible();
-  await waitFor(()=>expect(fetcher).not.toHaveBeenCalled());
 });

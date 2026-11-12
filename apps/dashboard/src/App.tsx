@@ -1,9 +1,6 @@
-import { useBranchRefresh } from "./branch-refresh";
 import { usePageMorph } from "./use-page-morph";
 import { ProjectPage } from "./project-page";
 import { OverviewPage } from "./overview-page";
-import { ConnectionPanel } from "./connection-panel";
-import { clearPublication } from "./snapshot-provider";
 import { useHeaderTransition } from "./use-header-transition";
 import { HeaderActions } from "./header-actions";
 import { OutlineModelInformation } from "./model-evidence";
@@ -100,10 +97,6 @@ function OutlineNavigation({
 // symbol: App
 // @forge:end
 export default function App() {
-  const [connectionEpoch, setConnectionEpoch] = useState(0);
-  const branchRefresh = useBranchRefresh(connectionEpoch);
-  useEffect(() => { const changed = () => { clearPublication(); setConnectionEpoch(n => n + 1); }; window.addEventListener("forge-session", changed); return () => window.removeEventListener("forge-session", changed); }, []);
-
   // Warm lazy page chunks after the first paint, avoiding a blank toolbar on navigation.
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -114,7 +107,7 @@ export default function App() {
   const [headerActions, setHeaderActions] = useState<HTMLDivElement | null>(
     null,
   );
-  const [pageName, setPageName] = useURLValue("page", new URLSearchParams(window.location.search).has("provider") || import.meta.env.MODE === "hosted" ? "Architecture" : pages[0].name, true);
+  const [pageName, setPageName] = useURLValue("page", pages[0].name, true);
   // Preserve links created before results had its own page.
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -259,12 +252,10 @@ export default function App() {
           />
           <h1 className="shrink-0 text-lg font-medium">{page.name}</h1>
           <HeaderActions onHost={setHeaderActions} requestedPage={pageName}>
-            {!["Project management", "Overview", "Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Testing & validation", "Test results", "Deployments"].includes(page.name) && <OutlineModelInformation key={connectionEpoch} />}
+            {!["Project management", "Overview", "Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Testing & validation", "Test results", "Deployments"].includes(page.name) && <OutlineModelInformation  />}
           </HeaderActions>
         </header>
-        <ConnectionPanel />
-        {branchRefresh.error && <p role="status" className="px-6 py-2 text-sm text-muted-foreground">{branchRefresh.error}</p>}
-        <main ref={pageRoot} key={`${connectionEpoch}-${page.name === "Project management" ? 0 : branchRefresh.epoch}`}
+        <main ref={pageRoot}
           className={`min-w-0 ${page.name === "Supporting documents" ? "documents-page" : "p-4 md:p-6"} ${["Project management", "Overview", "Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Testing & validation", "Test results", "Deployments"].includes(page.name) ? "context-page" : ""}`}
           aria-label={
             ["Project management", "Overview", "Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Testing & validation", "Test results", "Deployments"].includes(page.name)
@@ -272,7 +263,7 @@ export default function App() {
               : `${page.name} page`
           }
         >
-          {page.name === "Project management" ? <ProjectPage key={connectionEpoch}/> : page.name === "Overview" ? <OverviewPage headerActions={headerActions} onNavigate={setPageName} /> : page.name === "Deployments" ? <Suspense fallback={<p role="status">Loading deployments…</p>}><DeploymentsPage headerActions={headerActions}/></Suspense> : ["Testing & validation", "Test results"].includes(page.name) ? <Suspense fallback={<p role="status">Loading verification model…</p>}><TestingPage headerActions={headerActions} resultsView={page.name === "Test results"} onNavigate={setPageName} /></Suspense> : page.name === "Supporting documents" ? <Suspense fallback={<p role="status">Loading documents…</p>}><DocumentsPage headerActions={headerActions} /></Suspense> : page.name === "Decisions" ? <Suspense fallback={<p role="status">Loading decisions…</p>}><DecisionsPage theme={theme} headerActions={headerActions} /></Suspense> : page.name === "Data" ? <Suspense fallback={<p role="status">Loading data model…</p>}><DataPage theme={theme} headerActions={headerActions} /></Suspense> : ["Architecture", "Containers", "Components"].includes(page.name) ? (
+          {page.name === "Project management" ? <ProjectPage /> : page.name === "Overview" ? <OverviewPage headerActions={headerActions} onNavigate={setPageName} /> : page.name === "Deployments" ? <Suspense fallback={<p role="status">Loading deployments…</p>}><DeploymentsPage headerActions={headerActions}/></Suspense> : ["Testing & validation", "Test results"].includes(page.name) ? <Suspense fallback={<p role="status">Loading verification model…</p>}><TestingPage headerActions={headerActions} resultsView={page.name === "Test results"} onNavigate={setPageName} /></Suspense> : page.name === "Supporting documents" ? <Suspense fallback={<p role="status">Loading documents…</p>}><DocumentsPage headerActions={headerActions} /></Suspense> : page.name === "Decisions" ? <Suspense fallback={<p role="status">Loading decisions…</p>}><DecisionsPage theme={theme} headerActions={headerActions} /></Suspense> : page.name === "Data" ? <Suspense fallback={<p role="status">Loading data model…</p>}><DataPage theme={theme} headerActions={headerActions} /></Suspense> : ["Architecture", "Containers", "Components"].includes(page.name) ? (
             <Suspense fallback={<p role="status">Loading system context…</p>}>
               <C1Page
                 theme={theme}

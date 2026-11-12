@@ -1,9 +1,15 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { createBrowserRouter, createRoutesFromElements, RouterProvider } from "react-router-dom";
+import {
+  createBrowserRouter,
+  createRoutesFromElements,
+  RouterProvider,
+} from "react-router-dom";
 import App, { pageRoutes } from "./App";
 import "./index.css";
-const router = createBrowserRouter([{ element: <App />, children: createRoutesFromElements(pageRoutes) }]);
+const router = createBrowserRouter([
+  { element: <App />, children: createRoutesFromElements(pageRoutes) },
+]);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

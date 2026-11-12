@@ -38,6 +38,7 @@ coverage/
 # Dashboard browser verification artifacts
 apps/dashboard/test-results/
 apps/dashboard/playwright-report/
+apps/dashboard/.vite/
 
 # Hosted dashboard build and local Worker credentials
 apps/dashboard/dist-hosted/

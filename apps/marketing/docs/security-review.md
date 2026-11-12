@@ -1,12 +1,16 @@
 # Commercial accounts and billing security review
 
+> **Current scope:** The account API uses individual account ownership and account-bound
+> CLI leases. Migrations 009 and 010 retire workspace requirements and runtime table
+> access. Earlier dated sections are historical and do not describe the current API.
+
 ## Current account-only posture — 1 November 2026
 
 This section supersedes the organization/repository findings below, which remain historical evidence. The five relevant attack vectors are cross-account authorization, session/key misuse, database exposure, payment replay/tampering and resource exhaustion. The account API derives identity from Supabase `getUser`, exposes no caller-selected billing owner, and mounts no organization/repository/invitation/GitHub routes. Runtime grants and policies on historical tables are revoked; old GitHub tokens are cleared. Forced RLS and browser denial remain enforced, and startup now rejects retired-table access.
 
 Migration 005 preserves customer/subscription/checkout identifiers and aborts ambiguous ownership. New provider metadata is account-scoped; exact legacy metadata matching exists only to reconcile already-paid subscriptions under the migrated customer. Current provider state, signed inbox events, durable request recovery and customer/account locks protect payment integrity. Tests cover these boundaries using the restricted server role and disposable Postgres.
 
-The shared server database role still mediates tenant access through API checks; it is not per-user RLS. CLI authorization, account signing/renewal/revocation and concurrency abuse controls remain pending. Historical table removal and retention policy are separate from removing runtime access.
+The shared server database role mediates account access through API checks; it is not per-user RLS. CLI authorization, signing, renewal and revocation are implemented and covered by local integration tests. Production provider acceptance and distributed abuse controls remain outstanding. Historical table removal and retention policy are separate from removing runtime access.
 
 References checked for this change: [OWASP object authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/), [signed payment webhooks](https://docs.stripe.com/webhooks).
 

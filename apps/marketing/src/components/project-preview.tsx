@@ -40,7 +40,8 @@ export function ProjectPreview() {
                 <span>From the button to the worker.</span>
               </h3>
               <p>
-                The export touches three source files. The API must check ownership before the worker reads a customer’s notes.
+                The export touches three source files. The API must check
+                ownership before the worker reads a customer’s notes.
               </p>
               <div className="decision-note">
                 Each export contains only the requesting customer’s notes.
@@ -78,7 +79,8 @@ export function ProjectPreview() {
                 <span>See completed work and the next task.</span>
               </h3>
               <p>
-                The endpoint and worker are implemented. The checkpoint records the access rule and asks the next agent to test it.
+                The endpoint and worker are implemented. The checkpoint records
+                the access rule and asks the next agent to test it.
               </p>
               <div className="decision-note">
                 Hand the completed implementation to independent verification.
@@ -117,7 +119,9 @@ export function ProjectPreview() {
                 <span>Find what still blocks deployment.</span>
               </h3>
               <p>
-                The export test passed for this commit. The customer-isolation test is missing, and production deployment has not been approved.
+                The export test passed for this commit. The customer-isolation
+                test is missing, and production deployment has not been
+                approved.
               </p>
               <div className="decision-note">
                 Run the access-isolation test against revision a1b2c3 before

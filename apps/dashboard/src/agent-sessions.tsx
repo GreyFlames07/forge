@@ -15,8 +15,8 @@ interface Output {events:Event[];available:boolean;truncated:boolean}
 // description: Browse existing CLI sessions with live messages and command output, distinct from ticket acceptance evidence.
 // component: component:dashboard_workbench
 // @forge:end
-export function AgentSessions({runs, cloud, busy, reconcile}: {
-  runs:Run[]; cloud:boolean; busy:boolean; reconcile:(id:string)=>void;
+export function AgentSessions({runs, busy, reconcile}: {
+  runs:Run[]; busy:boolean; reconcile:(id:string)=>void;
 }) {
   const [selected,setSelected]=useState<string|null>(null);
   const [open,setOpen]=useState(true);
@@ -33,7 +33,7 @@ export function AgentSessions({runs, cloud, busy, reconcile}: {
       {runs.length>1&&<div className="flex flex-wrap gap-2" aria-label="Agent sessions">{runs.map(item=><Button key={item.id} size="sm" variant={run.id===item.id?'secondary':'outline'} aria-pressed={run.id===item.id} onClick={()=>setSelected(item.id)}>{item.agent} · {item.state} · {item.id.slice(0,8)}</Button>)}</div>}
       <div className="space-y-1 text-xs text-muted-foreground"><p>{run.detail||(run.state==='queued'?'Waiting for a connector to claim this request.':'Waiting for the first agent update.')}</p><p>Last update: {new Date(run.updated*1000).toLocaleString()} · Session <span className="break-all">{run.id}</span></p></div>
       {run.state==='unknown'&&<p className="text-sm" role="status">Heartbeat lost. The agent may still be running; check the local process before reconciling.</p>}
-      {cloud?<p className="text-sm text-muted-foreground">Status is reported by your local connector. Detailed activity stays on that machine; inspect .forge/local/agent-sessions on that machine for the native session log.</p>:<SessionOutput key={run.id} run={run}/>}
+      <SessionOutput key={run.id} run={run}/>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"><p className="text-xs text-muted-foreground">Agent completion is separate from review and passing tests.</p>{['queued','unknown'].includes(run.state)&&<Button variant="outline" size="sm" disabled={busy} onClick={()=>reconcile(run.id)}>Reconcile session</Button>}</div>
     </div>}
   </section>;

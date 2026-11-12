@@ -1,0 +1,305 @@
+"""Loopback dashboard hosting with explicit project identity and same-origin actions."""
+
+import json
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import webbrowser
+from concurrent.futures import Future, ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+from forge_model.project_settings import project_record
+from forge_model.source import Repository
+
+from .common import CliError, config, safe
+from .observation_service import ObservationService
+from .project import resources
+from .services import request
+from .snapshot import export_snapshot
+from .test_service import TestService
+
+# @forge:component
+# id: cli_dashboard
+# name: CLI Dashboard Launcher
+# description: Open an identity-checked hosted dashboard or a loopback local dashboard.
+# container: container:workbench_cli
+# responsibilities:
+# - Serve only bundled assets and model snapshots for one fixed project.
+# @forge:end
+
+
+def assets() -> Path:
+    """Use a built checkout dashboard or bundled distribution assets."""
+    checkout = Path(__file__).resolve().parents[4] / "apps/dashboard/dist"
+    path = checkout if (checkout / "index.html").is_file() else resources() / "dashboard"
+    if not (path / "index.html").is_file():
+        raise CliError("Dashboard assets missing; build apps/dashboard or install a complete wheel")
+    return path
+
+
+def launch(
+    root: Path, local: bool, remote: str | None, port: int, no_browser: bool
+) -> dict[str, Any]:
+    """Open a project only after verifying dashboard identity and availability."""
+    identity = project_record(Repository(root))["repository_id"]
+    url = None if local else remote or config(root).get("dashboard", {}).get("url")
+    if url:
+        from .github import dashboard_url
+
+        url = dashboard_url(root, url)
+    else:
+        assets()
+        url = f"http://127.0.0.1:{port}"
+        try:
+            data = request(url + "/api/health")
+        except CliError:
+            directory = safe(root, ".forge/local")
+            directory.mkdir(parents=True, exist_ok=True)
+            with safe(root, ".forge/local/dashboard.log").open("ab") as log:
+                process = subprocess.Popen(
+                    [sys.executable, "-m", "forge_cli.dashboard", str(root), str(port)],
+                    stdin=subprocess.DEVNULL,
+                    stdout=log,
+                    stderr=log,
+                    start_new_session=True,
+                )
+            for _ in range(100):
+                if process.poll() is not None:
+                    raise CliError("Local dashboard could not bind the port; inspect dashboard.log")
+                try:
+                    data = request(url + "/api/health")
+                    break
+                except CliError:
+                    time.sleep(0.05)
+            else:
+                process.terminate()
+                raise CliError("Local dashboard did not become ready")
+        if data.get("repository_id") != identity or data.get("service") != "forge-local":
+            raise CliError("Port belongs to another service or project; choose --port")
+    if not no_browser:
+        webbrowser.open(url)
+    return {
+        "url": url,
+        "repository_id": identity,
+        "mode": "local" if url.startswith("http://127.0.0.1:") else "hosted",
+    }
+
+
+def serve(root: Path, port: int, watch_parent: bool = False) -> None:
+    """Serve a fixed project and explicit same-origin observation requests."""
+    asset_root = None if watch_parent else assets()
+    repository_id = project_record(Repository(root))["repository_id"]
+
+    observer = ObservationService(root)
+    tester = TestService(root)
+    model_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="forge-model")
+    model_lock = threading.Lock()
+    pending_model: Future[dict[str, Any]] | None = None
+
+    def live_model() -> dict[str, Any]:
+        # Concurrent readers share only an in-flight crawl. A later refresh reads files again.
+        nonlocal pending_model
+        with model_lock:
+            if pending_model is None or pending_model.done():
+                pending_model = model_pool.submit(export_snapshot, root)
+            pending = pending_model
+        return pending.result()
+
+    class Handler(BaseHTTPRequestHandler):
+        def reply(self, status: int, value: dict[str, Any]) -> None:
+            content = json.dumps(value).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+
+        def do_POST(self) -> None:
+            host = self.headers.get("Host")
+            if (
+                host not in {f"127.0.0.1:{port}", f"localhost:{port}"}
+                or self.headers.get("Origin") != f"http://{host}"
+                or self.headers.get("X-Forge-Observe") != "1"
+                or self.headers.get("Content-Type") != "application/json"
+            ):
+                return self.reply(403, {"error": "Same-origin local requests only."})
+            if self.path == "/api/forge/work":
+                from .agent_handoff import start_local
+                from .work import dispatch, local_store
+
+                try:
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if not 0 < length <= 65536 or self.headers.get("Transfer-Encoding"):
+                        return self.reply(413, {"error": "Invalid request size"})
+                    self.connection.settimeout(5)
+                    value = json.loads(self.rfile.read(length))
+                    if not isinstance(value, dict) or value.get("action") not in {
+                        "save",
+                        "launch",
+                        "list",
+                        "activity",
+                        "reconcile",
+                    }:
+                        raise ValueError("Unknown work request")
+                    if value.get("action") == "activity":
+                        from .agent_activity import activity
+
+                        return self.reply(200, activity(root, value["id"]))
+                    result = dispatch(local_store(root), value)
+                    if value.get("action") == "launch":
+                        start_local(root)
+                    return self.reply(200, result)
+                except (ValueError, OSError, KeyError, TypeError) as error:
+                    return self.reply(400, {"error": str(error)})
+            if self.path not in {"/api/forge/observe", "/api/forge/test"}:
+                return self.reply(404, {"error": "Unknown endpoint."})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 1024 or self.headers.get("Transfer-Encoding"):
+                    return self.reply(413, {"error": "Invalid request size."})
+                self.connection.settimeout(5)
+                value = json.loads(self.rfile.read(length))
+                if (
+                    not isinstance(value, dict)
+                    or set(value) != {"environment"}
+                    or not isinstance(value["environment"], str)
+                    or not value["environment"].strip()
+                    or len(value["environment"]) > 128
+                ):
+                    return self.reply(400, {"error": "Choose an environment."})
+            except (ValueError, OSError):
+                return self.reply(400, {"error": "Invalid observation request."})
+            try:
+                if self.path == "/api/forge/test":
+                    tester.start(value["environment"])
+                    return self.reply(202, tester.status())
+                healthy = observer.check(value["environment"])
+                self.reply(200, {"completed": True, "healthy": healthy})
+            except (ValueError, OSError, subprocess.SubprocessError):
+                self.reply(503, {"error": "Could not run checks. Inspect the CLI run history."})
+
+        def do_GET(self) -> None:
+            if self.headers.get("Host") not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
+                self.send_error(403)
+                return
+            path = urllib.parse.urlsplit(self.path).path
+            if path == "/api/health":
+                content = json.dumps(
+                    {"service": "forge-local", "status": "ok", "repository_id": repository_id}
+                ).encode()
+                kind = "application/json"
+            elif path == "/api/forge/work":
+                from .work import local_store
+
+                return self.reply(200, local_store(root).listing())
+            elif path == "/api/forge/test-artifact":
+                from .test_reports import artifact
+
+                try:
+                    query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                    target = artifact(root, query["run"][0], query["name"][0])
+                    content = target.read_bytes()
+                except (ValueError, OSError, KeyError):
+                    self.send_error(404)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Disposition", "attachment")
+                self.send_header("Content-Length", str(len(content)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                self.wfile.write(content)
+                return
+            elif path == "/api/forge/observe":
+                try:
+                    available = any(
+                        key == "observe" or key.startswith("observe/")
+                        for key in config(root).get("operations", {})
+                    )
+                except ValueError:
+                    available = False
+                return self.reply(200, {"available": available})
+            elif path == "/api/forge/test":
+                try:
+                    return self.reply(200, tester.status())
+                except (ValueError, OSError):
+                    return self.reply(503, {"error": "Invalid test configuration."})
+            elif path == "/api/forge/monitoring":
+                try:
+                    return self.reply(200, observer.status())
+                except (ValueError, OSError):
+                    return self.reply(503, {"error": "Invalid Forge monitoring settings."})
+            elif path == "/forge-model.json":
+                try:
+                    content = json.dumps(live_model()).encode()
+                except (ValueError, OSError):
+                    return self.reply(503, {"error": "Could not read the configured local model."})
+                kind = "application/json"
+            else:
+                if asset_root is None:
+                    self.send_error(404)
+                    return
+                import mimetypes
+
+                try:
+                    target = safe(
+                        asset_root, urllib.parse.unquote(path).lstrip("/") or "index.html"
+                    )
+                except ValueError:
+                    self.send_error(403)
+                    return
+                if not target.is_file():
+                    self.send_error(404)
+                    return
+                content = target.read_bytes()
+                kind = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(content)
+
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    port = server.server_port
+    print(json.dumps({"port": port}), flush=True)
+
+    def shutdown() -> None:
+        server.shutdown()
+
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(
+            signal.SIGTERM, lambda *_: threading.Thread(target=shutdown, daemon=True).start()
+        )
+    if watch_parent:
+
+        def parent_closed() -> None:
+            sys.stdin.buffer.read()
+            shutdown()
+
+        threading.Thread(target=parent_closed, daemon=True).start()
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+        model_pool.shutdown(wait=True, cancel_futures=True)
+
+
+if __name__ == "__main__":
+    serve(Path(sys.argv[1]), int(sys.argv[2]), "--parent-stdin" in sys.argv[3:])
+
+# @forge:code
+# id: launch_cli_dashboard
+# name: Launch Cli Dashboard
+# description: Verify hosted project identity or start a loopback server serving only
+#   a fixed project and bundled assets.
+# component: component:cli_dashboard
+# @forge:end

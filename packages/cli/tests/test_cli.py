@@ -213,9 +213,17 @@ def test_detached_cancel(root: Path, capsys: pytest.CaptureFixture[str]) -> None
 # - criterion: criterion:init_preservation
 #   description: Repeats initialization without altering project identity and validates exports.
 # @forge:end
-def test_init_preservation_and_export(root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_init_preservation_and_export(
+    root: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from forge_cli import services
+
+    def unexpected_registration(*args: object, **kwargs: object) -> None:
+        raise AssertionError("Local initialization must not register a remote project")
+
+    monkeypatch.setattr(services, "api", unexpected_registration)
     original = (root / ".forge/settings.json").read_text()
-    code, result = invoke(root, capsys, "init", "--offline")
+    code, result = invoke(root, capsys, "init")
     assert code == 0 and not result["created"]
     assert (root / ".forge/settings.json").read_text() == original
     code, result = invoke(root, capsys, "model", "export")
@@ -223,6 +231,22 @@ def test_init_preservation_and_export(root: Path, capsys: pytest.CaptureFixture[
     code, result = invoke(root, capsys, "doctor")
     assert code == 0 and result["ok"]
     assert invoke(root, capsys, "agent", "context", "--scope", "system:project")[0] == 0
+
+
+def test_init_defaults_to_local_on_new_repository(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from forge_cli import services
+
+    def unexpected_registration(*args: object, **kwargs: object) -> None:
+        raise AssertionError("Local initialization must not register a remote project")
+
+    monkeypatch.setattr(services, "api", unexpected_registration)
+    code, result = invoke(tmp_path, capsys, "init")
+    assert code == 0
+    assert ".forge/settings.json" in result["created"]
+    settings = json.loads((tmp_path / ".forge/settings.json").read_text())
+    assert settings.get("localId") and "projectId" not in settings
 
 
 def test_skill_conflict_and_diagnostics(root: Path, capsys: pytest.CaptureFixture[str]) -> None:

@@ -110,7 +110,10 @@ export function AuthPage({ signIn = false }: { signIn?: boolean }) {
             shouldCreateUser: !signIn,
             ...(!signIn
               ? {
-                  data: { full_name: name.trim(), terms_version: LEGAL_VERSION },
+                  data: {
+                    full_name: name.trim(),
+                    terms_version: LEGAL_VERSION,
+                  },
                 }
               : {}),
           },

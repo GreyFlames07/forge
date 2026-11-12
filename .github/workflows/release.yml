@@ -28,9 +28,6 @@ jobs:
       - run: npm --prefix apps/dashboard ci
       - run: make cli-check
       - run: npm --prefix apps/dashboard test
-      - run: npm --prefix apps/dashboard run test:server
-      - run: npm --prefix apps/dashboard run build:hosted
-      - run: npm --prefix apps/dashboard run build:server
       - name: Prepare checksummed distribution
         env:
           RELEASE_TAG: ${{ inputs.tag }}
@@ -41,7 +38,4 @@ jobs:
           name: forge-release
           path: |
             dist/release/
-            apps/dashboard/dist-hosted/
-            apps/dashboard/dist-server/
-            apps/dashboard/backend/model.py
           if-no-files-found: error

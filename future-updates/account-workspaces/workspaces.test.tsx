@@ -203,8 +203,8 @@ describe("workspace and CLI account interfaces", () => {
       screen.queryByRole("button", { name: "Approve CLI" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Back to Workspaces" }),
-    ).toHaveAttribute("href", "/workspaces");
+      screen.getByRole("link", { name: "Back to Account" }),
+    ).toHaveAttribute("href", "/account");
   });
   it("routes signed-out CLI users through the existing website sign-in", async () => {
     mocks.session = null;

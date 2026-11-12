@@ -712,8 +712,7 @@ export function CliAuthorizePage() {
       <header className="cli-approval-intro">
         <h1>Connect your CLI.</h1>
         <p>
-          Use your Forge account from the terminal, with access to your
-          workspaces and projects.
+          Connect the Forge CLI to your account on this device.
         </p>
         <div className="cli-approval-guidance">
           <ShieldCheck aria-hidden="true" />
@@ -738,7 +737,7 @@ export function CliAuthorizePage() {
                 : "No access was granted. You can start a new login from your terminal."}
             </p>
             <Button variant="outline" asChild>
-              <Link to="/workspaces">Back to Workspaces</Link>
+              <Link to="/account">Back to Account</Link>
             </Button>
           </div>
         ) : !session ? (
@@ -786,7 +785,7 @@ export function CliAuthorizePage() {
               </label>
               <p id="cli-code-help" className="workspace-help">
                 Enter the 12-character code shown by Forge. Approval grants
-                account and project access as you.
+                access to your account as you.
               </p>
               {message && (
                 <p role="alert" className="workspace-feedback workspace-error">

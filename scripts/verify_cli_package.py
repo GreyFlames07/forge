@@ -70,9 +70,10 @@ def main() -> None:
             cwd=project,
             capture_output=True,
             text=True,
-            check=True,
+            check=False,
         )
-        assert "repository=example%2Fnotes&ref=main" in json.loads(hosted.stdout)["url"]
+        assert hosted.returncode != 0
+        assert "--remote" in hosted.stdout + hosted.stderr
         assert not (project / ".forge/publishing.json").exists()
         smoke = (repository / "packages/cli/tests/smoke/operation.sh").read_text()
         for relative in ("health/dev.sh", "test/dev.sh", "deploy/staging.sh"):

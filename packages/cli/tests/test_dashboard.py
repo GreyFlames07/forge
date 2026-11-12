@@ -31,7 +31,7 @@ def test_local_dashboard_identity_and_assets(root: Path) -> None:
                 time.sleep(0.05)
         else:
             pytest.fail("dashboard did not start")
-        result = launch(root, True, None, port, True)
+        result = launch(root, port, True)
         assert result["repository_id"] == health["repository_id"]
         snapshot = request(f"http://127.0.0.1:{port}/forge-model.json")
         assert snapshot["model"]["project"]["repository_id"] == health["repository_id"]
@@ -82,7 +82,7 @@ def test_local_dashboard_identity_and_assets(root: Path) -> None:
         cfg["localId"] = "different_project"
         path.write_text(json.dumps(cfg))
         with pytest.raises(CliError, match="another service or project"):
-            launch(root, True, None, port, True)
+            launch(root, port, True)
     finally:
         process.terminate()
         process.wait(timeout=5)
@@ -106,14 +106,17 @@ def test_launcher_starts_owned_local_process(root: Path, monkeypatch: pytest.Mon
     opened = []
     monkeypatch.setattr(dashboard.webbrowser, "open", opened.append)
     try:
-        result = launch(root, True, None, port, False)
+        result = launch(root, port, False)
         assert result["mode"] == "local" and opened == [result["url"]]
         import urllib.error
         import urllib.request
 
         with urllib.request.urlopen(result["url"]) as response:
             assert b"<html" in response.read()
-        for path, expected in [("/missing.js", 404), ("/%2e%2e/secret", 403)]:
+            assert response.headers["X-Frame-Options"] == "DENY"
+            assert response.headers["Content-Security-Policy"] == "frame-ancestors 'none'"
+            assert response.headers["Referrer-Policy"] == "no-referrer"
+        for path, expected in [("/missing.js", 404), ("/api/model", 404), ("/%2e%2e/secret", 403)]:
             with pytest.raises(urllib.error.HTTPError) as exc:
                 urllib.request.urlopen(result["url"] + path)
             assert exc.value.code == expected
@@ -121,22 +124,22 @@ def test_launcher_starts_owned_local_process(root: Path, monkeypatch: pytest.Mon
         with pytest.raises(urllib.error.HTTPError) as exc:
             urllib.request.urlopen(request_bad_host)
         assert exc.value.code == 403
+        request_bad_origin = urllib.request.Request(
+            result["url"] + "/api/forge/test",
+            data=b'{"environment":"local"}',
+            headers={
+                "Origin": "http://evil.example",
+                "Content-Type": "application/json",
+                "X-Forge-Observe": "1",
+            },
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(request_bad_origin)
+        assert exc.value.code == 403
     finally:
         for process in children:
             process.terminate()
             process.wait(timeout=5)
-
-
-def test_hosted_launcher_opens_source_branch(root: Path) -> None:
-    """Hosted viewing reads an explicit GitHub source branch without publishing."""
-    subprocess.run(["git", "init", "-b", "main", str(root)], check=True, capture_output=True)
-    subprocess.run(
-        ["git", "-C", str(root), "remote", "add", "origin", "https://github.com/example/notes.git"],
-        check=True,
-    )
-    result = launch(root, False, "https://dashboard.example", 4174, True)
-    assert result["mode"] == "hosted"
-    assert "repository=example%2Fnotes&ref=main" in result["url"]
 
 
 # @forge:test_case

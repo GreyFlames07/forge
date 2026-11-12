@@ -4,7 +4,7 @@ import { useObservationControls, checkedAgo } from "./observation-controls";
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, RefreshCw, Server, Globe, Database, Cog, AppWindow } from 'lucide-react';
-import { ReactFlow, Controls } from '@xyflow/react';
+import { ReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -12,7 +12,7 @@ import { cachedModel, rememberModel } from './model-cache';
 import { loadSnapshot } from './snapshot-provider';
 import { projectRecords, type Snapshot } from './data';
 import { createContainerGraph } from './c1-model';
-import { nodeTypes, edgeTypes } from './c1-page';
+import { nodeTypes, edgeTypes, ViewControls } from './c1-page';
 import { testingModel } from './testing-model';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { deploymentModel } from './deployment-model';
@@ -91,7 +91,7 @@ export function OverviewPage({headerActions, onNavigate}: {headerActions?:HTMLEl
     Object.entries(values).forEach(([key,value])=>url.searchParams.set(key,value));
     window.history.replaceState({},'',url); onNavigate(page);
   };
-  const systemGraph = () => architecture?.items.length ? <div className="c1-canvas h-full"><ReactFlow key={refresh} nodes={architecture.nodes.map(node=>({...node,data:{...node.data,active:false,endings:[],inspect:(id:string)=>open('Containers',{record:id,flow:''})}}))} edges={[]} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView fitViewOptions={{padding:0.08,maxZoom:1}} minZoom={0.05} nodesDraggable={false} nodesConnectable={false} proOptions={{hideAttribution:true}}><Controls showInteractive={false}/></ReactFlow></div> : <p className="p-4 text-sm text-muted-foreground">No containers documented.</p>;
+  const systemGraph = () => architecture?.items.length ? <div className="c1-canvas h-full"><ReactFlow key={refresh} nodes={architecture.nodes.map(node=>({...node,data:{...node.data,active:false,endings:[],inspect:(id:string)=>open('Containers',{record:id,flow:''})}}))} edges={[]} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView fitViewOptions={{padding:0.08,maxZoom:1}} minZoom={0.05} nodesDraggable={false} nodesConnectable={false} proOptions={{hideAttribution:true}}><ViewControls/></ReactFlow></div> : <p className="p-4 text-sm text-muted-foreground">No containers documented.</p>;
   const toolbar = <div className="flex items-center gap-2"><Button variant="outline" onClick={()=>onNavigate("Project management")}>Project work</Button>{snapshot && system && <ModelEvidence compact snapshot={snapshot} item={system} relatedRefs={[]} />}<Button variant="outline" disabled={loading} onClick={()=>setRefresh(value=>value+1)}><RefreshCw/>{error?'Retry':'Refresh model'}</Button></div>;
   return <section aria-label="System overview" className="flex min-h-0 flex-1 flex-col">
     {headerActions ? createPortal(toolbar,headerActions) : <div className="mb-4 flex justify-end">{toolbar}</div>}

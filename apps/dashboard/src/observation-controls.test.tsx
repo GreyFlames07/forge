@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { checkEnvironment, useObservationControls } from './observation-controls';
+import { checkEnvironment, saveMonitoringSettings, useObservationControls } from './observation-controls';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -22,6 +22,17 @@ it('runs only the explicitly requested environment through the fixed observation
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0][0]).toContain('/api/forge/observe');
   expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({environment: 'staging'});
+});
+
+it('saves the schedule through the local same-origin endpoint and surfaces errors', async () => {
+  const fetcher = vi.fn().mockResolvedValueOnce({ok: true}).mockResolvedValueOnce({ok: false});
+  vi.stubGlobal('fetch', fetcher);
+  const settings = {interval_seconds: 60, environments: ['local']};
+  await saveMonitoringSettings(settings);
+  expect(fetcher.mock.calls[0][0]).toContain('/api/forge/monitoring');
+  expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual(settings);
+  expect(fetcher.mock.calls[0][1].headers['X-Forge-Observe']).toBe('1');
+  await expect(saveMonitoringSettings(settings)).rejects.toThrow('Could not save monitoring settings');
 });
 
 // @forge:test_case

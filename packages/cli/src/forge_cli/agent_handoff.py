@@ -1,7 +1,6 @@
 """Small existing-CLI handoff; no agent loop, provider credentials or remote shell."""
 
 import fcntl
-import hashlib
 import json
 import os
 import shutil
@@ -9,8 +8,6 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.parse
-import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
@@ -43,9 +40,7 @@ def _run_agent(
         (row for row in store.listing()["tickets"] if row["ticket"]["id"] == ticket["id"]), None
     )
     if existing and existing["ticket"] != ticket:
-        report(
-            "failed", "Local ticket differs from cloud launch; reconcile the ticket before retrying"
-        )
+        report("failed", "Local ticket changed since launch; reconcile before retrying")
         return
     store.save(ticket, existing["revision"] if existing else 0)
     executable = shutil.which(launch["agent"])
@@ -139,125 +134,3 @@ def start_local(root: Path) -> None:
 # description: Hand authenticated repository tickets to an existing local coding CLI.
 # component: component:project_work
 # @forge:end
-def connect(
-    root: Path,
-    origin: str,
-    repository: str,
-    connector: str,
-    token: str,
-    once: bool = False,
-    branch: str | None = None,
-) -> None:
-    """Run an explicitly registered repository connector with an in-memory GitHub token."""
-    parsed = urllib.parse.urlsplit(origin)
-    if (
-        (
-            parsed.scheme != "https"
-            and not (parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1"})
-        )
-        or parsed.path not in {"", "/"}
-        or parsed.query
-        or parsed.fragment
-        or parsed.username
-    ):
-        raise ValueError("Connector URL must be an HTTPS origin (or loopback for development)")
-    remote = (
-        subprocess.run(
-            ["git", "remote", "get-url", "origin"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        .stdout.strip()
-        .removesuffix(".git")
-    )
-    if remote not in {"https://github.com/" + repository, "git@github.com:" + repository}:
-        raise ValueError("Registered repository must match this checkout's GitHub origin")
-    if not token or any(ord(char) < 32 for char in token):
-        raise ValueError("Supply a GitHub token through stdin")
-
-    explicit_branch = branch
-    branch = (
-        branch
-        or subprocess.run(
-            ["git", "branch", "--show-current"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.strip()
-    )
-    if not branch:
-        raise ValueError("Select a ticket branch with --branch")
-
-    def call(value: dict[str, Any]) -> dict[str, Any]:
-        body = json.dumps(
-            {**value, "repository": repository, "connector": connector, "ref": branch}
-        ).encode()
-        request = urllib.request.Request(
-            origin.rstrip("/") + "/api/work",
-            data=body,
-            headers={"Content-Type": "application/json", "Authorization": "Bearer " + token},
-        )
-
-        # Never forward credentials across redirects.
-        class NoRedirect(urllib.request.HTTPRedirectHandler):
-            def redirect_request(self, *args: Any, **kwargs: Any) -> None:
-                return None
-
-        with urllib.request.build_opener(NoRedirect()).open(request, timeout=30) as response:
-            return json.loads(response.read(1024 * 1024))  # type: ignore[no-any-return]
-
-    namespace = hashlib.sha256(
-        (origin + repository + (explicit_branch or "") + connector).encode()
-    ).hexdigest()
-    if explicit_branch:
-        old_namespace = hashlib.sha256((origin + repository + connector).encode()).hexdigest()
-        old_outbox = safe(root, ".forge/local/connector-outbox/" + old_namespace)
-        if old_outbox.exists() and any(old_outbox.glob("*.json")):
-            raise ValueError(
-                "Pending connector reports exist from before branch selection; "
-                "reconnect without --branch on the original branch to deliver them first"
-            )
-    outbox = safe(root, ".forge/local/connector-outbox/" + namespace)
-    outbox.mkdir(parents=True, exist_ok=True, mode=0o700)
-
-    def send(value: dict[str, Any], durable: bool = False) -> None:
-        pending = None
-        if durable:
-            key = hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
-            pending = outbox / (key + ".json")
-            temporary = outbox / (key + ".tmp")
-            temporary.write_text(json.dumps(value))
-            temporary.chmod(0o600)
-            temporary.replace(pending)
-        try:
-            call(value)
-            if pending:
-                pending.unlink(missing_ok=True)
-        except OSError:
-            # Keep the existing agent running through a transient connection loss.
-            # Terminal metadata stays in the outbox for an idempotent reconnect.
-            pass
-
-    while True:
-        for pending in sorted(outbox.glob("*.json")):
-            call(json.loads(pending.read_text()))
-            pending.unlink()
-        launch = call({"action": "claim"}).get("launch")
-        if launch:
-            run_agent(
-                root,
-                launch,
-                lambda state, detail: send(
-                    {"action": "report", "id": launch["id"], "state": state, "detail": detail},
-                    durable=state != "running",
-                ),
-            )
-            for evidence in local_store(root).listing()["evidence"]:
-                if evidence["ticket"] == launch["ticket"]:
-                    send({"action": "evidence", "evidence": evidence}, durable=True)
-        if once:
-            return
-        time.sleep(5)

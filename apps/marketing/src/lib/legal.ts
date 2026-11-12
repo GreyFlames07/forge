@@ -9,15 +9,15 @@ export const legalPages = {
     rows: [
       [
         "Scope of these terms",
-        "These terms describe use of the Forge website, account service, CLI, agent skills and customer-hosted dashboard. If you act for an organisation, you must have authority to manage its account and purchases. This draft does not establish that the proposed operator is incorporated or that commercial terms have been approved.",
+        "These terms describe use of the Forge website, account service, CLI, agent skills and local dashboard. This draft does not establish that the proposed operator is incorporated or that commercial terms have been approved.",
       ],
       [
         "Accounts and access",
-        "Keep your account details accurate, protect sign-in credentials and grant access only to people authorised to use your workspace and projects. Workspace owners manage membership and billing. Each person should use their own identity rather than share credentials.",
+        "Keep your account details accurate, protect sign-in credentials and manage your own billing. Each person should use their own account rather than share credentials.",
       ],
       [
         "Subscriptions",
-        "Forge subscriptions support use across projects rather than charging for each application. Your checkout identifies the billing owner, billing interval, currency, price. Workspace access and paid operations depend on the applicable subscription and assigned permissions. Separate third-party licences continue to govern their respective components.",
+        "Forge subscriptions support use across projects rather than charging for each application. Your checkout identifies the billing owner, billing interval, currency, price. Paid operations depend on the applicable account subscription. Separate third-party licences continue to govern their respective components.",
       ],
       [
         "Billing and renewal",
@@ -64,11 +64,11 @@ export const legalPages = {
     rows: [
       [
         "Information used by the account service",
-        "The account service processes identity information such as your name, email and identity-provider identifier; workspace and project names and identifiers; memberships, roles and invitations; subscription and membership details; and CLI device, session and licence records. It also records selected account actions for audit and operational purposes.",
+        "The account service processes identity information such as your name, email and identity-provider identifier; subscription details; and CLI device, session and licence records. It also records selected account actions for audit and operational purposes.",
       ],
       [
         "Why information is used",
-        "These records support sign-in, workspace access, invitations, subscriptions, licence checks, billing reconciliation and investigation of operational or access problems. Information needed for these functions may be required to provide the corresponding service.",
+        "These records support sign-in, subscriptions, licence checks, billing reconciliation and investigation of operational or access problems. Information needed for these functions may be required to provide the corresponding service.",
       ],
       [
         "Identity and payment providers",
@@ -76,7 +76,7 @@ export const legalPages = {
       ],
       [
         "Customer-hosted project data",
-        "Source code, models, run history and operational evidence are held in your repository and chosen infrastructure. Ordinary account and licence requests do not upload those artifacts. If you connect a dashboard to GitHub, the configured dashboard backend retrieves repository content and retains a current branch cache to compile and refresh the model. The dashboard operator controls that cache and its deletion. Your chosen agent, hosting and integration providers may process that data under their own arrangements.",
+        "Source code, models, run history and operational evidence are held in your repository and chosen infrastructure. Ordinary account and licence requests do not upload those artifacts. Your chosen agent, hosting and integration providers may process that data under their own arrangements.",
       ],
       [
         "Browser and device storage",
@@ -84,7 +84,7 @@ export const legalPages = {
       ],
       [
         "Sharing and overseas processing",
-        "Identity, payment and infrastructure providers receive information needed for their services. Workspace members can see information permitted by their roles. Provider regions, overseas recipients and any additional disclosure arrangements must be documented before commercial launch; this draft does not promise that all data remains in Australia.",
+        "Identity, payment and infrastructure providers receive information needed for their services. Provider regions, overseas recipients and any additional disclosure arrangements must be documented before commercial launch; this draft does not promise that all data remains in Australia.",
       ],
       [
         "Retention and deletion",

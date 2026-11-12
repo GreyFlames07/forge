@@ -45,24 +45,10 @@ containers:
   technology: React, TypeScript, shadcn/ui
   responsibilities:
   - Display architecture, data, decisions, documentation and verification from the shared model response.
-  - Read live local files or the selected GitHub source branch through the matching backend.
+  - Read live local files through the local backend.
   - Manage model-linked tickets, agent sessions and revision-bound acceptance evidence.
   source_roots:
   - apps/dashboard/src
-- id: dashboard_backend
-  name: Cloud Dashboard Backend
-  system: system:forge_model
-  kind: web_service
-  technology: Node.js, Python
-  responsibilities:
-  - Serve the hosted dashboard and GitHub authorization from one origin.
-  - Resolve the selected GitHub source branch and compile its files with the shared model engine without
-    executing repository code.
-  - Authorize each request and retain one current branch model with current blob and annotation caches.
-  - Persist repository tickets and account-scoped agent launch requests without executing customer code.
-  source_roots:
-  - apps/dashboard/backend
-  - apps/dashboard/auth
 - id: commercial_browser
   deployment:
   - environment: local
@@ -82,7 +68,7 @@ containers:
   technology: React, Supabase Auth
   responsibilities:
   - Sign in through the authoritative account service.
-  - Manage organisation billing, memberships, projects and invitations.
+  - Manage individual account billing and CLI authorization.
   - Approve or deny a user-initiated CLI pairing request.
   source_roots:
   - apps/marketing/src
@@ -123,9 +109,8 @@ containers:
   kind: web_service
   technology: Node.js, Express, PostgreSQL, Stripe
   responsibilities:
-  - Verify identity and mediate every organisation/project access.
-  - Preserve billing identities and reconcile workspace subscriptions.
-  - Assign immutable project UUIDs and deduplicate create requests.
+  - Verify individual account identity and authorize billing and CLI access.
+  - Preserve billing identities and reconcile account subscriptions.
   - Issue revocable CLI credentials and bounded signed installation entitlements.
   source_roots:
   - apps/marketing/server
@@ -241,51 +226,6 @@ flows:
     code:
     - code:issue_cli_identity
     next: []
-- id: bind_registered_project
-  name: Bind Registered Project
-  description: Register or verify a checkout without losing retry identity.
-  level: container
-  scope: system:forge_model
-  trigger:
-    description: Developer initializes a registered project.
-    actor: actor:developer
-  inputs: []
-  outcomes:
-  - The requested result is returned, or an explicit validation/provider failure prevents completion.
-  steps:
-  - id: prepare
-    name: Prepare
-    description: Lock settings and save a request ID before requesting project creation.
-    performs: container:workbench_cli
-    inputs: []
-    outputs: []
-    code:
-    - code:bind_cli_project
-    next:
-    - step: authorize
-  - id: authorize
-    name: Authorize
-    description: Verify current membership and issue or return the project UUID for the same request ID.
-    performs: container:commercial_api
-    inputs: []
-    outputs:
-    - entity:forge_project
-    code:
-    - code:manage_workspaces
-    next:
-    - step: persist
-  - id: persist
-    name: Persist
-    description: Verify returned identity and atomically update settings; a denied or lost response leaves
-      retry state intact.
-    performs: container:workbench_cli
-    inputs:
-    - entity:forge_project
-    outputs:
-    - entity:local_project_binding
-    code:
-    - code:bind_cli_project
-    next: []
 - id: checkout_subscription
   name: Checkout Subscription
   description: Purchase a subscription using explicit checkout and authoritative provider state.
@@ -300,7 +240,7 @@ flows:
   steps:
   - id: choose
     name: Choose
-    description: Request checkout for the selected organization and cycle.
+    description: Request checkout for the signed-in account and selected cycle.
     performs: container:commercial_browser
     inputs: []
     outputs: []
@@ -408,156 +348,9 @@ flows:
     code:
     - code:reconcile_commercial_billing
     next: []
-- id: manage_organization_access
-  name: Manage Organization Access
-  description: Manage explicit memberships, project access and invitations.
-  level: container
-  scope: system:forge_model
-  trigger:
-    description: Organization administrator updates access or a user accepts an invitation.
-    actor: actor:account_owner
-  inputs: []
-  outcomes:
-  - The requested result is returned, or an explicit validation/provider failure prevents completion.
-  steps:
-  - id: request
-    name: Request
-    description: Workspace UI sends an authenticated organization/project operation; invitation links
-      are presented without claiming email delivery.
-    performs: container:commercial_browser
-    inputs: []
-    outputs: []
-    code:
-    - code:render_workspace_management
-    next:
-    - step: enforce
-  - id: enforce
-    name: Enforce
-    description: Check roles, invitation expiry/issuer and current website identity; membership never changes billing.
-    performs: container:commercial_api
-    inputs: []
-    outputs: []
-    code:
-    - code:manage_workspaces
-    next:
-    - step: persist
-  - id: persist
-    name: Persist
-    description: Persist workspace membership, project grants and invitations through the private server
-      database connection.
-    performs: external_system:supabase
-    inputs: []
-    outputs: []
-    code: []
-    next:
-    - step: show
-  - id: show
-    name: Show
-    description: Refresh workspace/access state or retain actionable denial.
-    performs: container:commercial_browser
-    inputs: []
-    outputs: []
-    code:
-    - code:render_workspace_management
-    next: []
-- id: github_viewer_login
-  name: Github Viewer Login
-  description: Authorize repository reads independently from commercial identity.
-  level: container
-  scope: system:forge_model
-  trigger:
-    description: Viewer explicitly selects GitHub sign-in.
-    actor: actor:model_viewer
-  inputs: []
-  outcomes:
-  - The requested result is returned, or an explicit validation/provider failure prevents completion.
-  steps:
-  - id: popup
-    name: Popup
-    description: Open the configured auth origin with a random message channel.
-    performs: container:dashboard_browser
-    inputs: []
-    outputs: []
-    code:
-    - code:manage_github_session
-    next:
-    - step: challenge
-  - id: challenge
-    name: Challenge
-    description: Create expiring signed state cookie and PKCE challenge.
-    performs: container:dashboard_backend
-    inputs: []
-    outputs: []
-    code:
-    - code:authorize_github_viewer
-    next:
-    - step: consent
-  - id: consent
-    name: Consent
-    description: User authorizes the GitHub App and returns an authorization code.
-    performs: external_system:github
-    inputs: []
-    outputs: []
-    code: []
-    next:
-    - step: exchange
-  - id: exchange
-    name: Exchange
-    description: Validate signed state/expiry and exchange code with PKCE; return token only to configured
-      dashboard origin.
-    performs: container:dashboard_backend
-    inputs: []
-    outputs: []
-    code:
-    - code:authorize_github_viewer
-    next:
-    - step: receive
-  - id: receive
-    name: Receive
-    description: Validate popup source, origin and channel; retain the expiring token only in memory.
-    performs: container:dashboard_browser
-    inputs: []
-    outputs: []
-    code:
-    - code:manage_github_session
-    next: []
-- id: read_published_model
-  name: Read GitHub Branch Model
-  description: Load the selected source branch directly through the cloud backend.
-  level: container
-  scope: system:forge_model
-  trigger:
-    description: Viewer connects a repository and source branch.
-    actor: actor:model_viewer
-  inputs: []
-  outcomes:
-  - The current branch model and commit provenance, or an explicit read failure.
-  steps:
-  - id: read
-    name: Read branch
-    description: Send repository, source branch and optional memory-held GitHub credential to the same-origin
-      backend.
-    performs: container:dashboard_browser
-    inputs: []
-    outputs: []
-    code:
-    - code:load_verified_snapshot
-    next:
-    - step: compile
-  - id: compile
-    name: Compile branch
-    description: Authorize the current branch head, reuse unchanged blobs and parsed annotations, then
-      atomically replace its current model using the shared engine.
-    performs: container:dashboard_backend
-    inputs: []
-    outputs: []
-    code:
-    - code:read_github_branch
-    - code:update_cloud_branch_model
-    next: []
 - id: refresh_installation_access
   name: Refresh Installation Access
-  description: Refresh an installation entitlement against current organization and billing state.
+  description: Refresh an installation entitlement against current account and billing state.
   level: container
   scope: system:forge_model
   trigger:
@@ -579,7 +372,7 @@ flows:
     - step: authorize
   - id: authorize
     name: Authorize
-    description: Check membership and recent paid subscription, then sign a bounded Ed25519 entitlement.
+    description: Check account and recent paid subscription, then sign a bounded Ed25519 entitlement.
     performs: container:commercial_api
     inputs: []
     outputs: []

@@ -97,29 +97,6 @@ requirements:
   acceptance_criteria:
   - id: flow_authorize_cli_08_behavior
     description: Device denial never stores credentials.
-- id: flow_bind_registered_project_09
-  name: Binding retry after lost response reuses request
-  statement: After a substituted lost API response the CLI retries the same request and persists the server
-    project identity only on success.
-  applies_to:
-  - flow:bind_registered_project
-  - flow:bind_registered_project/step:prepare
-  - flow:bind_registered_project/step:persist
-  acceptance_criteria:
-  - id: flow_bind_registered_project_09_behavior
-    description: After a substituted lost API response the CLI retries the same request and persists the
-      server project identity only on success.
-- id: flow_bind_registered_project_10
-  name: Creates exactly one project for concurrent identical requests and rejects changed input
-  statement: Real API and Postgres enforce idempotency, reject changed input and deny foreign workspace
-    access.
-  applies_to:
-  - flow:bind_registered_project
-  - flow:bind_registered_project/step:authorize
-  acceptance_criteria:
-  - id: flow_bind_registered_project_10_behavior
-    description: Real API and Postgres enforce idempotency, reject changed input and deny foreign workspace
-      access.
 - id: flow_checkout_subscription_11
   name: Serializes repeated checkout, has account metadata and never trusts a return url
   statement: Real API and Postgres serialize checkout and send account-owned metadata to the substituted
@@ -180,97 +157,6 @@ requirements:
   - id: flow_reconcile_billing_events_15_behavior
     description: Signed fixture events reach the real API and Postgres; duplicate delivery is idempotent,
       substituted provider outage records a retry, and recovery persists current billing state.
-- id: flow_manage_organization_access_16
-  name: Creates an email-bound project invitation and says no email was sent
-  statement: Browser invitation input and response display preserve email binding and accurately state
-    that no email was sent; API is substituted.
-  applies_to:
-  - flow:manage_organization_access
-  - flow:manage_organization_access/step:request
-  - flow:manage_organization_access/step:show
-  acceptance_criteria:
-  - id: flow_manage_organization_access_16_behavior
-    description: Browser invitation input and response display preserve email binding and accurately state
-      that no email was sent; API is substituted.
-- id: flow_manage_organization_access_17
-  name: Accepts project invitations as a scoped guest without revealing other projects
-  statement: Real API and Postgres enforce guest membership, project isolation and loss of access
-    after removal.
-  applies_to:
-  - flow:manage_organization_access
-  - flow:manage_organization_access/step:enforce
-  - flow:manage_organization_access/step:persist
-  acceptance_criteria:
-  - id: flow_manage_organization_access_17_behavior
-    description: Real API and Postgres enforce guest membership, project isolation and loss of access
-      after removal.
-- id: flow_manage_organization_access_18
-  name: Enforces invitation expiry and current issuer authority
-  statement: Expired invitations or revoked issuer authority cannot grant membership in real Postgres.
-  applies_to:
-  - flow:manage_organization_access
-  - flow:manage_organization_access/step:enforce
-  - flow:manage_organization_access/step:persist
-  acceptance_criteria:
-  - id: flow_manage_organization_access_18_behavior
-    description: Expired invitations or revoked issuer authority cannot grant membership in real Postgres.
-- id: flow_github_viewer_login_22
-  name: Accepts a github popup token only from the exact origin, window and channel
-  statement: The browser rejects wrong-origin, wrong-window and wrong-channel messages before accepting
-    a matching popup token.
-  applies_to:
-  - flow:github_viewer_login
-  - flow:github_viewer_login/step:popup
-  - flow:github_viewer_login/step:receive
-  acceptance_criteria:
-  - id: flow_github_viewer_login_22_behavior
-    description: The browser rejects wrong-origin, wrong-window and wrong-channel messages before accepting
-      a matching popup token.
-- id: flow_github_viewer_login_23
-  name: Binds sign-in to its cookie, state and pkce verifier
-  statement: The real OAuth worker constructs the GitHub consent redirect, binds signed state and PKCE,
-    and exchanges a code through a substituted GitHub transport; live consent is not exercised.
-  applies_to:
-  - flow:github_viewer_login
-  - flow:github_viewer_login/step:challenge
-  - flow:github_viewer_login/step:consent
-  - flow:github_viewer_login/step:exchange
-  acceptance_criteria:
-  - id: flow_github_viewer_login_23_behavior
-    description: The real OAuth worker constructs the GitHub consent redirect, binds signed state and
-      PKCE, and exchanges a code through a substituted GitHub transport; live consent is not exercised.
-- id: flow_github_viewer_login_24
-  name: Rejects mismatched and expired oauth state before calling github
-  statement: Mismatched or expired state is rejected before any provider exchange.
-  applies_to:
-  - flow:github_viewer_login
-  - flow:github_viewer_login/step:challenge
-  - flow:github_viewer_login/step:exchange
-  acceptance_criteria:
-  - id: flow_github_viewer_login_24_behavior
-    description: Mismatched or expired state is rejected before any provider exchange.
-- id: flow_read_published_model_25
-  name: Reads manifest and snapshot at the same immutable commit and checks integrity
-  statement: Load the selected source branch through the cloud model engine and reject mismatched source
-    provenance.
-  applies_to:
-  - flow:read_published_model
-  - flow:read_published_model/step:read
-  - flow:read_published_model/step:compile
-  acceptance_criteria:
-  - id: flow_read_published_model_25_behavior
-    description: The backend reads one resolved branch commit; the viewer rejects repository or branch
-      mismatches.
-- id: flow_read_published_model_26
-  name: Rejects a digest-valid published snapshot belonging to another repository identity
-  statement: Load the selected source branch through the cloud model engine and reject mismatched source
-    provenance.
-  applies_to:
-  - flow:read_published_model
-  acceptance_criteria:
-  - id: flow_read_published_model_26_behavior
-    description: The backend reads one resolved branch commit; the viewer rejects repository or branch
-      mismatches.
 - id: flow_refresh_installation_access_28
   name: Headless activation refresh deactivation
   statement: The CLI uses real loopback HTTP and verifies signed fixture leases through activation, refresh
@@ -284,16 +170,16 @@ requirements:
     description: The CLI uses real loopback HTTP and verifies signed fixture leases through activation,
       refresh and deactivation.
 - id: flow_refresh_installation_access_29
-  name: Issues signed organisation leases, isolates installations and rechecks revoked membership
+  name: Issues account leases, isolates installations and rechecks subscription state
   statement: Real API and Postgres sign leases, isolate installation credentials and reject refreshed
-    access after membership revocation.
+    access after subscription cancellation.
   applies_to:
   - flow:refresh_installation_access
   - flow:refresh_installation_access/step:authorize
   acceptance_criteria:
   - id: flow_refresh_installation_access_29_behavior
     description: Real API and Postgres sign leases, isolate installation credentials and reject refreshed
-      access after membership revocation.
+      access after subscription cancellation.
 - id: flow_execute_project_operation_30
   name: Named custom and single script
   statement: Actual CLI script execution resolves named scripts and persists successful execution results.

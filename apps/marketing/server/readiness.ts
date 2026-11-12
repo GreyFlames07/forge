@@ -12,19 +12,25 @@ import type { Config } from "./config";
 // - Fail readiness without exposing provider credentials or database errors.
 // @forge:end
 
-/** Verify the schema required by the account, CLI and invitation flows. */
+/** Verify the schema required by account billing and account-owned CLI access. */
 export async function assertAccountSchema(pool: Pool): Promise<void> {
   const query = {
-    text: `SELECT a.seat_quantity, w.billing_account_id, m.role, p.request_id,
-      g.role, i.expires_at, r.completed_at, d.device_hash, s.access_hash, n.request_id
-      FROM commercial.accounts a, commercial.workspaces w,
-      commercial.workspace_members m, commercial.workspace_projects p,
-      commercial.project_access g, commercial.workspace_invitations i,
-      commercial.seat_requests r, commercial.cli_devices d,
+    text: `SELECT a.user_id, a.subscription_status, a.reconciled_at,
+      d.device_hash, s.access_hash, n.user_id, n.token_hash, n.request_id
+      FROM commercial.accounts a, commercial.cli_devices d,
       commercial.cli_sessions s, commercial.installations n LIMIT 0`,
     query_timeout: 3000,
   };
   await pool.query(query);
+  const migrationQuery = {
+    text: `SELECT is_nullable FROM information_schema.columns
+      WHERE table_schema='commercial' AND table_name='installations'
+        AND column_name='workspace_id'`,
+    query_timeout: 3000,
+  };
+  const migration = await pool.query(migrationQuery);
+  if (migration.rows[0]?.is_nullable !== "YES")
+    throw new Error("Apply the account-only installation migration.");
 }
 
 /** A full account deployment must be able to issue installation entitlements. */

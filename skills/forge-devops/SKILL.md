@@ -33,7 +33,7 @@ Resolve target account/project/region, isolation, access, budget, data durabilit
 
 ## Boundaries
 
-Local Forge locks protect one checkout only; provider/environment concurrency must protect cross-host mutations. CI automation identities are separate from human sessions. Do not copy personal keychain tokens into CI. Hosted dashboard bootstrap must establish customer authentication, storage, identity and health; `forge launch --remote` only attaches to an existing endpoint.
+Local Forge locks protect one checkout only; provider/environment concurrency must protect cross-host mutations. CI automation identities are separate from human sessions. Do not copy personal keychain tokens into CI. `forge launch` starts the local dashboard; a hosted dashboard is deferred.
 
 ## Operational references
 

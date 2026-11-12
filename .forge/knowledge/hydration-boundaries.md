@@ -12,7 +12,7 @@ This enriches the existing model from implementation, preserving stable record I
 ## Evidence and interpretation
 
 - Observed: Python and TypeScript runtime entrypoints, CLI commands, source imports, routes, database migrations, provider calls, source-owned types, native assertions and build/deployment configuration.
-- Runtime simplification: maintenance scripts are development tooling; the model engine is a shared library. The cloud dashboard backend owns authorization and branch reads. No publishing container is required.
+- Runtime simplification: maintenance scripts are development tooling; the model engine is a shared library. Cloud dashboard authorization and branch reads are deferred. No publishing container is required.
 - Archived V3 code is preserved under `legacy/v3` and inventoried individually. It has a legacy schema and runtime and is not imported into current V4. Its examples and vendored reference submodule are archival evidence, not current runtime owners.
 - `examples/team_notes` and `examples/model_evolution` retain their independent runnable models. Their source, tests and central records are inventoried, not merged into Forge's identity.
 - Skills, schemas, contracts, CI, build configuration, recipes and deploy docs are inventoried as supporting artifacts. Generated skill contract copies retain their canonical upstream authority. Recipes/deploy README placeholders do not establish deployed infrastructure.

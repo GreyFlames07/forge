@@ -6,7 +6,7 @@ import { Dialog } from 'radix-ui';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { workRequest, type Ticket, type WorkState } from './work-api';
-import { githubLocator, loadSnapshot } from './snapshot-provider';
+import { loadSnapshot } from './snapshot-provider';
 import { rememberModel } from './model-cache';
 import type { Snapshot } from './data';
 
@@ -15,7 +15,7 @@ const types = ['bug','feature','optimisation','refactor','maintenance','investig
 const field = 'w-full rounded-sm border bg-background px-3 py-2 text-sm';
 const label = 'grid gap-1 text-sm';
 function fresh(): Ticket {
-  return {version:1,id:`WORK-${crypto.randomUUID().slice(0,8)}`,title:'',type:'feature',status:'draft',priority:'normal',description:'',model_refs:[],acceptance:[],verification:{},delivery:{base_branch:githubLocator()?.ref ?? 'main'}};
+  return {version:1,id:`WORK-${crypto.randomUUID().slice(0,8)}`,title:'',type:'feature',status:'draft',priority:'normal',description:'',model_refs:[],acceptance:[],verification:{},delivery:{base_branch:'main'}};
 }
 
 // @forge:code
@@ -37,12 +37,9 @@ export function ProjectPage() {
   const [view,setView] = useState<'board'|'list'>('board');
   const [search,setSearch] = useState('');
   const [agent,setAgent] = useState('codex');
-  const [connector,setConnector] = useState('');
   const [requestId,setRequestId] = useState(() => crypto.randomUUID());
   const [source,setSource] = useState<Snapshot['source'] | null>(null);
   const [sourceError,setSourceError] = useState('');
-  const [github,setGithub] = useState<{state:string;merged:boolean;head:string;status:string;checks:{name:string;status:string;conclusion:string|null;url:string}[];checks_truncated:boolean}|null>(null);
-  const cloud = !!githubLocator();
   const refreshSource = async () => {
     try { const snapshot=await loadSnapshot(); rememberModel(snapshot); setSource(snapshot.source); setSourceError(''); }
     catch { setSource(null); setSourceError('Model revision unavailable. Refresh to check ticket evidence.'); }
@@ -54,8 +51,8 @@ export function ProjectPage() {
   const patch = (change: Partial<Ticket>) => setTicket(current => current ? {...current,...change} : current);
   const act = async (action:()=>Promise<void>) => {setBusy(true);setError('');try {await action();}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
   const save = () => act(async()=>{const saved=await workRequest<{ticket:Ticket;revision:number}>({action:'save',ticket,revision});setTicket(saved.ticket);setSavedTicket(structuredClone(saved.ticket));setRevision(saved.revision);await refresh();});
-  const launch = () => act(async()=>{if(!ticket)return;await workRequest({action:'launch',ticket_id:ticket.id,agent,connector:cloud?connector:'local',request_id:requestId});setRequestId(crypto.randomUUID());await refresh();});
-  const choose = (next:Ticket, rev:number) => {setTicket(structuredClone(next));setSavedTicket(rev ? structuredClone(next) : null);setRevision(rev);setRequestId(crypto.randomUUID());setGithub(null);};
+  const launch = () => act(async()=>{if(!ticket)return;await workRequest({action:'launch',ticket_id:ticket.id,agent,connector:'local',request_id:requestId});setRequestId(crypto.randomUUID());await refresh();});
+  const choose = (next:Ticket, rev:number) => {setTicket(structuredClone(next));setSavedTicket(rev ? structuredClone(next) : null);setRevision(rev);setRequestId(crypto.randomUUID());};
   const dirty = !!ticket && JSON.stringify(ticket)!==JSON.stringify(savedTicket);
   const leave = (action: () => void) => { if (dirty) setPending(() => action); else action(); };
   useEffect(() => {
@@ -112,7 +109,7 @@ export function ProjectPage() {
         </>}
       </section>
       {ticket ? <section className="min-w-0 space-y-4 rounded-sm border p-4" aria-label="Ticket details">
-        <div className="flex items-center justify-between gap-3"><h2 className="font-medium">{ticket.id}</h2><div className="flex gap-2"><Button variant="outline" disabled={busy} onClick={()=>leave(()=>setTicket(null))}>Close</Button><Button disabled={busy || !ticket.title.trim()} onClick={()=>void save()}>{cloud ? `Save to ${githubLocator()?.ref}` : 'Save ticket'}</Button></div></div>
+        <div className="flex items-center justify-between gap-3"><h2 className="font-medium">{ticket.id}</h2><div className="flex gap-2"><Button variant="outline" disabled={busy} onClick={()=>leave(()=>setTicket(null))}>Close</Button><Button disabled={busy || !ticket.title.trim()} onClick={()=>void save()}>Save ticket</Button></div></div>
         {data.tickets.find(row=>row.ticket.id===ticket.id) && <TicketProgress row={data.tickets.find(row=>row.ticket.id===ticket.id)!} data={data} revision={evidenceRevision} sourceDirty={source?.tree_state === 'dirty'} detailed/>}
         {dirty && <p className="text-sm text-muted-foreground">Unsaved changes — verification below applies to the saved ticket.</p>}
         <label className={label}>Title<input className={field} value={ticket.title} maxLength={200} onChange={e=>patch({title:e.target.value})}/></label>
@@ -125,9 +122,9 @@ export function ProjectPage() {
         <label className={label}>E2E environment<input className={field} value={ticket.verification.e2e?.environment ?? ''} disabled={!ticket.verification.e2e} onChange={e=>patch({verification:{...ticket.verification,e2e:{...ticket.verification.e2e!,environment:e.target.value}}})}/></label>
         <div className="grid gap-3 sm:grid-cols-2"><label className={label}>Base branch<input className={field} value={ticket.delivery.base_branch} onChange={e=>patch({delivery:{...ticket.delivery,base_branch:e.target.value}})}/></label><label className={label}>Working branch<input className={field} value={ticket.delivery.working_branch??''} onChange={e=>patch({delivery:{...ticket.delivery,working_branch:e.target.value||null}})}/></label></div>
         <label className={label}>GitHub pull request<input className={field} type="url" placeholder="https://github.com/owner/repo/pull/123" value={ticket.delivery.pull_request??''} onChange={e=>patch({delivery:{...ticket.delivery,pull_request:e.target.value||null}})}/></label>
-        {ticket.delivery.pull_request && /^https:\/\/github.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(ticket.delivery.pull_request) && <div className="space-y-2 text-sm"><a className="underline" href={ticket.delivery.pull_request} target="_blank" rel="noreferrer">Open pull request</a>{cloud && <Button variant="outline" disabled={busy} onClick={()=>void act(async()=>{const url=new URL(ticket.delivery.pull_request!);if(url.pathname.split('/').slice(1,3).join('/').toLowerCase()!==githubLocator()!.repository.toLowerCase())throw new Error('Pull request must belong to the connected repository.');setGithub(await workRequest({action:'github',number:Number(url.pathname.split('/').pop())}));})}>Refresh GitHub checks</Button>}{github && <div><p>PR {github.merged?'merged':github.state} · Commit {github.head.slice(0,8)} · Status {github.status}</p><ul>{github.checks.map((check,i)=><li key={i}>{check.name}: {check.conclusion??check.status}</li>)}</ul>{github.checks_truncated && <p>More checks are available on GitHub.</p>}<p className="text-muted-foreground">GitHub checks do not by themselves prove deployed E2E coverage.</p></div>}</div>}
-        <AgentSessions runs={data.launches.filter(run=>run.ticket===ticket.id)} cloud={cloud} busy={busy} reconcile={id=>{if(window.confirm('Confirm you have checked the local agent and it is no longer working on this ticket. This does not stop a running agent.'))void act(async()=>{await workRequest({action:'reconcile',id});await refresh();});}}/>
-        <fieldset className="space-y-3 border-t pt-4"><legend className="text-sm font-medium">Coding agent</legend><div className="flex flex-wrap gap-3"><div className={label}><span id="ticket-agent-label">Agent</span><Select value={agent} onValueChange={setAgent}><SelectTrigger aria-labelledby="ticket-agent-label" className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="codex">Codex CLI</SelectItem><SelectItem value="claude">Claude Code CLI</SelectItem></SelectContent></Select></div>{cloud && <div className={label}><span id="ticket-connector-label">Local connector</span><Select value={connector} onValueChange={setConnector} disabled={!data.connectors.length}><SelectTrigger aria-labelledby="ticket-connector-label" className="w-full"><SelectValue placeholder="Select connector" /></SelectTrigger><SelectContent>{data.connectors.map(c=><SelectItem key={c.id} value={c.id}>{c.id}{Date.now()/1000-c.seen>90?' (offline)':''}</SelectItem>)}</SelectContent></Select></div>}<Button className="self-end" disabled={busy || dirty || !['ready','blocked','in_progress'].includes(ticket.status) || (cloud&&!connector)} onClick={()=>void launch()}>Start agent</Button></div><p className="text-xs text-muted-foreground">Save the ticket as ready before launching. The existing agent uses its own authentication and permissions. Completed sessions still need review and verification.</p>{cloud && data.connectors.length===0 && <p className="break-words text-xs">Connect your checkout with <code>forge agent connect --url {window.location.origin} --repository {githubLocator()?.repository} --branch {githubLocator()?.ref} --name my-machine --token-stdin</code>. Supply the GitHub token through stdin.</p>}</fieldset>
+        {ticket.delivery.pull_request && /^https:\/\/github.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(ticket.delivery.pull_request) && <div className="space-y-2 text-sm"><a className="underline" href={ticket.delivery.pull_request} target="_blank" rel="noreferrer">Open pull request</a></div>}
+        <AgentSessions runs={data.launches.filter(run=>run.ticket===ticket.id)} busy={busy} reconcile={id=>{if(window.confirm('Confirm you have checked the local agent and it is no longer working on this ticket. This does not stop a running agent.'))void act(async()=>{await workRequest({action:'reconcile',id});await refresh();});}}/>
+        <fieldset className="space-y-3 border-t pt-4"><legend className="text-sm font-medium">Coding agent</legend><div className="flex flex-wrap gap-3"><div className={label}><span id="ticket-agent-label">Agent</span><Select value={agent} onValueChange={setAgent}><SelectTrigger aria-labelledby="ticket-agent-label" className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="codex">Codex CLI</SelectItem><SelectItem value="claude">Claude Code CLI</SelectItem></SelectContent></Select></div><Button className="self-end" disabled={busy || dirty || !['ready','blocked','in_progress'].includes(ticket.status)} onClick={()=>void launch()}>Start agent</Button></div><p className="text-xs text-muted-foreground">Save the ticket as ready before launching. The existing agent uses its own authentication and permissions. Completed sessions still need review and verification.</p></fieldset>
       </section> : <section className="rounded-sm border p-6 text-sm text-muted-foreground">Select a ticket to view its acceptance criteria, model references and delivery status.</section>}
     </div>
   </section>;

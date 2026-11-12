@@ -2,7 +2,6 @@
 
 import importlib.util
 import json
-import stat
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -18,49 +17,6 @@ def module(name: str) -> Any:
     value = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(value)
     return value
-
-
-def test_app_credentials_are_private_and_never_overwritten(tmp_path: Path) -> None:
-    helper = module("register_dashboard_app")
-    output = tmp_path / ".env.local"
-    helper.save_credentials(
-        output,
-        {"client_id": "id", "client_secret": "secret"},
-        "http://localhost:4185",
-        "http://localhost:4185",
-    )
-    assert stat.S_IMODE(output.stat().st_mode) == 0o600
-    contents = output.read_text()
-    assert 'GITHUB_CLIENT_SECRET="secret"' in contents
-    with pytest.raises(FileExistsError):
-        helper.save_credentials(
-            output,
-            {"client_id": "id", "client_secret": "replacement"},
-            "http://localhost:4185",
-            "http://localhost:4185",
-        )
-    assert output.read_text() == contents
-    with pytest.raises(ValueError):
-        helper.save_credentials(
-            tmp_path / "bad",
-            {"client_id": "id", "client_secret": "bad\nVITE_SECRET=x"},
-            "http://localhost:4185",
-            "http://localhost:4185",
-        )
-
-
-@pytest.mark.parametrize(
-    "origin",
-    [
-        "http://remote.example",
-        "https://example.com/path",
-        "https://user:pass@example.com",
-        "https://example.com?x=1",
-    ],
-)
-def test_registration_rejects_unsafe_origins(origin: str) -> None:
-    with pytest.raises(ValueError):
-        module("register_dashboard_app").validate_origin(origin)
 
 
 def test_release_contains_verifiable_hashes_and_refuses_embedded_snapshots(tmp_path: Path) -> None:
@@ -84,40 +40,6 @@ def test_release_contains_verifiable_hashes_and_refuses_embedded_snapshots(tmp_p
     with pytest.raises(ValueError, match="snapshot"):
         helper.prepare(tmp_path, tmp_path / "unsafe", "example/forge", "v0.1.0")
     assert not (tmp_path / "unsafe").exists()
-
-
-def test_app_manifest_omits_webhook_configuration_for_local_read_only_viewer() -> None:
-    helper = module("register_dashboard_app")
-    manifest = helper.build_manifest(
-        "Forge Local Dashboard", "http://localhost:4185", "http://localhost:4185", "127.0.0.1:52578"
-    )
-    payload = json.loads(json.dumps(manifest))
-    assert payload["url"] == "http://localhost:4185"
-    assert "hook_attributes" not in payload
-    assert payload["default_events"] == []
-    assert payload["default_permissions"] == {
-        "contents": "write",
-        "pull_requests": "read",
-        "checks": "read",
-        "statuses": "read",
-    }
-    assert payload["callback_urls"] == ["http://localhost:4185/auth/github/callback"]
-    assert payload["redirect_url"] == "http://127.0.0.1:52578/callback"
-
-
-def test_registration_theme_escapes_text_and_preserves_form_markup() -> None:
-    page = module("register_dashboard_app").registration_page(
-        "App Registered",
-        '<script>alert("unsafe")</script>',
-        '<a class="button primary" href="https://github.com/settings/apps">Open GitHub Apps</a>',
-    )
-    assert '<meta name="viewport"' in page
-    assert "prefers-color-scheme:dark" in page
-    assert '<h1 id="page-title">App Registered</h1>' in page
-    assert "<script>alert" not in page
-    assert "&lt;script&gt;" in page
-    assert 'class="button primary"' in page
-    assert "{{" not in page
 
 
 # @forge:test_case

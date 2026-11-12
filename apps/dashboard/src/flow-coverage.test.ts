@@ -21,12 +21,12 @@ it('maps every self-model flow and step and exposes removed verification links',
   const flows = [...model.flows, ...model.localFlows];
   expect(flows.map(flow => flow.id)).toEqual(expect.arrayContaining([
     'flow:compile_documentation', 'flow:inspect_system_context', 'flow:authorize_cli',
-    'flow:bind_registered_project', 'flow:checkout_subscription', 'flow:reconcile_billing_events',
-    'flow:manage_organization_access', 'flow:github_viewer_login',
-    'flow:read_published_model', 'flow:refresh_installation_access',
+    'flow:checkout_subscription', 'flow:reconcile_billing_events',
+    'flow:refresh_installation_access',
     'flow:execute_project_operation', 'flow:compile_model_pipeline',
   ]));
-  expect(flows.map(flow => flow.id)).not.toContain('flow:adjust_paid_seats'); // Seat purchases were retired.
+  for (const retired of ['flow:adjust_paid_seats', 'flow:bind_registered_project', 'flow:manage_organization_access'])
+    expect(flows.map(flow => flow.id)).not.toContain(retired);
   for (const flow of flows) {
     for (const scope of [flow, ...model.steps(flow)]) {
       expect(model.testsForScope(scope.id).length, scope.id).toBeGreaterThan(0);

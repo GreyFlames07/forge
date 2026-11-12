@@ -1,5 +1,7 @@
 # Project work
 
+> **Local MVP:** Cloud dashboard and remote connector functionality are deferred in `future-updates/cloud-dashboard`; the cloud sections below are historical design context.
+
 Forge adds one **Project management** page around the architecture model and the
 user's installed Codex or Claude Code CLI. Overview links to it. Tickets have
 stable acceptance IDs, model references, test commands, branches and optional PR

@@ -95,63 +95,6 @@ def test_e2e_requires_matching_deployment_and_immutable_evidence(tmp_path: Path)
     assert len(store.listing()["evidence"]) == 1
 
 
-def test_connector_replays_terminal_outbox_without_relaunch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Reconnect flushes a saved completion through a local HTTP service before claiming work."""
-    import hashlib
-    import json
-    import subprocess
-    import threading
-    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
-    from forge_cli.agent_handoff import connect
-
-    received = []
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_POST(self) -> None:
-            value = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            received.append(value)
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(json.dumps({"launch": None}).encode())
-
-        def log_message(self, *args: object) -> None:
-            pass
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-        subprocess.run(
-            ["git", "remote", "add", "origin", "https://github.com/example/notes.git"],
-            cwd=tmp_path,
-            check=True,
-        )
-        origin = f"http://127.0.0.1:{server.server_port}"
-        namespace = hashlib.sha256((origin + "example/notes" + "machine").encode()).hexdigest()
-        outbox = tmp_path / ".forge/local/connector-outbox" / namespace
-        outbox.mkdir(parents=True)
-        (outbox / "completion.json").write_text(
-            json.dumps(
-                {
-                    "action": "report",
-                    "id": "request",
-                    "state": "completed",
-                    "detail": "Review required",
-                }
-            )
-        )
-        connect(tmp_path, origin, "example/notes", "machine", "test-token", once=True)
-        assert [value["action"] for value in received] == ["report", "claim"]
-        assert not list(outbox.iterdir())
-    finally:
-        server.shutdown()
-        server.server_close()
-
-
 def test_status_and_pr_links_do_not_invalidate_acceptance(tmp_path: Path) -> None:
     """Only a change in verification intent invalidates linked test evidence."""
     store = WorkStore(tmp_path / "work.sqlite")

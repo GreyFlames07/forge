@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Snapshot } from './data';
-import { testHealth, testHealthSummary, executionCounts } from './test-health';
+import { testHealth, testHealthSummary, executionCounts, executionOutcome } from './test-health';
 
 // @forge:test_case
 // id: execution_health_summary
@@ -14,6 +14,7 @@ it('uses the latest run and never treats missing or partial evidence as a passin
   const base = {test_case:'test_case:a',native_id:'one',duration_ms:1,environment:'local',revision:'abc',current:true,run_id:'new',completed_at:'2026-11-09T00:00:00Z'};
   snapshot.test_evidence!.records = [{...base,status:'passed'}, {...base,native_id:'two',status:'skipped'}, {...base,run_id:'old',completed_at:'2026-11-08T00:00:00Z',status:'failed'}];
   expect(testHealth(snapshot, 'test_case:a')).toBe('skipped');
+  expect(executionOutcome(executionCounts(snapshot, ['test_case:a']))).toBe('skipped');
   snapshot.test_evidence!.records[1].status = 'error';
   expect(testHealth(snapshot, 'test_case:a')).toBe('failed');
   snapshot.test_evidence!.records[1].current = false;

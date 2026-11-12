@@ -1,0 +1,21 @@
+schema_version: 1.0.0
+test_roots:
+- tests
+- packages/model/tests
+- packages/cli/tests
+- apps/dashboard/e2e
+- apps/dashboard/backend
+ignore_patterns:
+- '**/__pycache__/**'
+- '**/fixtures/**'
+comment_profiles:
+  .py:
+  - '#'
+  .ts:
+  - //
+  .tsx:
+  - //
+  .mjs:
+  - //
+  .sql:
+  - --

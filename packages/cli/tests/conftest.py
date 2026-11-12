@@ -93,7 +93,7 @@ def token(key: Any, **updates: Any) -> str:
         "exp": time.time() + 60,
         "valid_until": time.time() + 30,
         "installation_id": "install-test",
-        "organization": "org-test",
+        "sub": "user-test",
         **updates,
     }
     return jwt.encode(claims, key, algorithm="EdDSA", headers={"kid": "test"})

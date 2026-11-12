@@ -26,13 +26,7 @@ def isolated_identity_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
 # name: Binding retry after lost response reuses request
 # description: After a substituted lost API response the CLI retries the same request and
 #   persists the server project identity only on success.
-# verifies:
-# - criterion: criterion:flow_bind_registered_project_09_behavior
-#   description: After a substituted lost API response the CLI retries the same request and
-#     persists the server project identity only on success.
-# - criterion: criterion:retry_safe_creation
-#   description: A lost creation response reuses its request key and preserves a stable project
-#     binding.
+# verifies: []
 # symbol: test_binding_retry_after_lost_response_reuses_request
 # @forge:end
 def test_binding_retry_after_lost_response_reuses_request(
@@ -67,9 +61,7 @@ def test_binding_retry_after_lost_response_reuses_request(
 # name: test binding access denial never replaces identity
 # description: Access denial preserves the existing local project identity.
 # symbol: test_binding_access_denial_never_replaces_identity
-# verifies:
-# - criterion: criterion:shared_project_settings
-#   description: Access denial preserves the existing local project identity.
+# verifies: []
 # @forge:end
 def test_binding_access_denial_never_replaces_identity(
     root: Path, monkeypatch: pytest.MonkeyPatch

@@ -1,10 +1,12 @@
 # Forge V4 — product build plan
 
+> **Local MVP:** The dashboard runs locally. Cloud dashboard and remote connector functionality are deferred in `future-updates/cloud-dashboard`; the cloud sections below are historical design context. Billing and CLI installations are owned by individual accounts; workspace administration is retired.
+
 Status: implementation proposal. Updated 28 October 2026. This replaces the earlier phase-based plan and supersedes its per-phase Ostire validation and assumed perpetual-licence behaviour. No implementation, purchases, deployment or Ostire access is authorized by this document alone beyond the user's subsequent instructions.
 
 ## MVP scope decision
 
-Delivery project management (M6 / D3: outcomes, plans, dependencies, agent handoffs and delivery gates) is deferred beyond the MVP, per the product decision on 28 October 2026. The broader scope below remains the longer-term plan. The MVP dashboard excludes Delivery navigation; model browsing, testing, deployments, operations and their authorization remain in scope.
+The dashboard currently includes local ticket and coding-agent handoff functionality. Whether this belongs in the MVP still needs a product decision; its presence should not be read as completion of the broader M6 / D3 delivery-management scope. Model browsing, testing, deployments and local operations remain in scope.
 
 ## Repository layout
 
@@ -178,13 +180,11 @@ Starting point: retain the existing C1/C2 central schema, code-owned C3 extracti
 
 Key records shared with other products: `ModelSnapshot`, `Outcome`, `OperationDefinition`, `Run`, `Deployment`, `VerificationEvidence`, `AuditEvent`. Keep licensing outside architectural project schemas; reference only entitlement status in runtime UI where needed.
 
-## Direct GitHub source reading
+## Local dashboard
 
-The dashboard uses five runtime containers: CLI/local server, dashboard frontend,
-cloud dashboard backend, commercial website and commercial API. The model engine is
-a shared library, and maintenance scripts are development tooling. Local requests
-read working files; cloud requests compile the selected GitHub source branch. No
-publishing workflow or separate model branch is required. See deploy/dashboard/README.md.
+The dashboard uses the CLI's loopback server and reads working files. The commercial
+website and account API are separate services, and the model engine is a shared
+library. Cloud dashboard code is deferred; see deploy/dashboard/README.md.
 
 ## 2. Plugin / CLI — agent guidance and repeatable execution
 

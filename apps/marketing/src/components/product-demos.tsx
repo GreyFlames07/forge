@@ -146,7 +146,8 @@ function usePlayback() {
       onMouseLeave: () => setHovered(false),
       onFocusCapture: () => setFocused(true),
       onBlurCapture: (event: React.FocusEvent<HTMLDivElement>) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        if (!event.currentTarget.contains(event.relatedTarget))
+          setFocused(false);
       },
     },
     reduced,
@@ -204,7 +205,11 @@ export function CliDemo() {
   }, [playback.running, characters, item.command]);
   const complete = playback.reduced || characters === item.command.length;
   return (
-    <div className="toolkit-canvas product-demo" ref={playback.ref} {...playback.interaction}>
+    <div
+      className="toolkit-canvas product-demo"
+      ref={playback.ref}
+      {...playback.interaction}
+    >
       <div
         className="cli-command-strip"
         ref={commandList}
@@ -273,7 +278,11 @@ export function SkillsDemo() {
       });
   }, [selected, playback.reduced]);
   return (
-    <div className="toolkit-canvas product-demo" ref={playback.ref} {...playback.interaction}>
+    <div
+      className="toolkit-canvas product-demo"
+      ref={playback.ref}
+      {...playback.interaction}
+    >
       <div className="skills-demo-grid">
         <div className="skill-catalogue" ref={list}>
           {skills.map(([name], index) => (
@@ -613,8 +622,8 @@ export function DashboardDemo() {
                   <h4>Boundary</h4>
                   <p>
                     Web app, Notes API and note storage. Authentication and
-                    email are external services. Select Notes app to inspect
-                    its components.
+                    email are external services. Select Notes app to inspect its
+                    components.
                   </p>
                 </>
               ) : (

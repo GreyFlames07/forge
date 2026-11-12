@@ -17,7 +17,7 @@ npm run dev:local
 `local:prepare` creates the server-only Ed25519 signing identity once, preserves existing
 keys and restricts `.env` permissions. Never commit or share this file. `check:ready`
 checks database privileges/schema, signing, matching frontend/backend identity settings,
-Supabase connectivity and Stripe seat prices without creating charges or users.
+Supabase connectivity and Stripe subscription prices without creating charges or users.
 
 `dev:local` runs Vite at `http://localhost:4173` and the API/billing worker at
 `http://127.0.0.1:4175`. It stops both child processes together and fails if a required
@@ -52,9 +52,9 @@ prompt directly in macOS. Never work around it by copying tokens into project fi
 
 Run `npm run db:migrate` explicitly when applying reviewed migrations. It uses the
 separate migration credential and applies the SQL in a transaction under a migration
-lock. Do not automatically migrate on every API startup. Migrations through 008 were
-applied to the existing Supabase backend on 3 November 2026; existing billing identities
-were preserved and personal workspace ownership was backfilled.
+lock. Do not automatically migrate on every API startup. Account-only migration 009 and
+retired-workspace access migration 010 were applied to the configured Supabase database
+on 12 November 2026; historical records remain in place without runtime access.
 
 `/healthz` reports process liveness. `/readyz` verifies signing configuration and the
 required account/CLI schema, returning a generic 503 if unavailable. Startup also checks
@@ -71,8 +71,7 @@ npm run check:ready
 The integration suite uses disposable PostgreSQL and controlled provider fixtures.
 Separately, the configured local website successfully approved a native CLI login using
 the real Supabase session and OS keychain; activation returned a valid signed lease.
-No live purchase was made. Invitations remain visible after matching-email sign-in;
-email delivery is not configured.
+No live purchase was made. Workspace invitations are no longer part of the account API.
 
 ## Future public deployment
 

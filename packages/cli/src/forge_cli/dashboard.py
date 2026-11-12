@@ -26,7 +26,7 @@ from .test_service import TestService
 # @forge:component
 # id: cli_dashboard
 # name: CLI Dashboard Launcher
-# description: Open an identity-checked hosted dashboard or a loopback local dashboard.
+# description: Open the loopback local dashboard.
 # container: container:workbench_cli
 # responsibilities:
 # - Serve only bundled assets and model snapshots for one fixed project.
@@ -42,51 +42,43 @@ def assets() -> Path:
     return path
 
 
-def launch(
-    root: Path, local: bool, remote: str | None, port: int, no_browser: bool
-) -> dict[str, Any]:
+def launch(root: Path, port: int, no_browser: bool) -> dict[str, Any]:
     """Open a project only after verifying dashboard identity and availability."""
     identity = project_record(Repository(root))["repository_id"]
-    url = None if local else remote or config(root).get("dashboard", {}).get("url")
-    if url:
-        from .github import dashboard_url
-
-        url = dashboard_url(root, url)
-    else:
-        assets()
-        url = f"http://127.0.0.1:{port}"
-        try:
-            data = request(url + "/api/health")
-        except CliError:
-            directory = safe(root, ".forge/local")
-            directory.mkdir(parents=True, exist_ok=True)
-            with safe(root, ".forge/local/dashboard.log").open("ab") as log:
-                process = subprocess.Popen(
-                    [sys.executable, "-m", "forge_cli.dashboard", str(root), str(port)],
-                    stdin=subprocess.DEVNULL,
-                    stdout=log,
-                    stderr=log,
-                    start_new_session=True,
-                )
-            for _ in range(100):
-                if process.poll() is not None:
-                    raise CliError("Local dashboard could not bind the port; inspect dashboard.log")
-                try:
-                    data = request(url + "/api/health")
-                    break
-                except CliError:
-                    time.sleep(0.05)
-            else:
-                process.terminate()
-                raise CliError("Local dashboard did not become ready")
-        if data.get("repository_id") != identity or data.get("service") != "forge-local":
-            raise CliError("Port belongs to another service or project; choose --port")
+    assets()
+    url = f"http://127.0.0.1:{port}"
+    try:
+        data = request(url + "/api/health")
+    except CliError:
+        directory = safe(root, ".forge/local")
+        directory.mkdir(parents=True, exist_ok=True)
+        with safe(root, ".forge/local/dashboard.log").open("ab") as log:
+            process = subprocess.Popen(
+                [sys.executable, "-m", "forge_cli.dashboard", str(root), str(port)],
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
+                start_new_session=True,
+            )
+        for _ in range(100):
+            if process.poll() is not None:
+                raise CliError("Local dashboard could not bind the port; inspect dashboard.log")
+            try:
+                data = request(url + "/api/health")
+                break
+            except CliError:
+                time.sleep(0.05)
+        else:
+            process.terminate()
+            raise CliError("Local dashboard did not become ready")
+    if data.get("repository_id") != identity or data.get("service") != "forge-local":
+        raise CliError("Port belongs to another service or project; choose --port")
     if not no_browser:
         webbrowser.open(url)
     return {
         "url": url,
         "repository_id": identity,
-        "mode": "local" if url.startswith("http://127.0.0.1:") else "hosted",
+        "mode": "local",
     }
 
 
@@ -111,6 +103,14 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
         return pending.result()
 
     class Handler(BaseHTTPRequestHandler):
+        def end_headers(self) -> None:
+            # Prevent another site framing the local UI and tricking users into
+            # clicking controls that execute repository operations.
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+            self.send_header("Referrer-Policy", "no-referrer")
+            super().end_headers()
+
         def reply(self, status: int, value: dict[str, Any]) -> None:
             content = json.dumps(value).encode()
             self.send_response(status)
@@ -157,6 +157,18 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                     return self.reply(200, result)
                 except (ValueError, OSError, KeyError, TypeError) as error:
                     return self.reply(400, {"error": str(error)})
+            if self.path == "/api/forge/monitoring":
+                try:
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if not 0 < length <= 4096 or self.headers.get("Transfer-Encoding"):
+                        return self.reply(413, {"error": "Invalid request size."})
+                    self.connection.settimeout(5)
+                    value = json.loads(self.rfile.read(length))
+                    if not isinstance(value, dict):
+                        raise ValueError("Expected monitoring settings")
+                    return self.reply(200, {"settings": observer.update_settings(value)})
+                except (ValueError, OSError):
+                    return self.reply(400, {"error": "Invalid monitoring settings or environment."})
             if self.path not in {"/api/forge/observe", "/api/forge/test"}:
                 return self.reply(404, {"error": "Unknown endpoint."})
             try:
@@ -181,6 +193,8 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                     return self.reply(202, tester.status())
                 healthy = observer.check(value["environment"])
                 self.reply(200, {"completed": True, "healthy": healthy})
+            except CliError as error:
+                return self.reply(400, {"error": str(error)})
             except (ValueError, OSError, subprocess.SubprocessError):
                 self.reply(503, {"error": "Could not run checks. Inspect the CLI run history."})
 
@@ -243,6 +257,8 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                     return self.reply(503, {"error": "Could not read the configured local model."})
                 kind = "application/json"
             else:
+                if path.startswith("/api/"):
+                    return self.reply(404, {"error": "Unknown endpoint."})
                 if asset_root is None:
                     self.send_error(404)
                     return
@@ -270,6 +286,7 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     port = server.server_port
+    observer.start()
     print(json.dumps({"port": port}), flush=True)
 
     def shutdown() -> None:
@@ -289,6 +306,7 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
     try:
         server.serve_forever()
     finally:
+        observer.close()
         server.server_close()
         model_pool.shutdown(wait=True, cancel_futures=True)
 
@@ -299,7 +317,7 @@ if __name__ == "__main__":
 # @forge:code
 # id: launch_cli_dashboard
 # name: Launch Cli Dashboard
-# description: Verify hosted project identity or start a loopback server serving only
+# description: Start a loopback server serving only
 #   a fixed project and bundled assets.
 # component: component:cli_dashboard
 # @forge:end

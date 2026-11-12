@@ -61,14 +61,20 @@ describe("product demonstrations", () => {
       // Keyboard focus and pointer inspection must hold the selected item.
       const skill = screen.getByRole("button", { name: /forge-review/ });
       fireEvent.focus(skill);
-      act(() => { vi.advanceTimersByTime(20000); });
+      act(() => {
+        vi.advanceTimersByTime(20000);
+      });
       expect(skill).toHaveAttribute("aria-pressed", "true");
       fireEvent.blur(skill, { relatedTarget: document.body });
-      const command = screen.getByRole("button", { name: "Open the dashboard" });
+      const command = screen.getByRole("button", {
+        name: "Open the dashboard",
+      });
       fireEvent.click(command);
       const demo = command.closest(".product-demo")!;
       fireEvent.mouseEnter(demo);
-      act(() => { vi.advanceTimersByTime(20000); });
+      act(() => {
+        vi.advanceTimersByTime(20000);
+      });
       expect(command).toHaveAttribute("aria-pressed", "true");
       fireEvent.mouseLeave(demo);
       // Reset the skill timing after the pointer-only check above.
@@ -143,12 +149,20 @@ describe("product demonstrations", () => {
   });
   it("only drills into the application node in the system preview", () => {
     render(<DashboardDemo />);
-    expect(screen.queryByRole("button", { name: "Member" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Identity provider" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Member" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Identity provider" }),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Identity provider"));
-    expect(screen.getByRole("button", { name: "Notes app" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Notes app" }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Notes app" }));
-    expect(screen.getByRole("button", { name: "Access check" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Access check" }),
+    ).toBeInTheDocument();
   });
   it("shows a complete command without typing for reduced motion", () => {
     vi.stubGlobal(

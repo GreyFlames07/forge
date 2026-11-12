@@ -92,9 +92,9 @@ export function ProductToolkit() {
         <h2>Skills for your coding agent.</h2>
         <p className="toolkit-intro">
           Forge skills enable your coding agent to work with the model and CLI
-          to plan changes, trace dependencies, record architecture decisions
-          and investigate failures. They guide it through building and checking
-          the code while keeping the model up to date.
+          to plan changes, trace dependencies, record architecture decisions and
+          investigate failures. They guide it through building and checking the
+          code while keeping the model up to date.
         </p>
         <SkillsDemo />
       </section>

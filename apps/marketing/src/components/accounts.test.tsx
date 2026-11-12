@@ -129,17 +129,17 @@ describe("verified commercial journeys", () => {
     );
   });
 
-// @forge:test_case
-// id: flow_checkout_selection
-// name: Choose subscription checkout
-// description: Selecting monthly checkout sends the embedded checkout request and displays
-//   the checkout screen using a substituted account API and checkout provider.
-// symbol: keeps unpaid repositories at checkout
-// verifies:
-// - criterion: criterion:flow_checkout_selection
-//   description: Selecting monthly checkout sends the embedded checkout request and displays
-//     the checkout screen using a substituted account API and checkout provider.
-// @forge:end
+  // @forge:test_case
+  // id: flow_checkout_selection
+  // name: Choose subscription checkout
+  // description: Selecting monthly checkout sends the embedded checkout request and displays
+  //   the checkout screen using a substituted account API and checkout provider.
+  // symbol: keeps unpaid repositories at checkout
+  // verifies:
+  // - criterion: criterion:flow_checkout_selection
+  //   description: Selecting monthly checkout sends the embedded checkout request and displays
+  //     the checkout screen using a substituted account API and checkout provider.
+  // @forge:end
   it("keeps unpaid repositories at checkout", async () => {
     mocks.session = identity;
     const user = setup("/account");

@@ -40,7 +40,13 @@ export function Illustration({
                   cx={200 + 80 * Math.cos((i * Math.PI) / 3)}
                   cy={135 + 80 * Math.sin((i * Math.PI) / 3)}
                   r="6"
-                  fill={i === 0 ? "currentColor" : dark ? "var(--inverse-background)" : "var(--secondary)"}
+                  fill={
+                    i === 0
+                      ? "currentColor"
+                      : dark
+                        ? "var(--inverse-background)"
+                        : "var(--secondary)"
+                  }
                 />
               ))}
             </>

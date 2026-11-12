@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Snapshot } from './data';
 import { projectRecords } from './data';
-import { executionCounts } from './test-health';
+import { executionCounts, executionOutcome } from './test-health';
 import { ExecutionSummary, TestExecution } from './test-execution';
 import { useURLValue } from './url-state';
 import { Button } from '@/components/ui/button';
@@ -25,17 +25,17 @@ export function TestResultsPage({ snapshot, openDesign }: { snapshot: Snapshot; 
   const rows = ids.map(id => {
     const test = tests.find(test => test.id === id);
     const counts = executionCounts(snapshot, [id]);
-    const outcome = !counts.records.length ? 'missing' : counts.failed ? 'failed' : counts.passed ? 'passed' : 'skipped';
+    const outcome = executionOutcome(counts);
     return { id, test, name: test?.name ?? id.replace('test_case:', ''), counts, outcome };
   }).sort((a, b) => Number(b.outcome === 'failed') - Number(a.outcome === 'failed') || a.name.localeCompare(b.name));
   const visible = rows.filter(row => (filter === 'all' || (filter === 'stale' ? row.counts.stale : row.outcome === filter)) && `${row.name} ${row.id}`.toLowerCase().includes(query.toLowerCase()));
-  const selected = rows.find(row => row.id === selection) ?? visible[0];
+  const selected = visible.find(row => row.id === selection) ?? visible[0];
   return <section className="flex min-h-0 flex-1 flex-col gap-3" aria-label="Test results">
     <ExecutionSummary snapshot={snapshot} inspect={select}/>
     {!!(snapshot.test_evidence?.unavailable || snapshot.test_evidence?.rejected) && <p role="alert" className="text-sm text-destructive">Some execution evidence could not be read. Displayed results may be incomplete.</p>}
     <div className="context-frame grid min-h-0 flex-1 overflow-hidden rounded-sm border lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="flex min-h-0 min-w-0 flex-col">
-        <div className="flex gap-3 border-b p-3">
+        <div className="flex flex-wrap gap-3 border-b p-3">
           <Input aria-label="Search results" placeholder="Search test results…" value={query} onChange={event => setQuery(event.target.value)}/>
           <Select value={filter} onValueChange={setFilter}><SelectTrigger aria-label="Result filter" className="w-44 shrink-0"><SelectValue/></SelectTrigger><SelectContent>
             <SelectItem value="all">All outcomes</SelectItem><SelectItem value="failed">Failed</SelectItem><SelectItem value="passed">Passed</SelectItem><SelectItem value="skipped">Skipped</SelectItem><SelectItem value="missing">No linked results</SelectItem><SelectItem value="stale">Source changed</SelectItem>

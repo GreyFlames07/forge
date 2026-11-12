@@ -20,7 +20,10 @@ export function modelPlugin(): Plugin {
       server.httpServer?.once("close", api.close);
       server.middlewares.use((request, response, next) => {
         if (request.url?.startsWith("/api/forge/") || request.url?.split("?")[0] === "/forge-model.json") api.handle(request, response);
-        else next();
+        else if (request.url?.startsWith("/api/")) {
+          response.writeHead(404, {"Content-Type": "application/json"});
+          response.end(JSON.stringify({error: "Unknown endpoint."}));
+        } else next();
       });
     },
   };

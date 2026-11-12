@@ -37,10 +37,8 @@ marketing-check: marketing-test marketing-build
 dashboard-dev:
 	npm --prefix apps/dashboard run dev -- --port 4174 --strictPort
 dashboard-test:
-	$(MODEL_BIN)/ruff check --config packages/cli/pyproject.toml apps/dashboard/backend/*.py
 	npm --prefix apps/dashboard test
-	npm --prefix apps/dashboard run test:server
-	PYTHONPATH=packages/model/src:packages/cli/src packages/model/.venv/bin/python -m pytest apps/dashboard/server/test_export_model.py apps/dashboard/backend/test_*.py -q
+	PYTHONPATH=packages/model/src:packages/cli/src packages/model/.venv/bin/python -m pytest apps/dashboard/server/test_export_model.py -q
 dashboard-build:
 	npm --prefix apps/dashboard run build
 dashboard-browser-test:
@@ -83,8 +81,8 @@ cli-lint:
 	$(CLI_PYTHON) scripts/sync_skill_model_reference.py --check
 	$(CLI_BIN)/ruff check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/sync_skill_model_reference.py
 	$(CLI_BIN)/ruff format --check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/sync_skill_model_reference.py
-	$(CLI_BIN)/ruff check --config packages/cli/pyproject.toml scripts/prepare_release.py scripts/register_dashboard_app.py
-	$(CLI_BIN)/ruff format --check --config packages/cli/pyproject.toml scripts/prepare_release.py scripts/register_dashboard_app.py
+	$(CLI_BIN)/ruff check --config packages/cli/pyproject.toml scripts/prepare_release.py
+	$(CLI_BIN)/ruff format --check --config packages/cli/pyproject.toml scripts/prepare_release.py
 cli-typecheck:
 	MYPYPATH=packages/model/src $(CLI_BIN)/mypy --config-file packages/cli/pyproject.toml packages/cli/src
 cli-assets:

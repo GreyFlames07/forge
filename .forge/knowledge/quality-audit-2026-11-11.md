@@ -6,7 +6,6 @@ relates_to:
 - system:forge_model
 - container:commercial_browser
 - container:commercial_api
-- container:dashboard_backend
 - container:dashboard_browser
 - container:workbench_cli
 ---

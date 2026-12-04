@@ -1,5 +1,7 @@
 # Project work
 
+> **Local MVP:** Cloud dashboard and remote connector functionality are deferred in `future-updates/cloud-dashboard`; the cloud sections below are historical design context.
+
 Forge adds one **Project management** page around the architecture model and the
 user's installed Codex or Claude Code CLI. Overview links to it. Tickets have
 stable acceptance IDs, model references, test commands, branches and optional PR
@@ -184,6 +186,7 @@ Original databases are retained unchanged for recovery and are never written by 
 new runtime. Do not run old and new writers together. After cutover, rollback requires
 exporting newer file records; restoring an old database alone would lose later work.
 
-The cloud model cache continues to use SQLite. All other SQLite imports in active
-CLI code are confined to the read-only migration adapter. Cloud runtime work records remain files on the private persistent volume; cloud ticket
-files are read and written through GitHub.
+Active local Forge ticket, session and maintenance records use JSON files. SQLite
+imports in active CLI code are confined to the read-only migration adapter.
+The earlier cloud cache and GitHub ticket architecture is deferred under
+`future-updates/`; it does not describe the current local runtime.

@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forge.dev/contracts/execution/agent-context.schema.json",
+  "title": "Shared Forge agent context",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "origin",
+    "scopes",
+    "task",
+    "mode",
+    "generated_at",
+    "source",
+    "records",
+    "locations",
+    "freshness",
+    "findings",
+    "maintenance",
+    "obligations",
+    "blockers",
+    "dispatch_allowed",
+    "context_complete"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "origin": {
+      "enum": [
+        "interactive",
+        "ticket",
+        "incident",
+        "continuous_audit"
+      ]
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "task": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mode": {
+      "enum": [
+        "plan",
+        "build",
+        "review"
+      ]
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object"
+    },
+    "records": {
+      "type": "object"
+    },
+    "locations": {
+      "type": "object"
+    },
+    "freshness": {
+      "type": "object"
+    },
+    "findings": {
+      "type": "array"
+    },
+    "maintenance": {
+      "type": "object"
+    },
+    "obligations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "flows",
+        "required_flows",
+        "criteria",
+        "tests",
+        "reviews",
+        "checks",
+        "verification",
+        "approval",
+        "flow_criteria"
+      ],
+      "properties": {
+        "flows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "required_flows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "criteria": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "ref",
+              "file",
+              "available"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "file": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "available": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "reviews": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "ref",
+              "status"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ref": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "checks": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operations",
+            "environments",
+            "rule"
+          ],
+          "properties": {
+            "operations": {
+              "type": "object"
+            },
+            "environments": {
+              "type": "object"
+            },
+            "rule": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "approval": {
+          "type": "string"
+        },
+        "flow_criteria": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "ref",
+          "detail",
+          "stage"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "dispatch",
+              "acceptance"
+            ]
+          }
+        }
+      }
+    },
+    "dispatch_allowed": {
+      "type": "boolean"
+    },
+    "context_complete": {
+      "type": "boolean"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "blockers": {
+            "contains": {
+              "properties": {
+                "stage": {
+                  "const": "dispatch"
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "dispatch_allowed": {
+            "const": false
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "dispatch_allowed": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "blockers": {
+            "maxItems": 0
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "context_complete": {
+            "const": true
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "context_complete": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}

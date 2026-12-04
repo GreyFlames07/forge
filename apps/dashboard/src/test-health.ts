@@ -46,6 +46,11 @@ export function executionCounts(snapshot: Snapshot, ids?: string[]) {
     stale: native.some(record => !record.current), records};
 }
 
+/** Classify the latest linked checks without treating a partial run as passing. */
+export function executionOutcome(counts: ReturnType<typeof executionCounts>) {
+  return !counts.records.length ? 'missing' : counts.failed ? 'failed' : counts.skipped ? 'skipped' : 'passed';
+}
+
 export function recordTestIds(model: ReturnType<typeof import('./verification-levels').verificationLevelsModel>, ref: string) {
   const ids = new Set(model.testsForScope(ref).map(test => test.id));
   if (ref.startsWith('test_case:')) ids.add(ref);

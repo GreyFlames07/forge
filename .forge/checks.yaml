@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "checks": {
+    "maintenance-e2e": {
+      "kind": "integration",
+      "command": [
+        "packages/cli/.venv/bin/forge",
+        "test",
+        "--maintenance"
+      ],
+      "timeout_seconds": 900
+    },
+    "model": {
+      "kind": "native",
+      "command": [
+        "make",
+        "model-check"
+      ]
+    },
+    "cli": {
+      "kind": "integration",
+      "command": [
+        "make",
+        "cli-check"
+      ]
+    },
+    "dashboard": {
+      "kind": "integration",
+      "command": [
+        "make",
+        "dashboard-check"
+      ]
+    },
+    "marketing-integration": {
+      "kind": "integration",
+      "command": [
+        "npm",
+        "--prefix",
+        "apps/marketing",
+        "run",
+        "test:integration"
+      ]
+    },
+    "marketing-build": {
+      "kind": "native",
+      "command": [
+        "npm",
+        "--prefix",
+        "apps/marketing",
+        "run",
+        "build"
+      ]
+    },
+    "marketing-browser": {
+      "kind": "integration",
+      "command": [
+        "npm",
+        "--prefix",
+        "apps/marketing",
+        "run",
+        "test:browser"
+      ]
+    },
+    "cross-product": {
+      "kind": "integration",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests",
+        "apps/dashboard/server/test_export_model.py",
+        "-q"
+      ]
+    },
+    "python-boundaries": {
+      "kind": "invariant",
+      "command": [
+        "packages/model/.venv/bin/python",
+        "scripts/check_source_dependencies.py",
+        "--scope",
+        "packages/"
+      ]
+    },
+    "dashboard-boundaries": {
+      "kind": "invariant",
+      "command": [
+        "packages/model/.venv/bin/python",
+        "scripts/check_source_dependencies.py",
+        "--scope",
+        "apps/dashboard/"
+      ]
+    },
+    "marketing-boundaries": {
+      "kind": "invariant",
+      "command": [
+        "packages/model/.venv/bin/python",
+        "scripts/check_source_dependencies.py",
+        "--scope",
+        "apps/marketing/"
+      ]
+    },
+    "context-e2e": {
+      "kind": "integration",
+      "command": [
+        "packages/cli/.venv/bin/forge",
+        "test",
+        "--context"
+      ],
+      "timeout_seconds": 240
+    }
+  },
+  "protected_paths": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".forge/checks.yaml",
+    ".forge/maintenance.yaml",
+    ".forge/specifications/**",
+    ".github/**",
+    "**/tests/**",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/migrations/**",
+    "packages/model/schemas/**",
+    "contracts/**",
+    "skills/**",
+    "scripts/**"
+  ],
+  "dependencies": [
+    {
+      "paths": [
+        "packages/model/src/**/*.py"
+      ],
+      "forbid": [
+        "forge_cli",
+        "forge_cli.*",
+        "legacy",
+        "legacy.*"
+      ]
+    },
+    {
+      "paths": [
+        "packages/cli/src/**/*.py"
+      ],
+      "forbid": [
+        "legacy",
+        "legacy.*"
+      ]
+    },
+    {
+      "paths": [
+        "apps/dashboard/src/*.ts",
+        "apps/dashboard/src/*.tsx",
+        "apps/marketing/src/*.ts",
+        "apps/marketing/src/*.tsx"
+      ],
+      "forbid": [
+        "pg",
+        "node:*",
+        "**/server/*",
+        "../server/*",
+        "../../server/*",
+        "stripe"
+      ],
+      "exclude": [
+        "**/*.test.*",
+        "**/*.spec.*"
+      ]
+    }
+  ],
+  "review_refs": [],
+  "maintainers": [
+    "GreyFlames07"
+  ]
+}

@@ -89,10 +89,12 @@ def test_installed_model_contract_is_complete_and_extractable(tmp_path: Path) ->
     ):
         assert result.model[kind], kind
     # Prove the copied example actually exercises annotation parsing and field validation.
-    source = project / "src/notes.py"
+    source = project / "src/knowledge.py"
     source.write_text(
         source.read_text().replace(
-            "# id: note_repository", "# invented_core_property: true\n# id: note_repository", 1
+            "# id: knowledge_repository",
+            "# invented_core_property: true\n# id: knowledge_repository",
+            1,
         )
     )
     invalid = crawl(project)

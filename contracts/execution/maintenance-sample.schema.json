@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Observed maintenance sample 1",
+  "type": "object", "additionalProperties": false,
+  "required": ["healthy", "environment", "component", "observed_at", "revision", "signals"],
+  "properties": {
+    "healthy": {"type": "boolean"}, "environment": {"type": "string"},
+    "component": {"type": "string"}, "observed_at": {"type": "string", "format": "date-time"},
+    "revision": {"type": ["string", "null"], "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "signals": {"type": "object", "additionalProperties": false, "properties": {
+      "backlog_age_seconds": {"type": "number", "minimum": 0},
+      "reconciliation_age_seconds": {"type": "number", "minimum": 0},
+      "duration_ms": {"type": "number", "minimum": 0}
+    }}
+  }
+}

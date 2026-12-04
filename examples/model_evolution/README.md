@@ -1,6 +1,6 @@
 # Model evolution example
 
-Three declared containers cover a notes application, its SQLite store and an independent administrative surface. The import preview intentionally has no annotations, so the model reports partial coverage. These are local example functions, not deployed services or evidence of runtime isolation.
+Three declared containers cover a knowledge documents application, their JSON metadata store and an independent administrative surface. The import preview intentionally has no annotations, so the model reports partial coverage. These are local example functions, not deployed services or evidence of runtime isolation.
 
 Run the reproducible evolution scenario from the repository root:
 

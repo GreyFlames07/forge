@@ -26,7 +26,7 @@ Latest evidence update: [7 November 2026 commercial viability review](commercial
 
 Competitive correction: [source-based competitor investigation and Forge differentiation](competitive-differentiation-2026-11-07.md) supersedes the initial review's treatment of partial workflow competitors as substitutes for Forge's connected model and visual workbench.
 
-30 October 2026. Assumption requested by the operator: Forge is completed and works as designed. This reviews demand, positioning and economics, not implementation readiness. Recommendations are hypotheses, not adopted product decisions. Supplements `v4-business-review.md` without changing the approved scope.
+30 October 2026. Assumption requested by the operator: Forge is completed and works as designed. This reviews demand, positioning and economics, not implementation readiness. Recommendations are hypotheses, not adopted product decisions. Supplements `business-review.md` without changing the approved scope.
 
 ## Recommendation
 

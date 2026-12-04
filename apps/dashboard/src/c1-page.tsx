@@ -294,7 +294,7 @@ function RevealSelection({ request }: { request: { id: string; sequence: number 
   return null;
 }
 
-export function ViewControls({ bounds }: { bounds: DiagramBounds }) {
+export function ViewControls({ bounds }: { bounds?: DiagramBounds }) {
   const flow = useReactFlow();
   const motion = (duration = 200) => ({
     duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : duration,
@@ -324,7 +324,9 @@ export function ViewControls({ bounds }: { bounds: DiagramBounds }) {
         variant="ghost"
         size="icon"
         aria-label="Fit diagram"
-        onClick={() => void flow.fitBounds(bounds, { padding: 0.06, ...motion(420) })}
+        onClick={() => void (bounds
+          ? flow.fitBounds(bounds, { padding: 0.06, ...motion(420) })
+          : flow.fitView({ padding: 0.08, maxZoom: 1, ...motion(420) }))}
       >
         <Maximize />
       </Button>

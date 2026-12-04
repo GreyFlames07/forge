@@ -18,12 +18,20 @@ export default defineConfig(({ mode }) => {
         "/readyz": "http://127.0.0.1:4175",
       },
     },
-    plugins: [react(), tailwindcss(), {
-      name: "static-security-headers",
-      generateBundle() {
-        this.emitFile({ type: "asset", fileName: "_headers", source: staticHeaders(env.VITE_SUPABASE_URL) });
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        name: "static-security-headers",
+        generateBundle() {
+          this.emitFile({
+            type: "asset",
+            fileName: "_headers",
+            source: staticHeaders(env.VITE_SUPABASE_URL),
+          });
+        },
       },
-    }],
+    ],
     resolve: {
       alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     },

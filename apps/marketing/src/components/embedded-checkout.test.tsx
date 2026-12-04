@@ -3,13 +3,33 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { AccountCheckout } from "./embedded-checkout";
-const provider = vi.hoisted(() => ({ load: vi.fn(), options: null as null | { clientSecret: string; onComplete: () => void }, fail: false }));
+const provider = vi.hoisted(() => ({
+  load: vi.fn(),
+  options: null as null | { clientSecret: string; onComplete: () => void },
+  fail: false,
+}));
 vi.mock("@stripe/stripe-js/pure", () => ({ loadStripe: provider.load }));
 vi.mock("@stripe/react-stripe-js", () => ({
-  EmbeddedCheckoutProvider: ({ children, options }: { children: ReactNode; options: { clientSecret: string; onComplete: () => void } }) => { provider.options = options; return children; },
-  EmbeddedCheckout: () => { if (provider.fail) throw new Error("provider unavailable"); return <div>Provider payment fields</div>; },
+  EmbeddedCheckoutProvider: ({
+    children,
+    options,
+  }: {
+    children: ReactNode;
+    options: { clientSecret: string; onComplete: () => void };
+  }) => {
+    provider.options = options;
+    return children;
+  },
+  EmbeddedCheckout: () => {
+    if (provider.fail) throw new Error("provider unavailable");
+    return <div>Provider payment fields</div>;
+  },
 }));
-beforeEach(() => { provider.options = null; provider.fail = false; provider.load.mockReset().mockResolvedValue(null); });
+beforeEach(() => {
+  provider.options = null;
+  provider.fail = false;
+  provider.load.mockReset().mockResolvedValue(null);
+});
 // @forge:test_case
 // id: flow_checkout_subscription_12
 // name: Hands the checkout secret to the provider and requires its completion callback
@@ -22,15 +42,27 @@ beforeEach(() => { provider.options = null; provider.fail = false; provider.load
 // symbol: hands the checkout secret to the provider and requires its completion callback
 // @forge:end
 it("hands the checkout secret to the provider and requires its completion callback", async () => {
-  const complete = vi.fn(), back = vi.fn();
-  render(<AccountCheckout session={{ publishableKey: "pk_test_fixture", clientSecret: "fixture-secret" }} onBack={back} onComplete={complete} />);
+  const complete = vi.fn(),
+    back = vi.fn();
+  render(
+    <AccountCheckout
+      session={{
+        publishableKey: "pk_test_fixture",
+        clientSecret: "fixture-secret",
+      }}
+      onBack={back}
+      onComplete={complete}
+    />,
+  );
   expect(provider.load).toHaveBeenCalledWith("pk_test_fixture");
   expect(provider.options?.clientSecret).toBe("fixture-secret");
   expect(screen.queryByText("fixture-secret")).not.toBeInTheDocument();
   expect(complete).not.toHaveBeenCalled();
   provider.options!.onComplete();
   expect(complete).toHaveBeenCalledOnce();
-  await userEvent.click(screen.getByRole("button", { name: "Back to Account" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Back to Account" }),
+  );
   expect(back).toHaveBeenCalledOnce();
 });
 // @forge:test_case
@@ -49,8 +81,21 @@ it("shows a recoverable provider failure without reporting payment completion", 
   const complete = vi.fn();
   const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    render(<AccountCheckout session={{ publishableKey: "pk_test_fixture", clientSecret: "fixture-secret" }} onBack={() => {}} onComplete={complete} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Checkout could not load");
+    render(
+      <AccountCheckout
+        session={{
+          publishableKey: "pk_test_fixture",
+          clientSecret: "fixture-secret",
+        }}
+        onBack={() => {}}
+        onComplete={complete}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Checkout could not load",
+    );
     expect(complete).not.toHaveBeenCalled();
-  } finally { quiet.mockRestore(); }
+  } finally {
+    quiet.mockRestore();
+  }
 });

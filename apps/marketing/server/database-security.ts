@@ -14,7 +14,8 @@ export async function assertRuntimeDatabaseRole(pool: Pool): Promise<void> {
     has_table_privilege(current_user,'commercial.audit','UPDATE,DELETE,TRUNCATE,SELECT') AS audit_access,
     EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
       WHERE n.nspname='commercial' AND c.relname IN
-      ('organizations','projects','memberships','invitations','repository_memberships','repository_invitations','github_states','github_connections','account_migration')
+      ('organizations','projects','memberships','invitations','repository_memberships','repository_invitations','github_states','github_connections','account_migration',
+       'workspaces','workspace_members','workspace_projects','project_access','workspace_invitations','seat_requests')
       AND has_table_privilege(current_user,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')) AS retired_access`);
   const result = rows[0];
   if (

@@ -2,10 +2,10 @@
   "path": [
     "component",
     {
-      "id": "note_repository"
+      "id": "knowledge_repository"
     },
     "parent_component"
   ],
-  "value": "component:note_repository",
+  "value": "component:knowledge_repository",
   "expected": "ownership_cycle"
 }

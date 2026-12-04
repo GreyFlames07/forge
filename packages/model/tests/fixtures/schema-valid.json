@@ -2,59 +2,59 @@
   "container": {
     "id": "application",
     "name": "Application",
-    "system": "system:team_notes",
+    "system": "system:forge_workspace",
     "kind": "console_application",
     "technology": "Python",
     "responsibilities": [
-      "Authorize and retrieve notes."
+      "Authorize and retrieve Forge knowledge documents."
     ],
     "source_roots": [
       "src"
     ]
   },
   "component": {
-    "id": "note_repository",
-    "name": "Note Repository",
-    "description": "Read notes with organization isolation.",
+    "id": "knowledge_repository",
+    "name": "Knowledge repository",
+    "description": "Read knowledge documents with project isolation.",
     "container": "container:application",
     "responsibilities": [
-      "Enforce organization boundaries at reads."
+      "Enforce project boundaries at reads."
     ]
   },
   "code": {
-    "id": "fetch_note",
-    "name": "Fetch Note",
-    "description": "Query by note ID and organization; deny missing or foreign notes.",
-    "component": "component:note_repository",
-    "symbol": "fetch_note",
-    "file": "src/notes.py"
+    "id": "read_document",
+    "name": "Read knowledge document",
+    "description": "Read by document ID and project; deny missing or foreign notes.",
+    "component": "component:knowledge_repository",
+    "symbol": "read_document",
+    "file": "src/knowledge.py"
   },
   "test_case": {
-    "id": "allow_own_organization",
-    "name": "Allow Own Organization",
+    "id": "allow_own_project",
+    "name": "Allow Own Project",
     "description": "Seed an owned note and assert access succeeds.",
-    "symbol": "test_allow_own_organization",
+    "symbol": "test_allow_own_project",
     "verifies": [
       {
-        "criterion": "criterion:allow_owned_note",
-        "description": "Checks a known valid note ID with owner organization."
+        "criterion": "criterion:allow_owned_document",
+        "description": "Checks a known valid note ID with owner project."
       }
     ],
-    "file": "tests/test_notes.py"
+    "file": "tests/test_knowledge.py"
   },
   "flow": {
     "id": "read_note",
     "name": "Read Note",
     "description": "Read an authorized note.",
     "level": "container",
-    "scope": "system:team_notes",
+    "scope": "system:forge_workspace",
     "trigger": {
       "description": "Member requests a note",
       "actor": "actor:member"
     },
     "inputs": [],
     "outcomes": [
-      "Return only a note owned by the caller organization."
+      "Return only a note owned by the caller project."
     ],
     "steps": [
       {
@@ -86,9 +86,9 @@
   "entity": {
     "id": "note",
     "name": "Note",
-    "description": "An organization-owned note.",
-    "owner": "component:note_repository",
-    "canonical_structure": "data_structure:note_record",
+    "description": "An project-owned note.",
+    "owner": "component:knowledge_repository",
+    "canonical_structure": "data_structure:knowledge_record",
     "lifecycle": {
       "states": [
         "active",
@@ -104,10 +104,10 @@
     }
   },
   "data_structure": {
-    "id": "note_batch",
-    "name": "Note Batch",
+    "id": "knowledge_batch",
+    "name": "Knowledge batch",
     "description": "Nested and indexed note payload.",
-    "component": "component:note_repository",
+    "component": "component:knowledge_repository",
     "kind": "response",
     "definition": {
       "fields": [
@@ -115,7 +115,7 @@
           "name": "notes",
           "type": {
             "array": {
-              "ref": "data_structure:note_record"
+              "ref": "data_structure:knowledge_record"
             }
           },
           "required": true
@@ -126,7 +126,7 @@
             "map": {
               "key": "string",
               "value": {
-                "ref": "data_structure:note_record"
+                "ref": "data_structure:knowledge_record"
               }
             }
           },
@@ -154,83 +154,83 @@
     }
   },
   "storage": {
-    "id": "note_table",
-    "name": "Note Table",
-    "description": "SQLite table storing organization notes.",
+    "id": "knowledge_files",
+    "name": "Knowledge JSON files",
+    "description": "JSON files storing project knowledge indexes.",
     "entity": "entity:note",
-    "structure": "data_structure:note_record",
-    "owner": "component:note_repository",
+    "structure": "data_structure:knowledge_record",
+    "owner": "component:knowledge_repository",
     "store": "container:database",
-    "kind": "relational",
+    "kind": "filesystem",
     "location": {
-      "table": "notes"
+      "path": ".forge/local/knowledge-index/{id}.json"
     },
     "access_patterns": [
-      "Read by note ID and organization."
+      "Read by document ID and project."
     ]
   },
   "specification": {
-    "id": "note_access",
-    "name": "Note Access",
+    "id": "knowledge_access",
+    "name": "Knowledge access",
     "applies_to": [
-      "system:team_notes"
+      "system:forge_workspace"
     ],
     "requirements": [
       {
-        "id": "tenant_isolation",
+        "id": "project_isolation",
         "name": "Tenant Isolation",
-        "statement": "A member cannot read another organization's notes.",
+        "statement": "A member cannot read another project's knowledge documents.",
         "category": "security",
         "applies_to": [
-          "component:note_repository"
+          "component:knowledge_repository"
         ],
         "acceptance_criteria": [
           {
-            "id": "prevent_cross_organization_access",
-            "description": "Deny a different organization without returning note contents."
+            "id": "prevent_cross_project_access",
+            "description": "Deny a different project without returning note contents."
           },
           {
-            "id": "allow_owned_note",
-            "description": "Return the requested note when its organization matches."
+            "id": "allow_owned_document",
+            "description": "Return the requested note when its project matches."
           }
         ]
       }
     ],
-    "content": "# Note access\n\nOrganization ownership is enforced at the storage boundary.\n"
+    "content": "# Knowledge access\n\nProject ownership is enforced at the storage boundary.\n"
   },
   "decision": {
-    "id": "scope_note_reads",
-    "from": "requirement:tenant_isolation",
-    "to": "code:fetch_note",
-    "description": "Filter both note ID and organization at the storage boundary."
+    "id": "scope_knowledge_reads",
+    "from": "requirement:project_isolation",
+    "to": "code:read_document",
+    "description": "Filter both document ID and project at the storage boundary."
   },
   "document": {
     "id": "isolation_design",
     "name": "Isolation Design",
     "kind": "explanation",
     "relates_to": [
-      "requirement:tenant_isolation",
-      "decision:scope_note_reads"
+      "requirement:project_isolation",
+      "decision:scope_knowledge_reads"
     ],
     "content": "Keep ownership checks beside the data query.\n"
   },
   "project": {
     "schema_version": "1.0.0",
-    "id": "team_notes",
-    "repository_id": "team_notes_repo",
-    "system": "system:team_notes"
+    "id": "forge_workspace",
+    "repository_id": "forge_workspace_repo",
+    "system": "system:forge_workspace"
   },
   "system": {
-    "id": "team_notes",
-    "name": "Team Notes",
-    "purpose": "Read organization-owned notes.",
-    "boundary": "Notes application and its SQLite store.",
+    "id": "forge_workspace",
+    "name": "Forge Workspace",
+    "purpose": "Read project-owned Forge knowledge documents.",
+    "boundary": "Forge knowledge helpers and their derived JSON metadata store.",
     "actors": [
       {
         "id": "member",
         "name": "Member",
         "kind": "person",
-        "role": "Reads notes in their organization."
+        "role": "Reads notes in their project."
       }
     ],
     "external_systems": []
@@ -239,7 +239,7 @@
     "id": "member",
     "name": "Member",
     "kind": "person",
-    "role": "Reads notes in their organization."
+    "role": "Reads notes in their project."
   },
   "flow_step": {
     "id": "read",
@@ -256,32 +256,32 @@
     ]
   },
   "requirement": {
-    "id": "tenant_isolation",
+    "id": "project_isolation",
     "name": "Tenant Isolation",
-    "statement": "A member cannot read another organization's notes.",
+    "statement": "A member cannot read another project's knowledge documents.",
     "category": "security",
     "applies_to": [
-      "component:note_repository"
+      "component:knowledge_repository"
     ],
     "acceptance_criteria": [
       {
-        "id": "prevent_cross_organization_access",
-        "description": "Deny a different organization without returning note contents."
+        "id": "prevent_cross_project_access",
+        "description": "Deny a different project without returning note contents."
       },
       {
-        "id": "allow_owned_note",
-        "description": "Return the requested note when its organization matches."
+        "id": "allow_owned_document",
+        "description": "Return the requested note when its project matches."
       }
     ]
   },
   "criterion": {
-    "id": "prevent_cross_organization_access",
-    "description": "Deny a different organization without returning note contents."
+    "id": "prevent_cross_project_access",
+    "description": "Deny a different project without returning note contents."
   },
-  "id": "team_notes",
-  "path": "src/notes.py",
-  "reference": "code:fetch_note",
-  "scope_ref": "component:note_repository",
+  "id": "forge_workspace",
+  "path": "src/knowledge.py",
+  "reference": "code:read_document",
+  "scope_ref": "component:knowledge_repository",
   "deployment": {
     "environment": "development"
   },
@@ -292,15 +292,15 @@
     "interaction": "HTTP"
   },
   "interface": {
-    "name": "Read note",
+    "name": "Read knowledge document",
     "kind": "function",
     "description": "Read a note",
     "inputs": [],
     "outputs": []
   },
   "verification": {
-    "criterion": "criterion:allow_owned_note",
-    "description": "Checks a known valid note ID with owner organization."
+    "criterion": "criterion:allow_owned_document",
+    "description": "Checks a known valid note ID with owner project."
   },
   "edge": {
     "step": "ready",
@@ -333,7 +333,7 @@
   },
   "data_type": {
     "array": {
-      "ref": "data_structure:note_record"
+      "ref": "data_structure:knowledge_record"
     }
   },
   "data_field": {
@@ -342,10 +342,10 @@
     "required": true
   },
   "definition": {
-    "source": "code:fetch_note"
+    "source": "code:read_document"
   },
   "storage_location": {
-    "table": "notes"
+    "path": ".forge/local/knowledge-index/{id}.json"
   },
   "crawler": {
     "schema_version": "1.0.0",
@@ -365,11 +365,11 @@
       {
         "id": "application",
         "name": "Application",
-        "system": "system:team_notes",
+        "system": "system:forge_workspace",
         "kind": "console_application",
         "technology": "Python",
         "responsibilities": [
-          "Authorize and retrieve notes."
+          "Authorize and retrieve Forge knowledge documents."
         ],
         "source_roots": [
           "src"
@@ -377,71 +377,71 @@
       },
       {
         "id": "database",
-        "name": "Database",
-        "system": "system:team_notes",
+        "name": "JSON metadata store",
+        "system": "system:forge_workspace",
         "kind": "database",
-        "technology": "SQLite",
+        "technology": "JSON files",
         "responsibilities": [
-          "Persist notes."
+          "Persist Forge knowledge indexes."
         ],
         "source_roots": []
       }
     ],
     "component": [
       {
-        "id": "note_repository",
-        "name": "Note Repository",
-        "description": "Read notes with organization isolation.",
+        "id": "knowledge_repository",
+        "name": "Knowledge repository",
+        "description": "Read knowledge documents with project isolation.",
         "container": "container:application",
         "responsibilities": [
-          "Enforce organization boundaries at reads."
+          "Enforce project boundaries at reads."
         ]
       }
     ],
     "code": [
       {
-        "id": "fetch_note",
-        "name": "Fetch Note",
-        "description": "Query by note ID and organization; deny missing or foreign notes.",
-        "component": "component:note_repository",
-        "symbol": "fetch_note",
-        "file": "src/notes.py"
+        "id": "read_document",
+        "name": "Read knowledge document",
+        "description": "Read by document ID and project; deny missing or foreign notes.",
+        "component": "component:knowledge_repository",
+        "symbol": "read_document",
+        "file": "src/knowledge.py"
       },
       {
         "id": "validate_request",
         "name": "Validate Request",
         "description": "Run independent ID checks concurrently, wait for both, and reject invalid input.",
-        "component": "component:note_repository",
+        "component": "component:knowledge_repository",
         "symbol": "validate_request",
-        "file": "src/notes.py"
+        "file": "src/knowledge.py"
       }
     ],
     "test_case": [
       {
-        "id": "allow_own_organization",
-        "name": "Allow Own Organization",
+        "id": "allow_own_project",
+        "name": "Allow Own Project",
         "description": "Seed an owned note and assert access succeeds.",
-        "symbol": "test_allow_own_organization",
+        "symbol": "test_allow_own_project",
         "verifies": [
           {
-            "criterion": "criterion:allow_owned_note",
-            "description": "Checks a known valid note ID with owner organization."
+            "criterion": "criterion:allow_owned_document",
+            "description": "Checks a known valid note ID with owner project."
           }
         ],
-        "file": "tests/test_notes.py"
+        "file": "tests/test_knowledge.py"
       },
       {
-        "id": "deny_other_organization",
-        "name": "Deny Other Organization",
+        "id": "deny_other_project",
+        "name": "Deny Other Project",
         "description": "Seed an owned note and assert foreign access is denied.",
-        "symbol": "test_deny_other_organization",
+        "symbol": "test_deny_other_project",
         "verifies": [
           {
-            "criterion": "criterion:prevent_cross_organization_access",
-            "description": "Checks a known valid note ID with other organization."
+            "criterion": "criterion:prevent_cross_project_access",
+            "description": "Checks a known valid note ID with other project."
           }
         ],
-        "file": "tests/test_notes.py"
+        "file": "tests/test_knowledge.py"
       }
     ],
     "flow": [
@@ -450,14 +450,14 @@
         "name": "Read Note",
         "description": "Read an authorized note.",
         "level": "container",
-        "scope": "system:team_notes",
+        "scope": "system:forge_workspace",
         "trigger": {
           "description": "Member requests a note",
           "actor": "actor:member"
         },
         "inputs": [],
         "outcomes": [
-          "Return only a note owned by the caller organization."
+          "Return only a note owned by the caller project."
         ],
         "steps": [
           {
@@ -508,7 +508,7 @@
             "id": "prepare",
             "name": "Prepare",
             "description": "prepare",
-            "performs": "component:note_repository",
+            "performs": "component:knowledge_repository",
             "inputs": [],
             "outputs": [],
             "code": [
@@ -527,7 +527,7 @@
             "id": "check_id",
             "name": "Check Id",
             "description": "check id",
-            "performs": "component:note_repository",
+            "performs": "component:knowledge_repository",
             "inputs": [],
             "outputs": [],
             "code": [],
@@ -541,7 +541,7 @@
             "id": "check_org",
             "name": "Check Org",
             "description": "check org",
-            "performs": "component:note_repository",
+            "performs": "component:knowledge_repository",
             "inputs": [],
             "outputs": [],
             "code": [],
@@ -555,7 +555,7 @@
             "id": "ready",
             "name": "Ready",
             "description": "ready",
-            "performs": "component:note_repository",
+            "performs": "component:knowledge_repository",
             "inputs": [],
             "outputs": [],
             "code": [],
@@ -568,9 +568,9 @@
       {
         "id": "note",
         "name": "Note",
-        "description": "An organization-owned note.",
-        "owner": "component:note_repository",
-        "canonical_structure": "data_structure:note_record",
+        "description": "An project-owned note.",
+        "owner": "component:knowledge_repository",
+        "canonical_structure": "data_structure:knowledge_record",
         "lifecycle": {
           "states": [
             "active",
@@ -588,10 +588,10 @@
     ],
     "data_structure": [
       {
-        "id": "note_batch",
-        "name": "Note Batch",
+        "id": "knowledge_batch",
+        "name": "Knowledge batch",
         "description": "Nested and indexed note payload.",
-        "component": "component:note_repository",
+        "component": "component:knowledge_repository",
         "kind": "response",
         "definition": {
           "fields": [
@@ -599,7 +599,7 @@
               "name": "notes",
               "type": {
                 "array": {
-                  "ref": "data_structure:note_record"
+                  "ref": "data_structure:knowledge_record"
                 }
               },
               "required": true
@@ -610,7 +610,7 @@
                 "map": {
                   "key": "string",
                   "value": {
-                    "ref": "data_structure:note_record"
+                    "ref": "data_structure:knowledge_record"
                   }
                 }
               },
@@ -638,10 +638,10 @@
         }
       },
       {
-        "id": "note_record",
-        "name": "Note Record",
-        "description": "Stored note representation.",
-        "component": "component:note_repository",
+        "id": "knowledge_record",
+        "name": "Knowledge record",
+        "description": "Derived Forge knowledge representation.",
+        "component": "component:knowledge_repository",
         "entity": "entity:note",
         "kind": "record",
         "definition": {
@@ -652,7 +652,7 @@
               "required": true
             },
             {
-              "name": "organization",
+              "name": "project",
               "type": "string",
               "required": true
             },
@@ -667,59 +667,59 @@
     ],
     "storage": [
       {
-        "id": "note_table",
-        "name": "Note Table",
-        "description": "SQLite table storing organization notes.",
+        "id": "knowledge_files",
+        "name": "Knowledge JSON files",
+        "description": "JSON files storing project knowledge indexes.",
         "entity": "entity:note",
-        "structure": "data_structure:note_record",
-        "owner": "component:note_repository",
+        "structure": "data_structure:knowledge_record",
+        "owner": "component:knowledge_repository",
         "store": "container:database",
-        "kind": "relational",
+        "kind": "filesystem",
         "location": {
-          "table": "notes"
+          "path": ".forge/local/knowledge-index/{id}.json"
         },
         "access_patterns": [
-          "Read by note ID and organization."
+          "Read by document ID and project."
         ]
       }
     ],
     "specification": [
       {
-        "id": "note_access",
-        "name": "Note Access",
+        "id": "knowledge_access",
+        "name": "Knowledge access",
         "applies_to": [
-          "system:team_notes"
+          "system:forge_workspace"
         ],
         "requirements": [
           {
-            "id": "tenant_isolation",
+            "id": "project_isolation",
             "name": "Tenant Isolation",
-            "statement": "A member cannot read another organization's notes.",
+            "statement": "A member cannot read another project's knowledge documents.",
             "category": "security",
             "applies_to": [
-              "component:note_repository"
+              "component:knowledge_repository"
             ],
             "acceptance_criteria": [
               {
-                "id": "prevent_cross_organization_access",
-                "description": "Deny a different organization without returning note contents."
+                "id": "prevent_cross_project_access",
+                "description": "Deny a different project without returning note contents."
               },
               {
-                "id": "allow_owned_note",
-                "description": "Return the requested note when its organization matches."
+                "id": "allow_owned_document",
+                "description": "Return the requested note when its project matches."
               }
             ]
           }
         ],
-        "content": "# Note access\n\nOrganization ownership is enforced at the storage boundary.\n"
+        "content": "# Knowledge access\n\nProject ownership is enforced at the storage boundary.\n"
       }
     ],
     "decision": [
       {
-        "id": "scope_note_reads",
-        "from": "requirement:tenant_isolation",
-        "to": "code:fetch_note",
-        "description": "Filter both note ID and organization at the storage boundary."
+        "id": "scope_knowledge_reads",
+        "from": "requirement:project_isolation",
+        "to": "code:read_document",
+        "description": "Filter both document ID and project at the storage boundary."
       }
     ],
     "document": [
@@ -728,29 +728,29 @@
         "name": "Isolation Design",
         "kind": "explanation",
         "relates_to": [
-          "requirement:tenant_isolation",
-          "decision:scope_note_reads"
+          "requirement:project_isolation",
+          "decision:scope_knowledge_reads"
         ],
         "content": "Keep ownership checks beside the data query.\n"
       }
     ],
     "project": {
       "schema_version": "1.0.0",
-      "id": "team_notes",
-      "repository_id": "team_notes_repo",
-      "system": "system:team_notes"
+      "id": "forge_workspace",
+      "repository_id": "forge_workspace_repo",
+      "system": "system:forge_workspace"
     },
     "system": {
-      "id": "team_notes",
-      "name": "Team Notes",
-      "purpose": "Read organization-owned notes.",
-      "boundary": "Notes application and its SQLite store.",
+      "id": "forge_workspace",
+      "name": "Forge Workspace",
+      "purpose": "Read project-owned Forge knowledge documents.",
+      "boundary": "Forge knowledge helpers and their derived JSON metadata store.",
       "actors": [
         {
           "id": "member",
           "name": "Member",
           "kind": "person",
-          "role": "Reads notes in their organization."
+          "role": "Reads notes in their project."
         }
       ],
       "external_systems": []
@@ -759,16 +759,16 @@
   "system_file": {
     "schema_version": "1.0.0",
     "system": {
-      "id": "team_notes",
-      "name": "Team Notes",
-      "purpose": "Read organization-owned notes.",
-      "boundary": "Notes application and its SQLite store.",
+      "id": "forge_workspace",
+      "name": "Forge Workspace",
+      "purpose": "Read project-owned Forge knowledge documents.",
+      "boundary": "Forge knowledge helpers and their derived JSON metadata store.",
       "actors": [
         {
           "id": "member",
           "name": "Member",
           "kind": "person",
-          "role": "Reads notes in their organization."
+          "role": "Reads notes in their project."
         }
       ],
       "external_systems": []
@@ -780,11 +780,11 @@
       {
         "id": "application",
         "name": "Application",
-        "system": "system:team_notes",
+        "system": "system:forge_workspace",
         "kind": "console_application",
         "technology": "Python",
         "responsibilities": [
-          "Authorize and retrieve notes."
+          "Authorize and retrieve Forge knowledge documents."
         ],
         "source_roots": [
           "src"
@@ -792,12 +792,12 @@
       },
       {
         "id": "database",
-        "name": "Database",
-        "system": "system:team_notes",
+        "name": "JSON metadata store",
+        "system": "system:forge_workspace",
         "kind": "database",
-        "technology": "SQLite",
+        "technology": "JSON files",
         "responsibilities": [
-          "Persist notes."
+          "Persist Forge knowledge indexes."
         ],
         "source_roots": []
       }
@@ -808,14 +808,14 @@
         "name": "Read Note",
         "description": "Read an authorized note.",
         "level": "container",
-        "scope": "system:team_notes",
+        "scope": "system:forge_workspace",
         "trigger": {
           "description": "Member requests a note",
           "actor": "actor:member"
         },
         "inputs": [],
         "outcomes": [
-          "Return only a note owned by the caller organization."
+          "Return only a note owned by the caller project."
         ],
         "steps": [
           {
@@ -852,9 +852,9 @@
       {
         "id": "note",
         "name": "Note",
-        "description": "An organization-owned note.",
-        "owner": "component:note_repository",
-        "canonical_structure": "data_structure:note_record",
+        "description": "An project-owned note.",
+        "owner": "component:knowledge_repository",
+        "canonical_structure": "data_structure:knowledge_record",
         "lifecycle": {
           "states": [
             "active",
@@ -875,10 +875,10 @@
     "schema_version": "1.0.0",
     "decisions": [
       {
-        "id": "scope_note_reads",
-        "from": "requirement:tenant_isolation",
-        "to": "code:fetch_note",
-        "description": "Filter both note ID and organization at the storage boundary."
+        "id": "scope_knowledge_reads",
+        "from": "requirement:project_isolation",
+        "to": "code:read_document",
+        "description": "Filter both document ID and project at the storage boundary."
       }
     ]
   },
@@ -890,11 +890,11 @@
         {
           "id": "application",
           "name": "Application",
-          "system": "system:team_notes",
+          "system": "system:forge_workspace",
           "kind": "console_application",
           "technology": "Python",
           "responsibilities": [
-            "Authorize and retrieve notes."
+            "Authorize and retrieve Forge knowledge documents."
           ],
           "source_roots": [
             "src"
@@ -902,71 +902,71 @@
         },
         {
           "id": "database",
-          "name": "Database",
-          "system": "system:team_notes",
+          "name": "JSON metadata store",
+          "system": "system:forge_workspace",
           "kind": "database",
-          "technology": "SQLite",
+          "technology": "JSON files",
           "responsibilities": [
-            "Persist notes."
+            "Persist Forge knowledge indexes."
           ],
           "source_roots": []
         }
       ],
       "component": [
         {
-          "id": "note_repository",
-          "name": "Note Repository",
-          "description": "Read notes with organization isolation.",
+          "id": "knowledge_repository",
+          "name": "Knowledge repository",
+          "description": "Read knowledge documents with project isolation.",
           "container": "container:application",
           "responsibilities": [
-            "Enforce organization boundaries at reads."
+            "Enforce project boundaries at reads."
           ]
         }
       ],
       "code": [
         {
-          "id": "fetch_note",
-          "name": "Fetch Note",
-          "description": "Query by note ID and organization; deny missing or foreign notes.",
-          "component": "component:note_repository",
-          "symbol": "fetch_note",
-          "file": "src/notes.py"
+          "id": "read_document",
+          "name": "Read knowledge document",
+          "description": "Read by document ID and project; deny missing or foreign notes.",
+          "component": "component:knowledge_repository",
+          "symbol": "read_document",
+          "file": "src/knowledge.py"
         },
         {
           "id": "validate_request",
           "name": "Validate Request",
           "description": "Run independent ID checks concurrently, wait for both, and reject invalid input.",
-          "component": "component:note_repository",
+          "component": "component:knowledge_repository",
           "symbol": "validate_request",
-          "file": "src/notes.py"
+          "file": "src/knowledge.py"
         }
       ],
       "test_case": [
         {
-          "id": "allow_own_organization",
-          "name": "Allow Own Organization",
+          "id": "allow_own_project",
+          "name": "Allow Own Project",
           "description": "Seed an owned note and assert access succeeds.",
-          "symbol": "test_allow_own_organization",
+          "symbol": "test_allow_own_project",
           "verifies": [
             {
-              "criterion": "criterion:allow_owned_note",
-              "description": "Checks a known valid note ID with owner organization."
+              "criterion": "criterion:allow_owned_document",
+              "description": "Checks a known valid note ID with owner project."
             }
           ],
-          "file": "tests/test_notes.py"
+          "file": "tests/test_knowledge.py"
         },
         {
-          "id": "deny_other_organization",
-          "name": "Deny Other Organization",
+          "id": "deny_other_project",
+          "name": "Deny Other Project",
           "description": "Seed an owned note and assert foreign access is denied.",
-          "symbol": "test_deny_other_organization",
+          "symbol": "test_deny_other_project",
           "verifies": [
             {
-              "criterion": "criterion:prevent_cross_organization_access",
-              "description": "Checks a known valid note ID with other organization."
+              "criterion": "criterion:prevent_cross_project_access",
+              "description": "Checks a known valid note ID with other project."
             }
           ],
-          "file": "tests/test_notes.py"
+          "file": "tests/test_knowledge.py"
         }
       ],
       "flow": [
@@ -975,14 +975,14 @@
           "name": "Read Note",
           "description": "Read an authorized note.",
           "level": "container",
-          "scope": "system:team_notes",
+          "scope": "system:forge_workspace",
           "trigger": {
             "description": "Member requests a note",
             "actor": "actor:member"
           },
           "inputs": [],
           "outcomes": [
-            "Return only a note owned by the caller organization."
+            "Return only a note owned by the caller project."
           ],
           "steps": [
             {
@@ -1033,7 +1033,7 @@
               "id": "prepare",
               "name": "Prepare",
               "description": "prepare",
-              "performs": "component:note_repository",
+              "performs": "component:knowledge_repository",
               "inputs": [],
               "outputs": [],
               "code": [
@@ -1052,7 +1052,7 @@
               "id": "check_id",
               "name": "Check Id",
               "description": "check id",
-              "performs": "component:note_repository",
+              "performs": "component:knowledge_repository",
               "inputs": [],
               "outputs": [],
               "code": [],
@@ -1066,7 +1066,7 @@
               "id": "check_org",
               "name": "Check Org",
               "description": "check org",
-              "performs": "component:note_repository",
+              "performs": "component:knowledge_repository",
               "inputs": [],
               "outputs": [],
               "code": [],
@@ -1080,7 +1080,7 @@
               "id": "ready",
               "name": "Ready",
               "description": "ready",
-              "performs": "component:note_repository",
+              "performs": "component:knowledge_repository",
               "inputs": [],
               "outputs": [],
               "code": [],
@@ -1093,9 +1093,9 @@
         {
           "id": "note",
           "name": "Note",
-          "description": "An organization-owned note.",
-          "owner": "component:note_repository",
-          "canonical_structure": "data_structure:note_record",
+          "description": "An project-owned note.",
+          "owner": "component:knowledge_repository",
+          "canonical_structure": "data_structure:knowledge_record",
           "lifecycle": {
             "states": [
               "active",
@@ -1113,10 +1113,10 @@
       ],
       "data_structure": [
         {
-          "id": "note_batch",
-          "name": "Note Batch",
+          "id": "knowledge_batch",
+          "name": "Knowledge batch",
           "description": "Nested and indexed note payload.",
-          "component": "component:note_repository",
+          "component": "component:knowledge_repository",
           "kind": "response",
           "definition": {
             "fields": [
@@ -1124,7 +1124,7 @@
                 "name": "notes",
                 "type": {
                   "array": {
-                    "ref": "data_structure:note_record"
+                    "ref": "data_structure:knowledge_record"
                   }
                 },
                 "required": true
@@ -1135,7 +1135,7 @@
                   "map": {
                     "key": "string",
                     "value": {
-                      "ref": "data_structure:note_record"
+                      "ref": "data_structure:knowledge_record"
                     }
                   }
                 },
@@ -1163,10 +1163,10 @@
           }
         },
         {
-          "id": "note_record",
-          "name": "Note Record",
-          "description": "Stored note representation.",
-          "component": "component:note_repository",
+          "id": "knowledge_record",
+          "name": "Knowledge record",
+          "description": "Derived Forge knowledge representation.",
+          "component": "component:knowledge_repository",
           "entity": "entity:note",
           "kind": "record",
           "definition": {
@@ -1177,7 +1177,7 @@
                 "required": true
               },
               {
-                "name": "organization",
+                "name": "project",
                 "type": "string",
                 "required": true
               },
@@ -1192,59 +1192,59 @@
       ],
       "storage": [
         {
-          "id": "note_table",
-          "name": "Note Table",
-          "description": "SQLite table storing organization notes.",
+          "id": "knowledge_files",
+          "name": "Knowledge JSON files",
+          "description": "JSON files storing project knowledge indexes.",
           "entity": "entity:note",
-          "structure": "data_structure:note_record",
-          "owner": "component:note_repository",
+          "structure": "data_structure:knowledge_record",
+          "owner": "component:knowledge_repository",
           "store": "container:database",
-          "kind": "relational",
+          "kind": "filesystem",
           "location": {
-            "table": "notes"
+            "path": ".forge/local/knowledge-index/{id}.json"
           },
           "access_patterns": [
-            "Read by note ID and organization."
+            "Read by document ID and project."
           ]
         }
       ],
       "specification": [
         {
-          "id": "note_access",
-          "name": "Note Access",
+          "id": "knowledge_access",
+          "name": "Knowledge access",
           "applies_to": [
-            "system:team_notes"
+            "system:forge_workspace"
           ],
           "requirements": [
             {
-              "id": "tenant_isolation",
+              "id": "project_isolation",
               "name": "Tenant Isolation",
-              "statement": "A member cannot read another organization's notes.",
+              "statement": "A member cannot read another project's knowledge documents.",
               "category": "security",
               "applies_to": [
-                "component:note_repository"
+                "component:knowledge_repository"
               ],
               "acceptance_criteria": [
                 {
-                  "id": "prevent_cross_organization_access",
-                  "description": "Deny a different organization without returning note contents."
+                  "id": "prevent_cross_project_access",
+                  "description": "Deny a different project without returning note contents."
                 },
                 {
-                  "id": "allow_owned_note",
-                  "description": "Return the requested note when its organization matches."
+                  "id": "allow_owned_document",
+                  "description": "Return the requested note when its project matches."
                 }
               ]
             }
           ],
-          "content": "# Note access\n\nOrganization ownership is enforced at the storage boundary.\n"
+          "content": "# Knowledge access\n\nProject ownership is enforced at the storage boundary.\n"
         }
       ],
       "decision": [
         {
-          "id": "scope_note_reads",
-          "from": "requirement:tenant_isolation",
-          "to": "code:fetch_note",
-          "description": "Filter both note ID and organization at the storage boundary."
+          "id": "scope_knowledge_reads",
+          "from": "requirement:project_isolation",
+          "to": "code:read_document",
+          "description": "Filter both document ID and project at the storage boundary."
         }
       ],
       "document": [
@@ -1253,29 +1253,29 @@
           "name": "Isolation Design",
           "kind": "explanation",
           "relates_to": [
-            "requirement:tenant_isolation",
-            "decision:scope_note_reads"
+            "requirement:project_isolation",
+            "decision:scope_knowledge_reads"
           ],
           "content": "Keep ownership checks beside the data query.\n"
         }
       ],
       "project": {
         "schema_version": "1.0.0",
-        "id": "team_notes",
-        "repository_id": "team_notes_repo",
-        "system": "system:team_notes"
+        "id": "forge_workspace",
+        "repository_id": "forge_workspace_repo",
+        "system": "system:forge_workspace"
       },
       "system": {
-        "id": "team_notes",
-        "name": "Team Notes",
-        "purpose": "Read organization-owned notes.",
-        "boundary": "Notes application and its SQLite store.",
+        "id": "forge_workspace",
+        "name": "Forge Workspace",
+        "purpose": "Read project-owned Forge knowledge documents.",
+        "boundary": "Forge knowledge helpers and their derived JSON metadata store.",
         "actors": [
           {
             "id": "member",
             "name": "Member",
             "kind": "person",
-            "role": "Reads notes in their organization."
+            "role": "Reads notes in their project."
           }
         ],
         "external_systems": []
@@ -1299,116 +1299,116 @@
     ],
     "links": [
       {
-        "from": "test_case:deny_other_organization",
-        "to": "criterion:prevent_cross_organization_access",
+        "from": "test_case:deny_other_project",
+        "to": "criterion:prevent_cross_project_access",
         "relation": "verifies",
-        "description": "Checks a known valid note ID with other organization."
+        "description": "Checks a known valid note ID with other project."
       },
       {
-        "from": "test_case:allow_own_organization",
-        "to": "criterion:allow_owned_note",
+        "from": "test_case:allow_own_project",
+        "to": "criterion:allow_owned_document",
         "relation": "verifies",
-        "description": "Checks a known valid note ID with owner organization."
+        "description": "Checks a known valid note ID with owner project."
       },
       {
-        "from": "decision:scope_note_reads",
-        "to": "code:fetch_note",
+        "from": "decision:scope_knowledge_reads",
+        "to": "code:read_document",
         "relation": "to",
-        "description": "Filter both note ID and organization at the storage boundary."
+        "description": "Filter both document ID and project at the storage boundary."
       },
       {
         "from": "actor:member",
-        "to": "system:team_notes",
+        "to": "system:forge_workspace",
         "relation": "belongs_to"
       },
       {
-        "from": "code:fetch_note",
-        "to": "component:note_repository",
+        "from": "code:read_document",
+        "to": "component:knowledge_repository",
         "relation": "belongs_to"
       },
       {
         "from": "code:validate_request",
-        "to": "component:note_repository",
+        "to": "component:knowledge_repository",
         "relation": "belongs_to"
       },
       {
-        "from": "component:note_repository",
+        "from": "component:knowledge_repository",
         "to": "container:application",
         "relation": "belongs_to"
       },
       {
         "from": "container:application",
-        "to": "system:team_notes",
+        "to": "system:forge_workspace",
         "relation": "belongs_to"
       },
       {
         "from": "container:database",
-        "to": "system:team_notes",
+        "to": "system:forge_workspace",
         "relation": "belongs_to"
       },
       {
-        "from": "criterion:allow_owned_note",
-        "to": "requirement:tenant_isolation",
+        "from": "criterion:allow_owned_document",
+        "to": "requirement:project_isolation",
         "relation": "belongs_to"
       },
       {
-        "from": "criterion:prevent_cross_organization_access",
-        "to": "requirement:tenant_isolation",
+        "from": "criterion:prevent_cross_project_access",
+        "to": "requirement:project_isolation",
         "relation": "belongs_to"
       },
       {
-        "from": "data_structure:note_batch",
-        "to": "component:note_repository",
+        "from": "data_structure:knowledge_batch",
+        "to": "component:knowledge_repository",
         "relation": "belongs_to"
       },
       {
-        "from": "data_structure:note_batch",
-        "to": "data_structure:note_record",
+        "from": "data_structure:knowledge_batch",
+        "to": "data_structure:knowledge_record",
         "relation": "uses_type"
       },
       {
-        "from": "data_structure:note_batch",
-        "to": "data_structure:note_record",
+        "from": "data_structure:knowledge_batch",
+        "to": "data_structure:knowledge_record",
         "relation": "uses_type"
       },
       {
-        "from": "data_structure:note_record",
-        "to": "component:note_repository",
+        "from": "data_structure:knowledge_record",
+        "to": "component:knowledge_repository",
         "relation": "belongs_to"
       },
       {
-        "from": "data_structure:note_record",
+        "from": "data_structure:knowledge_record",
         "to": "entity:note",
         "relation": "represents"
       },
       {
-        "from": "decision:scope_note_reads",
-        "to": "requirement:tenant_isolation",
+        "from": "decision:scope_knowledge_reads",
+        "to": "requirement:project_isolation",
         "relation": "from"
       },
       {
         "from": "document:isolation_design",
-        "to": "decision:scope_note_reads",
+        "to": "decision:scope_knowledge_reads",
         "relation": "explains"
       },
       {
         "from": "document:isolation_design",
-        "to": "requirement:tenant_isolation",
+        "to": "requirement:project_isolation",
         "relation": "explains"
       },
       {
         "from": "entity:note",
-        "to": "component:note_repository",
+        "to": "component:knowledge_repository",
         "relation": "belongs_to"
       },
       {
         "from": "entity:note",
-        "to": "data_structure:note_record",
+        "to": "data_structure:knowledge_record",
         "relation": "canonical_structure"
       },
       {
         "from": "flow:read_note",
-        "to": "system:team_notes",
+        "to": "system:forge_workspace",
         "relation": "belongs_to"
       },
       {
@@ -1453,7 +1453,7 @@
       },
       {
         "from": "flow:validate_request/step:check_id",
-        "to": "component:note_repository",
+        "to": "component:knowledge_repository",
         "relation": "performed_by"
       },
       {
@@ -1463,7 +1463,7 @@
       },
       {
         "from": "flow:validate_request/step:check_org",
-        "to": "component:note_repository",
+        "to": "component:knowledge_repository",
         "relation": "performed_by"
       },
       {
@@ -1478,7 +1478,7 @@
       },
       {
         "from": "flow:validate_request/step:prepare",
-        "to": "component:note_repository",
+        "to": "component:knowledge_repository",
         "relation": "performed_by"
       },
       {
@@ -1488,52 +1488,52 @@
       },
       {
         "from": "flow:validate_request/step:ready",
-        "to": "component:note_repository",
+        "to": "component:knowledge_repository",
         "relation": "performed_by"
       },
       {
-        "from": "project:team_notes",
-        "to": "system:team_notes",
+        "from": "project:forge_workspace",
+        "to": "system:forge_workspace",
         "relation": "models"
       },
       {
-        "from": "requirement:tenant_isolation",
-        "to": "component:note_repository",
+        "from": "requirement:project_isolation",
+        "to": "component:knowledge_repository",
         "relation": "applies_to"
       },
       {
-        "from": "requirement:tenant_isolation",
-        "to": "specification:note_access",
+        "from": "requirement:project_isolation",
+        "to": "specification:knowledge_access",
         "relation": "belongs_to"
       },
       {
-        "from": "specification:note_access",
-        "to": "system:team_notes",
+        "from": "specification:knowledge_access",
+        "to": "system:forge_workspace",
         "relation": "applies_to"
       },
       {
-        "from": "storage:note_table",
-        "to": "component:note_repository",
+        "from": "storage:knowledge_files",
+        "to": "component:knowledge_repository",
         "relation": "belongs_to"
       },
       {
-        "from": "storage:note_table",
+        "from": "storage:knowledge_files",
         "to": "entity:note",
         "relation": "entity"
       },
       {
-        "from": "storage:note_table",
+        "from": "storage:knowledge_files",
         "to": "container:database",
         "relation": "store"
       },
       {
-        "from": "storage:note_table",
-        "to": "data_structure:note_record",
+        "from": "storage:knowledge_files",
+        "to": "data_structure:knowledge_record",
         "relation": "structure"
       }
     ],
     "locations": {
-      "system:team_notes": {
+      "system:forge_workspace": {
         "file": ".forge/system.yaml",
         "line": 1
       },
@@ -1557,64 +1557,64 @@
         "file": ".forge/entities.yaml",
         "line": 1
       },
-      "decision:scope_note_reads": {
+      "decision:scope_knowledge_reads": {
         "file": ".forge/decisions.yaml",
         "line": 1
       },
-      "specification:note_access": {
-        "file": ".forge/specifications/note_access.md",
+      "specification:knowledge_access": {
+        "file": ".forge/specifications/knowledge_access.md",
         "line": 1
       },
-      "requirement:tenant_isolation": {
-        "file": ".forge/specifications/note_access.md",
+      "requirement:project_isolation": {
+        "file": ".forge/specifications/knowledge_access.md",
         "line": 1
       },
-      "criterion:prevent_cross_organization_access": {
-        "file": ".forge/specifications/note_access.md",
+      "criterion:prevent_cross_project_access": {
+        "file": ".forge/specifications/knowledge_access.md",
         "line": 1
       },
-      "criterion:allow_owned_note": {
-        "file": ".forge/specifications/note_access.md",
+      "criterion:allow_owned_document": {
+        "file": ".forge/specifications/knowledge_access.md",
         "line": 1
       },
       "document:isolation_design": {
         "file": ".forge/knowledge/isolation.md",
         "line": 1
       },
-      "component:note_repository": {
-        "file": "src/notes.py",
+      "component:knowledge_repository": {
+        "file": "src/knowledge.py",
         "line": 6
       },
-      "code:fetch_note": {
-        "file": "src/notes.py",
+      "code:read_document": {
+        "file": "src/knowledge.py",
         "line": 15
       },
-      "data_structure:note_record": {
-        "file": "src/notes.py",
+      "data_structure:knowledge_record": {
+        "file": "src/knowledge.py",
         "line": 31
       },
-      "data_structure:note_batch": {
-        "file": "src/notes.py",
+      "data_structure:knowledge_batch": {
+        "file": "src/knowledge.py",
         "line": 51
       },
-      "storage:note_table": {
-        "file": "src/notes.py",
+      "storage:knowledge_files": {
+        "file": "src/knowledge.py",
         "line": 83
       },
       "flow:validate_request": {
-        "file": "src/notes.py",
+        "file": "src/knowledge.py",
         "line": 98
       },
       "code:validate_request": {
-        "file": "src/notes.py",
+        "file": "src/knowledge.py",
         "line": 155
       },
-      "test_case:deny_other_organization": {
-        "file": "tests/test_notes.py",
+      "test_case:deny_other_project": {
+        "file": "tests/test_knowledge.py",
         "line": 11
       },
-      "test_case:allow_own_organization": {
-        "file": "tests/test_notes.py",
+      "test_case:allow_own_project": {
+        "file": "tests/test_knowledge.py",
         "line": 28
       },
       "flow:read_note/step:read": {
@@ -1626,19 +1626,19 @@
         "line": 1
       },
       "flow:validate_request/step:prepare": {
-        "file": "src/notes.py",
+        "file": "src/knowledge.py",
         "line": 98
       },
       "flow:validate_request/step:check_id": {
-        "file": "src/notes.py",
+        "file": "src/knowledge.py",
         "line": 98
       },
       "flow:validate_request/step:check_org": {
-        "file": "src/notes.py",
+        "file": "src/knowledge.py",
         "line": 98
       },
       "flow:validate_request/step:ready": {
-        "file": "src/notes.py",
+        "file": "src/knowledge.py",
         "line": 98
       }
     },
@@ -1651,15 +1651,15 @@
       "files": null
     },
     "freshness": {
-      "system:team_notes": "unreviewed",
+      "system:forge_workspace": "unreviewed",
       "actor:member": "unreviewed",
       "container:application": "unreviewed",
       "container:database": "unreviewed",
-      "component:note_repository": "unreviewed",
-      "code:fetch_note": "unreviewed",
+      "component:knowledge_repository": "unreviewed",
+      "code:read_document": "unreviewed",
       "code:validate_request": "unreviewed",
-      "test_case:allow_own_organization": "unreviewed",
-      "test_case:deny_other_organization": "unreviewed",
+      "test_case:allow_own_project": "unreviewed",
+      "test_case:deny_other_project": "unreviewed",
       "flow:read_note": "unreviewed",
       "flow:read_note/step:read": "unreviewed",
       "flow:read_note/step:load": "unreviewed",
@@ -1669,14 +1669,14 @@
       "flow:validate_request/step:check_org": "unreviewed",
       "flow:validate_request/step:ready": "unreviewed",
       "entity:note": "unreviewed",
-      "data_structure:note_batch": "unreviewed",
-      "data_structure:note_record": "unreviewed",
-      "storage:note_table": "unreviewed",
-      "specification:note_access": "unreviewed",
-      "requirement:tenant_isolation": "unreviewed",
-      "criterion:prevent_cross_organization_access": "unreviewed",
-      "criterion:allow_owned_note": "unreviewed",
-      "decision:scope_note_reads": "unreviewed",
+      "data_structure:knowledge_batch": "unreviewed",
+      "data_structure:knowledge_record": "unreviewed",
+      "storage:knowledge_files": "unreviewed",
+      "specification:knowledge_access": "unreviewed",
+      "requirement:project_isolation": "unreviewed",
+      "criterion:prevent_cross_project_access": "unreviewed",
+      "criterion:allow_owned_document": "unreviewed",
+      "decision:scope_knowledge_reads": "unreviewed",
       "document:isolation_design": "unreviewed"
     }
   },
@@ -1689,7 +1689,7 @@
   },
   "link": {
     "from": "actor:member",
-    "to": "system:team_notes",
+    "to": "system:forge_workspace",
     "relation": "belongs_to"
   },
   "source_identity": {

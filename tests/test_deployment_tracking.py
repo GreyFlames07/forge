@@ -349,7 +349,7 @@ def test_example_listener_and_cli_gate(tmp_path: Path) -> None:
     import threading
     from http.server import HTTPServer
 
-    example = module("health_demo", ROOT / "examples/team_notes/scripts/health_service.py")
+    example = module("health_demo", ROOT / "examples/forge_workspace/scripts/health_service.py")
     with HTTPServer(("127.0.0.1", 0), example.ReadinessHandler) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -359,7 +359,7 @@ def test_example_listener_and_cli_gate(tmp_path: Path) -> None:
                 "kind": "http",
                 "path": "/readyz",
                 "stale_after_seconds": 60,
-                "expect": {"json": {"status": "ready", "service": "team-notes-health-demo"}},
+                "expect": {"json": {"status": "ready", "service": "forge-workspace-health-demo"}},
             }
             declared_model(
                 tmp_path,
@@ -417,7 +417,7 @@ def test_tracked_deploy_fails_when_declared_assertion_fails(
             "checks": [endpoint + "/readyz"],
             "command": [
                 sys.executable,
-                str(ROOT / "examples/team_notes/scripts/health_service.py"),
+                str(ROOT / "examples/forge_workspace/scripts/health_service.py"),
                 "--port",
                 str(port),
             ],

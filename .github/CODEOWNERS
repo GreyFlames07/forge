@@ -1,0 +1,15 @@
+# Maintainer review for acceptance machinery; native branch protection must require it.
+/AGENTS.md @GreyFlames07
+/CLAUDE.md @GreyFlames07
+/.forge/checks.yaml @GreyFlames07
+/.forge/maintenance.yaml @GreyFlames07
+/.forge/specifications/ @GreyFlames07
+/.github/ @GreyFlames07
+/contracts/ @GreyFlames07
+/skills/ @GreyFlames07
+/scripts/ @GreyFlames07
+/packages/model/schemas/ @GreyFlames07
+**/tests/** @GreyFlames07
+**/*.test.* @GreyFlames07
+**/*.spec.* @GreyFlames07
+**/migrations/** @GreyFlames07

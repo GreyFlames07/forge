@@ -1,6 +1,6 @@
-# V4 CLI implementation evidence
+# Forge CLI implementation evidence
 
-> Historical verification below predates the local-runner simplification. Remote executors, signed production approvals, mutation locks and automatic monitoring are retired; see packages/cli/README.md and contracts/execution/README.md for current behavior.
+> Historical verification below predates the local-runner simplification. This dated report includes the former SQLite store and remote execution design. Active local state is JSON, and periodic maintenance monitoring is supported. Remote execution and signed production approvals remain deferred; see packages/cli/README.md and contracts/execution/README.md for current behavior.
 
 > **Commercial integration (3 November 2026):** The CLI now uses marketing website approval, renewable/revocable sessions, organisation membership and backend project UUIDs. Committed `.forge/settings.json` replaces the local YAML descriptor. See [the current authority contract](../contracts/licensing/README.md). Local cross-language tests exercise the real Python client and Node/Postgres API with disposable identities; production deployment and live-provider acceptance remain separate.
 
@@ -45,7 +45,7 @@ separate model/dashboard Python targets).
 
 ## Boundaries and residual work
 
-This is CLI implementation evidence, not acceptance of every V4 product-plan package.
+This is CLI implementation evidence, not acceptance of every Forge product-plan package.
 The hosted commercial authority and customer-hosted multiuser dashboard are separate
 products. Their clients were exercised against controlled fixtures; no live account,
 production deployment, billing transaction, GitHub job or GitLab pipeline was invoked.
@@ -54,7 +54,7 @@ the common lifecycle/result protocol.
 
 The existing dashboard UI remains a prototype. Local launch serves its built assets and
 a fixed project's read-only snapshot endpoint. It does not create hosted execution APIs.
-The canonical V4 skill suite is documented in `skills/README.md`: general Forge guidance/orchestration, setup, business, architect, hydrate, security, build, test, review, devops and model maintenance (including migration). Legacy operations/migrate entry points are compatibility redirects. These are authored agent workflows, not proof of autonomous delivery or provider acceptance.
+The canonical Forge skill suite is documented in `skills/README.md`: general Forge guidance/orchestration, setup, business, architect, hydrate, security, build, test, review, devops and model maintenance (including migration). Legacy operations/migrate entry points are compatibility redirects. These are authored agent workflows, not proof of autonomous delivery or provider acceptance.
 
 The local SQLite store coordinates one checkout. Cross-host mutation exclusion and remote
 job deadlines belong to executor/provider contracts. A lost local supervisor can leave

@@ -3,6 +3,7 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+*.tsbuildinfo
 build/
 dist/
 .pytest_cache/
@@ -23,7 +24,7 @@ forge-audit-*.png
 runtime-*.png
 v4-flow-numbered-edges*.png
 
-# Archived non-relocatable environment and future V4 local artifacts
+# Archived non-relocatable environment and local artifacts
 .venv-previous/
 node_modules/
 .next/
@@ -38,6 +39,7 @@ coverage/
 # Dashboard browser verification artifacts
 apps/dashboard/test-results/
 apps/dashboard/playwright-report/
+apps/dashboard/.vite/
 
 # Hosted dashboard build and local Worker credentials
 apps/dashboard/dist-hosted/

@@ -1,4 +1,4 @@
-import { useObservationControls, checkEnvironment, checkedAgo } from "./observation-controls";
+import { useObservationControls, checkEnvironment, checkedAgo, saveMonitoringSettings } from "./observation-controls";
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, RefreshCw } from 'lucide-react';
@@ -31,7 +31,7 @@ import type { Snapshot } from './data';
 // symbol: DeploymentsPage
 // @forge:end
 export function DeploymentsPage({headerActions}: {headerActions?: HTMLElement | null}) {
-  const {available, remote, now, monitoring} = useObservationControls();
+  const {available, now, monitoring, refreshSettings} = useObservationControls();
   const [checking, setChecking] = useState(false);
   const [checkMessage, setCheckMessage] = useState("");
   const [snapshot, setSnapshot] = useState<Snapshot | null>(cachedModel);
@@ -81,8 +81,26 @@ export function DeploymentsPage({headerActions}: {headerActions?: HTMLElement | 
     } catch (problem) { setCheckMessage(problem instanceof Error ? problem.message : "Checks could not run."); }
     finally { setChecking(false); }
   };
+  const configureSchedule = async (value: string) => {
+    if (!monitoring?.settings || !environment.startsWith('env:')) return;
+    const name = environment.slice(4);
+    const others = monitoring.settings.environments.filter(item => item !== name);
+    try {
+      await saveMonitoringSettings({interval_seconds: value === 'off' ? monitoring.settings.interval_seconds : Number(value),
+        environments: value === 'off' ? others : [...others, name]});
+      setCheckMessage(value === 'off' ? 'Automatic checks disabled for this environment.' : 'Automatic checks enabled while the local dashboard is running.');
+      refreshSettings();
+    } catch (problem) { setCheckMessage(problem instanceof Error ? problem.message : 'Could not save monitoring settings.'); }
+  };
   const toolbar = <div className="flex shrink-0 items-center gap-2">
     {snapshot && context && <ModelEvidence compact snapshot={snapshot} item={context} relatedRefs={[context.id]}/>}
+    {available && environment.startsWith('env:') && monitoring?.settings && <div className="flex items-center gap-2 text-xs text-muted-foreground" title="Runs while the local dashboard is running; the frequency applies to all scheduled environments.">
+        <span id="monitoring-frequency-label">Automatic checks</span>
+        <Select value={monitoring.settings.environments.includes(environment.slice(4)) ? String(monitoring.settings.interval_seconds) : 'off'} onValueChange={configureSchedule}>
+          <SelectTrigger aria-labelledby="monitoring-frequency-label" className="h-8 w-40"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="off">Off</SelectItem>{[...new Set([60,300,900,3600,monitoring.settings.interval_seconds])].sort((a,b)=>a-b).map(seconds=><SelectItem key={seconds} value={String(seconds)}>{seconds === 60 ? 'Every minute' : seconds % 60 ? `Every ${seconds} seconds` : seconds === 3600 ? 'Every hour' : `Every ${seconds / 60} min`}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>}
     {available && <Button variant="outline" disabled={checking || monitoring?.running || loading || !environment.startsWith("env:") || !targets.some(target => target.monitoring?.checks.length)} onClick={runChecks}>{checking || monitoring?.running ? "Checking…" : "Check now"}</Button>}
     <Button variant="outline" disabled={loading || checking} onClick={() => setRefresh(value => value + 1)}><RefreshCw/>{error ? 'Retry' : 'Refresh model'}</Button>
   </div>;
@@ -101,7 +119,6 @@ export function DeploymentsPage({headerActions}: {headerActions?: HTMLElement | 
         </Select>
       </div>
       {(snapshot.deployment_evidence?.unavailable || !!snapshot.deployment_evidence?.rejected) && <p role="status" className="border-b p-3 text-sm text-destructive">Some deployment evidence could not be read. Showing available records.</p>}
-      {remote && <p className="border-b px-4 py-2 text-xs text-muted-foreground">Cloud branch view · Local test and deployment evidence is available in the local dashboard.</p>}
       <DeploymentGraph snapshot={snapshot} environment={environment} selection={selection} select={select}/>
       <div aria-label="Deployment status legend" className="flex shrink-0 flex-wrap gap-x-5 gap-y-2 border-t px-4 py-3 text-xs text-muted-foreground">
         {[["#16a34a","Ready at last check"],["#dc2626","Failed"],["#d97706","Starting"],["#737373","Declared / unchecked"]].map(([color,label])=><span key={label} className="flex items-center gap-2"><span className="size-2 rounded-full" style={{background:color}}/>{label}</span>)}

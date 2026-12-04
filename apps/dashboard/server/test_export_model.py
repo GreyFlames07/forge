@@ -21,19 +21,22 @@ def test_export_actual_repository() -> None:
 
 def test_export_bundled_example() -> None:
     """An explicitly selected example exposes its own model and source content."""
-    snapshot = bridge.export_snapshot(ROOT / "examples/team_notes")
-    assert snapshot["model"]["system"]["id"] == "team_notes"
+    snapshot = bridge.export_snapshot(ROOT / "examples/forge_workspace")
+    assert snapshot["model"]["system"]["id"] == "forge_workspace"
     assert snapshot["model"]["system"]["actors"][0]["id"] == "member"
     assert len(snapshot["model"]["container"]) == 4
     assert len(snapshot["model"]["component"]) >= 4
     assert len(snapshot["model"]["flow"]) >= 9
     assert len(snapshot["model"]["system"]["actors"]) == 4
     assert len(snapshot["model"]["system"]["external_systems"]) == 3
-    assert all(
-        record["documentation_url"].startswith("https://")
-        for record in snapshot["model"]["system"]["external_systems"]
-    )
-    assert "src/notes.py" in snapshot["sources"]
+    external_systems = snapshot["model"]["system"]["external_systems"]
+    assert {record["id"] for record in external_systems} == {
+        "forge_account_service",
+        "native_test_runner",
+        "evidence_archive",
+    }
+    assert all("Illustrative" in record["interaction"] for record in external_systems)
+    assert "src/knowledge.py" in snapshot["sources"]
     assert "packages/model/src/forge_model/engine.py" not in snapshot["sources"]
     assert not any(f["severity"] == "error" for f in snapshot["findings"])
 
@@ -67,20 +70,20 @@ def test_generic_project_and_refresh(tmp_path: Path) -> None:
     import shutil
 
     shutil.copytree(
-        ROOT / "examples/team_notes",
+        ROOT / "examples/forge_workspace",
         tmp_path / "project",
         ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "local"),
     )
     project = tmp_path / "project"
     model = project / ".forge/system.yaml"
-    model.write_text(model.read_text().replace("Team Notes", "Generic Workspace"))
+    model.write_text(model.read_text().replace("Forge Workspace", "Generic Workspace"))
     first = bridge.export_snapshot(project)
     assert first["model"]["system"]["name"] == "Generic Workspace"
-    source = project / "src/notes.py"
+    source = project / "src/knowledge.py"
     source.write_text(source.read_text() + "\n# Updated source preview\n")
     second = bridge.export_snapshot(project)
-    assert "# Updated source preview" in second["sources"]["src/notes.py"]
-    assert first["sources"]["src/notes.py"] != second["sources"]["src/notes.py"]
+    assert "# Updated source preview" in second["sources"]["src/knowledge.py"]
+    assert first["sources"]["src/knowledge.py"] != second["sources"]["src/knowledge.py"]
 
 
 # @forge:test_case

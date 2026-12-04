@@ -24,7 +24,7 @@ def ticket(identifier: str) -> dict:
 
 def test_connector_does_not_claim_two_checkout_writers(tmp_path: Path) -> None:
     """A second ticket waits while the connector already owns a running agent."""
-    store = WorkStore(tmp_path / "work.sqlite")
+    store = WorkStore(tmp_path / "work")
     for number in (1, 2):
         store.save(ticket(f"WORK-{number}"), 0)
         store.launch(f"WORK-{number}", "codex", f"request-{number}", "alice", "checkout")
@@ -38,7 +38,7 @@ def test_connector_does_not_claim_two_checkout_writers(tmp_path: Path) -> None:
 
 def test_terminal_report_can_retry_after_lost_response(tmp_path: Path) -> None:
     """A committed completion retried after transport loss remains a success."""
-    store = WorkStore(tmp_path / "work.sqlite")
+    store = WorkStore(tmp_path / "work")
     store.save(ticket("WORK-1"), 0)
     store.launch("WORK-1", "codex", "request-1", "alice", "checkout")
     assert store.claim("alice", "checkout") is not None
@@ -76,7 +76,7 @@ def test_checkout_lock_excludes_another_connector(tmp_path: Path) -> None:
 
 def test_evidence_order_uses_producer_time_not_upload_order(tmp_path: Path) -> None:
     """An older report arriving last cannot displace the newer verification run."""
-    store = WorkStore(tmp_path / "work.sqlite")
+    store = WorkStore(tmp_path / "work")
     store.save(ticket("WORK-1"), 0)
     digest = store.listing()["tickets"][0]["digest"]
     common = {

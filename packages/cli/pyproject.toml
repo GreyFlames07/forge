@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "forge-workbench-cli"
 version = "0.1.0"
-description = "Forge V4 project CLI and script runner"
+description = "Forge project CLI and script runner"
 requires-python = ">=3.11"
 dependencies = ["forge-product-model==0.1.0", "PyYAML>=6,<7", "jsonschema>=4.23,<5", "PyJWT[crypto]>=2.10,<3", "keyring>=25,<26"]
 

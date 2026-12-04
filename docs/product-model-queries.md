@@ -5,9 +5,9 @@ The model engine owns tracing, comparison and freshness rules. `forge-model` is 
 ## Trace an item
 
 ```sh
-packages/model/.venv/bin/forge-model trace requirement:tenant_isolation --root examples/team_notes
-packages/model/.venv/bin/forge-model trace code:fetch_note --root examples/team_notes --direction upstream
-packages/model/.venv/bin/forge-model trace requirement:tenant_isolation --root examples/team_notes --direction downstream --to code:fetch_note
+packages/model/.venv/bin/forge-model trace requirement:project_isolation --root examples/forge_workspace
+packages/model/.venv/bin/forge-model trace code:read_document --root examples/forge_workspace --direction upstream
+packages/model/.venv/bin/forge-model trace requirement:project_isolation --root examples/forge_workspace --direction downstream --to code:read_document
 ```
 
 Results contain the selected record, one deterministic shortest path per reachable item in each requested direction, relationship names, decision/verification explanations where present, source locations and freshness. Both directions follow the glossary's influence rules; they are not arbitrary undirected graph searches. `--depth N` bounds traversal and `truncated` discloses incomplete results. Cycles terminate without returning the origin. Retired records are excluded from current traces; canonical crawl output retains historical relationship provenance.
@@ -22,7 +22,7 @@ packages/model/.venv/bin/forge-model compare --root /path/to/project --base HEAD
 packages/model/.venv/bin/forge-model compare --base-snapshot before.json --head-snapshot after.json
 ```
 
-Omitting `--head` compares against the working tree, including inspected uncommitted source. Reports contain added/removed/changed live records, changed fields, separate review metadata fields, changed files, source-change flags, affected items and flows, reasons and current findings. Deleted targets still affect surviving referencing items. Unknown/unmodeled changed files are listed explicitly. Repository identities must match.
+Omitting `--head` compares against the working tree, including Git tracked and nonignored untracked source outside model roots. Reports contain added/removed/changed live records, changed fields, separate review metadata fields, changed files, source-change flags, affected items and flows, reasons and current findings. Deleted targets still affect surviving referencing items. Unknown/unmodeled changed files are listed explicitly. Repository identities must match.
 
 Impact is **inferred from the model**, not complete program analysis. File hashes conservatively associate a source change with all modeled items in that file; they do not identify which function changed. Unsupported, excluded or undiscovered files remain coverage limits. Migrated snapshots without file hashes report `source_comparison: unavailable`, never a fabricated empty source delta. `--fail-on-change` returns 1 when changes are found or source comparison is unavailable.
 
@@ -40,8 +40,8 @@ The queue includes unreviewed, needs-review and unavailable-history items, with 
 ## Record updates and explicit reviews
 
 ```sh
-packages/model/.venv/bin/forge-model maintain code:fetch_note --root /path/to/project --action update --reason "Updated tenant filtering" --actor agent
-packages/model/.venv/bin/forge-model maintain code:fetch_note --root /path/to/project --action no_change --reason "Existing query already enforces the clarified requirement" --actor reviewer
+packages/model/.venv/bin/forge-model maintain code:read_document --root /path/to/project --action update --reason "Updated tenant filtering" --actor agent
+packages/model/.venv/bin/forge-model maintain code:read_document --root /path/to/project --action no_change --reason "Existing query already enforces the clarified requirement" --actor reviewer
 ```
 
 Commands preview a diff by default. To apply it, repeat the command with `--write --expected-digest DIGEST`, using `expected_digest` from the preview. Changed inputs reject the write. YAML/frontmatter or the selected annotation block is serialized; surrounding source and Markdown prose remain intact, and unknown extension data is retained. YAML comments/formatting inside the serialized section may change, so inspect the preview.
@@ -56,7 +56,7 @@ The reserved extension `org.forge.maintenance` stores `schema_version: 1.0.0`, a
 
 ## Snapshot compatibility
 
-Authored core records and central envelopes remain **1.0.0**. Generated snapshots are **1.1.0**, adding `source.files`: inspected repository-relative paths mapped to SHA-256 fingerprints, or `null` when unavailable. This is a separate version boundary from authored model records.
+Authored core records and central envelopes remain **1.0.0**. Generated snapshots are **1.1.0**, adding `source.files`: Git tracked and nonignored untracked repository-relative paths mapped to mode-and-content SHA-256 fingerprints (inspected paths only outside Git), or `null` when unavailable. This is a separate version boundary from authored model records.
 
 ```sh
 packages/model/.venv/bin/forge-model migrate old-snapshot.json --output upgraded-snapshot.json

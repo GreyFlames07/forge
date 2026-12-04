@@ -1,35 +1,35 @@
 schema_version: 1.0.0
 decisions:
-- id: scope_note_reads
-  from: requirement:tenant_isolation
-  to: code:fetch_note
-  description: Filter both note ID and organization at the storage boundary.
+- id: scope_knowledge_reads
+  from: requirement:project_isolation
+  to: code:read_document
+  description: Filter both knowledge document ID and project at the storage boundary.
 - id: independent_approval
   from: requirement:independent_review
-  to: code:transition_note
+  to: code:transition_review
   description: Require a different reviewer rather than treating editor privilege as approval.
 - id: bounded_retries
-  from: requirement:bounded_delivery
+  from: requirement:bounded_validation
   to: code:record_attempt
-  description: Use a three-attempt policy; accepted means provider acceptance, not recipient receipt.
-- id: scoped_digest
-  from: requirement:digest_isolation
-  to: code:select_digest
-  description: Filter both publication state and organization before rendering any digest.
+  description: Use a three-attempt policy; accepted means runner acceptance, not a passing verification result.
+- id: scoped_context
+  from: requirement:context_isolation
+  to: code:select_context
+  description: Filter both document review state and project before rendering any context.
 - id: external_identity
   from: requirement:verified_membership
-  to: external_system:identity_provider
-  description: Use OpenID Connect through an external provider; do not build or store passwords locally.
+  to: external_system:forge_account_service
+  description: Use Forge account pairing through an external provider; do not build or store passwords locally.
 - id: durable_outbox
   from: requirement:atomic_delivery_intent
   to: container:database
-  description: Target a transactional outbox in the same store, avoiding a separate broker for this example.
+  description: Target a durable job journal in the same store, avoiding a separate broker for this example.
 - id: external_archive
   from: requirement:idempotent_exports
-  to: external_system:document_archive
-  description: Keep archival retention outside live note ownership; stable paths permit safe retries.
-- id: local_sqlite
+  to: external_system:evidence_archive
+  description: Keep archival retention outside live knowledge document ownership; stable paths permit safe retries.
+- id: local_json_files
   from: entity:note
   to: container:database
-  description: SQLite makes isolation tests reproducible; target deployment scale and backup assumptions
+  description: JSON files makes isolation tests reproducible; target deployment scale and backup assumptions
     need separate verification.

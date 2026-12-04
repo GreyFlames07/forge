@@ -9,15 +9,15 @@ From the repository root:
 ```sh
 make model-install
 make model-check
-packages/model/.venv/bin/forge-model examples/team_notes
-packages/model/.venv/bin/forge-model examples/team_notes --write
+packages/model/.venv/bin/forge-model examples/forge_workspace
+packages/model/.venv/bin/forge-model examples/forge_workspace --write
 ```
 
 Without `--write`, the command only reads files and prints JSON. Exit codes are `0` for no error findings (warnings may remain), `1` for extraction/schema/reference errors, and `2` for command or filesystem failures. `--write` produces `.forge/local/model.json`, `indexes/references.json`, `indexes/history.json` and `findings.json`; keep this directory ignored. It never executes customer source or tests.
 
 Python consumers use `crawl(Path(...))`, `validate_model(model)` and `schema_errors(record, definition)` from `forge_model.schema`. Result contains the merged authored `model`, typed findings, navigation links, source locations, history provenance and freshness. Forward links are indexed once; consumers derive the reverse view by target. `verifies` links include the test's explanation of coverage.
 
-See [queries, comparison and maintenance](../../docs/product-model-queries.md), [authoring and wire format](../../docs/product-model-format.md) and the runnable [team notes example](../../examples/team_notes/README.md).
+See [queries, comparison and maintenance](../../docs/product-model-queries.md), [authoring and wire format](../../docs/product-model-format.md) and the runnable [Forge workspace example](../../examples/forge_workspace/README.md).
 
 ## Boundaries
 

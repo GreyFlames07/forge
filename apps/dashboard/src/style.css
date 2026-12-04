@@ -347,6 +347,14 @@ body {
   background: color-mix(in srgb, var(--primary) 5%, var(--background));
 }
 
+/* Keep the review workspace stationary when reduced motion is requested. */
+@media (prefers-reduced-motion: reduce) {
+  .maintenance-review-sheet[data-slot="sheet-content"] {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* Give the model workspace all remaining desktop height below the header. */
 @media (min-width: 1024px) {
   .context-page {

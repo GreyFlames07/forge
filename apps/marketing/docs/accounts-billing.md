@@ -1,6 +1,6 @@
-# Accounts, organisations and billing
+# Accounts and billing
 
-The current ownership, seats, invitations and CLI contract is defined in [architecture](architecture.md). It supersedes the previous account-only and repository-bound models.
+The account, billing and CLI contract is defined in [architecture](architecture.md).
 
 ## Configuration
 
@@ -15,7 +15,7 @@ Live keys require `ALLOW_LIVE_BILLING=true`; changing that flag does not itself 
 
 ## API and ownership
 
-All account endpoints require a server-verified Supabase identity with confirmed email. `/api/account` returns `{ subscription: null | { subscription_status, checkout_cycle, cancel_at_period_end, current_period_end, reconciled_at } }`. It also returns the selected organisation ID/name, never customer IDs or credentials. A verified owner selects team billing with X-Forge-Organization; omission selects the personal workspace.
+All account endpoints require a server-verified Supabase identity with confirmed email. `/api/account` returns `{ subscription: null | { subscription_status, checkout_cycle, cancel_at_period_end, current_period_end, reconciled_at } }`. It never returns customer IDs or credentials.
 
 - `POST /api/account/checkout`: choose `monthly` or `annual`; returns an embedded checkout client secret and publishable key for that user only.
 - `POST /api/account/cancel-checkout`: expires the user's unfinished checkout; never cancels a paid subscription.
@@ -26,7 +26,7 @@ All account endpoints require a server-verified Supabase identity with confirmed
 - The old `/api/account/portal` endpoint is removed.
 - `POST /api/account/refresh`: reconciles that customer's provider state.
 
-Old repository-bound organization/project/GitHub/onboarding routes remain retired. New /api/workspaces, /api/projects/:id and invitation routes implement the organisation model described in architecture.md. GitHub social login remains handled by Supabase.
+Old repository-bound organization/project/GitHub/onboarding routes remain retired. Workspace, project and invitation routes are retired. GitHub social login remains handled by Supabase.
 
 ## Payment integrity
 
@@ -48,7 +48,7 @@ All commercial tables retain ENABLE/FORCE RLS. Browser roles have no schema/tabl
 
 Run `npm run test:integration` for disposable Postgres tests under the restricted runtime role, and `npm run build` for TypeScript and production compilation. Coverage includes ownership isolation, retired endpoints, migration preservation/idempotence/ambiguity, duplicate checkout, recovery, legacy metadata reconciliation, signed webhook retry and RLS.
 
-CLI browser approval, rotating sessions and signed organisation installation entitlements are implemented in the marketing service. Signing requires configured server keys. Subscription status is not a signed licence. Production deployment, backup/restore and live payment lifecycle acceptance remain separate obligations.
+CLI browser approval, rotating sessions and signed account installation entitlements are implemented in the marketing service. Signing requires configured server keys. Subscription status is not a signed licence. Production deployment, backup/restore and live payment lifecycle acceptance remain separate obligations.
 
 Reference: [embedded checkout](https://docs.stripe.com/checkout/embedded/quickstart).
 

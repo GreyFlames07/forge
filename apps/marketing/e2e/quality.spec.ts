@@ -85,10 +85,56 @@ test("support does not accept messages or claim delivery without a channel", asy
   await expect(page).toHaveURL(/\/status$/);
 });
 
+test("product graph follows the shared workspace example through to the model guide", async ({
+  page,
+}) => {
+  await page.goto("/product");
+  await page.getByRole("button", { name: "Next Command", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Find Setup Problems", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("button", { name: "Previous Skill", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "forge-review", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page
+    .getByRole("button", { name: "Forge workspace helpers", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Components", exact: true }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Access check", exact: true }).click();
+  await expect(page.getByText("authorize_read", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Knowledge repository", exact: true })
+    .click();
+  await expect(
+    page.getByText("examples/forge_workspace/src/knowledge.py", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await fitsViewport(page);
+  await page
+    .getByRole("link", { name: "Explore This Model", exact: true })
+    .click();
+  await expect(
+    page.getByRole("tab", { name: "Example", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.locator("#architecture").getByRole("button", {
+      name: "Knowledge repository Component",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await fitsViewport(page);
+});
+
 // @forge:test_case
 // id: commercial_quality_browser
 // name: Commercial Quality Browser Checks
-// description: Exercise pricing loading/failure, legal navigation and unavailable support at phone, tablet and desktop sizes; provider plan failures are substituted and no purchase is made.
+// description: Exercise pricing loading/failure, legal navigation and unavailable support at phone, tablet and desktop sizes; provider plan failures are substituted and no purchase is made. Verify product demo browsing, graph clicks, keyboard focus and navigation to the shared model example.
 // component: component:commercial_site
 // verifies: []
 // @forge:end

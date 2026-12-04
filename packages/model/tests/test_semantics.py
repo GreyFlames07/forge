@@ -9,7 +9,7 @@ import pytest
 from forge_model import crawl, validate_model
 from forge_model.flows import validate_flow
 
-EXAMPLE = Path(__file__).resolve().parents[3] / "examples/team_notes"
+EXAMPLE = Path(__file__).resolve().parents[3] / "examples/forge_workspace"
 
 
 @pytest.fixture
@@ -99,10 +99,10 @@ def test_recursive_type_refs_and_duplicate_fields(model: dict) -> None:
     refs = [
         e
         for e in result.links
-        if e["from"] == "data_structure:note_batch" and e["relation"] == "uses_type"
+        if e["from"] == "data_structure:knowledge_batch" and e["relation"] == "uses_type"
     ]
     assert len(refs) == 2
-    batch = next(s for s in model["data_structure"] if s["id"] == "note_batch")
+    batch = next(s for s in model["data_structure"] if s["id"] == "knowledge_batch")
     fields = batch["definition"]["fields"]
     nested = fields[-1]["type"]["object"]
     nested.append(deepcopy(nested[0]))
@@ -112,13 +112,13 @@ def test_recursive_type_refs_and_duplicate_fields(model: dict) -> None:
 def test_retained_requirement_moves_to_replacement_spec(model: dict) -> None:
     """Retirement is scoped to the document version, not all occurrences of its children."""
     replacement = deepcopy(
-        next(spec for spec in model["specification"] if spec["id"] == "note_access")
+        next(spec for spec in model["specification"] if spec["id"] == "knowledge_access")
     )
-    replacement.update(id="new_access", supersedes="specification:note_access")
+    replacement.update(id="new_access", supersedes="specification:knowledge_access")
     model["specification"].append(replacement)
     for document in model["document"]:
         document["relates_to"] = [
-            "specification:new_access" if ref == "specification:note_access" else ref
+            "specification:new_access" if ref == "specification:knowledge_access" else ref
             for ref in document["relates_to"]
         ]
     result = validate_model(model)
@@ -126,7 +126,7 @@ def test_retained_requirement_moves_to_replacement_spec(model: dict) -> None:
     assert any(
         e
         == {
-            "from": "requirement:tenant_isolation",
+            "from": "requirement:project_isolation",
             "to": "specification:new_access",
             "relation": "belongs_to",
         }
@@ -137,16 +137,18 @@ def test_retained_requirement_moves_to_replacement_spec(model: dict) -> None:
 def test_retired_requirement_cannot_keep_active_test(model: dict) -> None:
     """Current tests must not quietly target retired criteria."""
     replacement = deepcopy(
-        next(spec for spec in model["specification"] if spec["id"] == "note_access")
+        next(spec for spec in model["specification"] if spec["id"] == "knowledge_access")
     )
-    replacement.update(id="new_access", supersedes="specification:note_access", requirements=[])
+    replacement.update(
+        id="new_access", supersedes="specification:knowledge_access", requirements=[]
+    )
     model["specification"].append(replacement)
     assert "unresolved_reference" in codes(model)
 
 
 def test_scope_inherits_and_rejects_empty(model: dict) -> None:
     """Absence means inheritance, not an empty override."""
-    req = next(spec for spec in model["specification"] if spec["id"] == "note_access")[
+    req = next(spec for spec in model["specification"] if spec["id"] == "knowledge_access")[
         "requirements"
     ][0]
     req.pop("applies_to")
@@ -154,8 +156,8 @@ def test_scope_inherits_and_rejects_empty(model: dict) -> None:
     assert any(
         e
         == {
-            "from": "requirement:tenant_isolation",
-            "to": "system:team_notes",
+            "from": "requirement:project_isolation",
+            "to": "system:forge_workspace",
             "relation": "applies_to",
         }
         for e in result.links

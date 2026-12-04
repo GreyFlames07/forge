@@ -1,12 +1,30 @@
 schema_version: 1.0.0
 system:
-  id: team_notes
-  name: Team Notes
-  purpose: Read organization-owned notes.
-  boundary: Notes application and its SQLite store.
+  id: forge_workspace
+  name: Forge Workspace
+  purpose: Model how Forge scopes project knowledge, reviews architecture changes, and assembles context
+    for coding agents.
+  boundary: Isolated Forge workspace reference. Executable Python helpers cover JSON knowledge reads and
+    selected policies. The root repository model is authoritative for the shipped Forge product; illustrative
+    adapters here are not deployment evidence.
   actors:
   - id: member
     name: Member
     kind: person
-    role: Reads notes in their organization.
-  external_systems: []
+    role: Reads knowledge documents in their project.
+  external_systems:
+  - id: forge_account_service
+    name: Forge account service
+    purpose: Authorizes account and project membership for connected Forge installations.
+    interaction: Illustrative account-pairing boundary. The local example accepts a project identifier;
+      it does not implement authentication.
+  - id: native_test_runner
+    name: Native verification runner
+    purpose: Executes project-owned validation commands and returns native reports.
+    interaction: Illustrative command boundary. Local retry policy models acceptance of a job, which is
+      distinct from verification passing. No runner command is executed by these policy helpers.
+  - id: evidence_archive
+    name: Retained Forge evidence
+    purpose: Retains immutable verification artifacts separately from the live knowledge index.
+    interaction: Illustrative retention boundary with project-scoped artifact paths and stable job identities.
+      No artifact adapter is implemented here.

@@ -3,7 +3,6 @@
 import hashlib
 import importlib.resources
 import json
-import os
 import shutil
 from pathlib import Path
 from typing import Any
@@ -103,7 +102,7 @@ def initialize(
     import fcntl
 
     if (root / "forge/system.yaml").exists():
-        raise CliError("Legacy forge/ detected; use the migration skill before initializing V4")
+        raise CliError("Legacy forge/ detected; use the migration skill before initializing Forge")
     if dry_run:
         return _initialize(root, agents, dashboard, dry_run)
     lock_path = safe(root, ".forge/local/project-binding.lock")
@@ -118,11 +117,9 @@ def _initialize(
 ) -> dict[str, Any]:
     """Initialize a valid minimal model without replacing customer-owned files."""
     if (root / "forge/system.yaml").exists():
-        raise CliError("Legacy forge/ detected; use the migration skill before initializing V4")
+        raise CliError("Legacy forge/ detected; use the migration skill before initializing Forge")
     if dashboard:
-        from .services import validate_url
-
-        validate_url(dashboard)
+        raise CliError("Hosted dashboards are deferred; initialize without --dashboard")
     import uuid
 
     settings_path = safe(root, ".forge/settings.json")
@@ -238,7 +235,7 @@ def _initialize(
     return {"created": planned, "skills": skills, "dry_run": dry_run}
 
 
-def doctor(root: Path, remote: bool = False) -> dict[str, Any]:
+def doctor(root: Path) -> dict[str, Any]:
     """Check configuration and prerequisites without executing project operation scripts."""
     checks: list[dict[str, Any]] = []
     for name in ("git", "bash"):
@@ -253,16 +250,6 @@ def doctor(root: Path, remote: bool = False) -> dict[str, Any]:
         for key, settings in cfg.get("operations", {}).items():
             for binary in settings.get("requires", []):
                 checks.append({"check": f"{key}: {binary}", "ok": bool(shutil.which(binary))})
-        if remote:
-            from .services import request
-
-            url = cfg.get("dashboard", {}).get("url")
-            if not url:
-                raise CliError("No hosted dashboard configured")
-            result = request(
-                url.rstrip("/") + "/api/health", token=os.environ.get("FORGE_DASHBOARD_TOKEN")
-            )
-            checks.append({"check": "hosted dashboard", "ok": result.get("status") == "ok"})
     except (ValueError, OSError) as exc:
         checks.append({"check": "configuration", "ok": False, "detail": str(exc)})
     model_result = crawl(root)

@@ -9,8 +9,8 @@ relates_to:
 ---
 # Target backup and restore
 
-The local database is disposable memory. For a future file-backed deployment,
-quiesce writes or use SQLite's online backup mechanism, encrypt the copy and test
-restoration in an isolated environment. Verify organization counts, note revisions
+The executable knowledge index uses disposable JSON files. For a production Forge deployment,
+quiesce writes or use atomic JSON snapshots, encrypt the copy and test
+restoration in an isolated environment. Verify project counts, knowledge revisions
 and pending delivery identity before enabling workers. Restoring an old outbox
 must not resend already accepted work without reconciliation.

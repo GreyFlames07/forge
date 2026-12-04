@@ -21,6 +21,24 @@ For meaningful flows map success, material rejection, boundary, state transition
 
 ## End-to-end on actual infrastructure
 
+Start acceptance design with the whole user journey, not a sum of independently
+passing layers. For example, mailbox onboarding requires real consent, retrieval,
+scanning/extraction, review, saved records and credential retirement in the same
+journey. A simulated consent screen plus separate PostgreSQL checks leave this
+journey unverified. Do not access real customer mailboxes or inject destructive
+faults without explicit target/resource authorization.
+
+For every affected journey author the executable native test and map its model
+flow, ordered steps, participating services, revision identities, durable-state
+readbacks and native evidence artifacts. Assert the actual persisted business
+outcome and cleanup. Tests must discriminate the defect (baseline failure where
+reproducible, candidate success); failed infrastructure is not a reproduced
+business assertion. Keep authorization and test identities distinct where testing
+access denial. Prefer real configured provider sandboxes to substituted services.
+
+Report infrastructure E2E, browser-with-substitutes, isolated API/DB integration,
+and unit results separately. Never sum those counts into full-flow proof.
+
 Verify critical behaviour through the actual browser/API/CLI entrypoint, application services and persistent storage in an authorised isolated environment. Use real queues/workers/provider sandbox endpoints for the boundaries whose behaviour is being claimed. Report local container integration, deployed infrastructure E2E and substituted-provider tests separately.
 
 Record target URL/account/namespace (without secrets), deployed version or image, actual source identity, configuration, test actor/resource ownership and dependency substitutions. Use run-scoped resources and a cleanup plan. Do not silently select a production endpoint or allow a test to modify unrelated records.

@@ -33,9 +33,19 @@ Resolve target account/project/region, isolation, access, budget, data durabilit
 
 ## Boundaries
 
-Local Forge locks protect one checkout only; provider/environment concurrency must protect cross-host mutations. CI automation identities are separate from human sessions. Do not copy personal keychain tokens into CI. Hosted dashboard bootstrap must establish customer authentication, storage, identity and health; `forge launch --remote` only attaches to an existing endpoint.
+Local Forge locks protect one checkout only; provider/environment concurrency must protect cross-host mutations. CI automation identities are separate from human sessions. Do not copy personal keychain tokens into CI. `forge launch` starts the local dashboard; a hosted dashboard is deferred.
 
 ## Operational references
+
+For persistent incident-to-fix automation, inspect `forge maintenance --help` and
+read the installed `forge_cli` package's `resources/contracts/execution/maintenance.md`
+and adjacent schemas (locate with Python `importlib.resources.files("forge_cli")`).
+In a Forge source checkout the canonical files are `contracts/execution/maintenance*`.
+Configure `.forge/maintenance.yaml` and `.forge/checks.yaml` from actual native
+operations; do not copy Forge's own Makefile or fabricate a production environment.
+Unattended scripts and candidate checks receive only minimal environment variables
+plus the configured names. Supply least-privilege dev credentials; this is not an
+OS sandbox. Missing connected infrastructure E2E remains blocked.
 
 - Active service failures: [incident response](references/incidents.md).
 - Application/database upgrades: [migration rollout and recovery](references/data-migrations.md).

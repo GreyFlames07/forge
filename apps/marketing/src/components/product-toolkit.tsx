@@ -53,7 +53,7 @@ const parts = [
     id: "dashboard",
     icon: <Monitor />,
     title: "Dashboard",
-    description: "A web application you run on your infrastructure.",
+    description: "A local web application for exploring your project.",
   },
 ];
 export function ProductToolkit() {
@@ -92,9 +92,9 @@ export function ProductToolkit() {
         <h2>Skills for your coding agent.</h2>
         <p className="toolkit-intro">
           Forge skills enable your coding agent to work with the model and CLI
-          to plan changes, trace dependencies, record architecture decisions
-          and investigate failures. They guide it through building and checking
-          the code while keeping the model up to date.
+          to plan changes, trace dependencies, record architecture decisions and
+          investigate failures. They guide it through building and checking the
+          code while keeping the model up to date.
         </p>
         <SkillsDemo />
       </section>
@@ -148,11 +148,11 @@ export function ProductToolkit() {
           </div>
         </div>
         <Link className="text-link section-link" to="/model" viewTransition>
-          Explore the model <ArrowRight size={16} />
+          Explore the Model <ArrowRight size={16} />
         </Link>
       </section>
       <section className="wrap section" id="product-dashboard">
-        <h2>A dashboard on your infrastructure.</h2>
+        <h2>A dashboard in your development environment.</h2>
         <p className="toolkit-intro">
           Review your software in one place. See how the system fits together
           and follow its architecture, requirements, decisions, code and test
@@ -174,8 +174,8 @@ export function ProductToolkit() {
           <div>
             <h3>In your environment</h3>
             <p>
-              Run the CLI and dashboard where you work, on your machine or
-              infrastructure, with your choice of coding agent.
+              Run the CLI and local dashboard on your machine, with your choice
+              of coding agent.
             </p>
           </div>
           <div>
@@ -187,7 +187,7 @@ export function ProductToolkit() {
           </div>
         </div>
         <Link className="text-link section-link" to="/ownership" viewTransition>
-          Understand ownership <ArrowRight size={16} />
+          Understand Ownership <ArrowRight size={16} />
         </Link>
       </section>
     </div>

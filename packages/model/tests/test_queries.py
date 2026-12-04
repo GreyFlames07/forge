@@ -37,17 +37,21 @@ def cli(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 # @forge:end
 def test_trace_roundtrip_explains_decision_and_test_paths(repo: Path) -> None:
     result = crawl(repo)
-    forward = trace(result, "requirement:tenant_isolation", "downstream", target="code:fetch_note")
+    forward = trace(
+        result, "requirement:project_isolation", "downstream", target="code:read_document"
+    )
     path = forward["paths"]["downstream"][0]["path"]
-    assert path[0]["upstream"] == "requirement:tenant_isolation"
-    assert path[-1]["downstream"] == "code:fetch_note"
-    reverse = trace(result, "code:fetch_note", "upstream", target="requirement:tenant_isolation")
+    assert path[0]["upstream"] == "requirement:project_isolation"
+    assert path[-1]["downstream"] == "code:read_document"
+    reverse = trace(
+        result, "code:read_document", "upstream", target="requirement:project_isolation"
+    )
     assert reverse["paths"]["upstream"]
-    criterion = trace(result, "criterion:allow_owned_note", "downstream")
+    criterion = trace(result, "criterion:allow_owned_document", "downstream")
     assert any(p["ref"].startswith("test_case:") for p in criterion["paths"]["downstream"])
-    assert trace(result, "system:team_notes", max_depth=1)["truncated"]
+    assert trace(result, "system:forge_workspace", max_depth=1)["truncated"]
     assert forward == trace(
-        result, "requirement:tenant_isolation", "downstream", target="code:fetch_note"
+        result, "requirement:project_isolation", "downstream", target="code:read_document"
     )
 
 
@@ -60,13 +64,13 @@ def test_unknown_trace_is_actionable(repo: Path) -> None:
 def test_revision_comparison_does_not_checkout_or_ignore_dirty_changes(repo: Path) -> None:
     revision = git(repo, "rev-parse", "HEAD")
     before = crawl(repo, revision=revision)
-    path = repo / "src/notes.py"
+    path = repo / "src/knowledge.py"
     path.write_text(path.read_text() + "\n# Changed implementation with unchanged annotations\n")
     after = crawl(repo)
     delta = compare(before, after)
-    assert "src/notes.py" in delta["changed_files"]
+    assert "src/knowledge.py" in delta["changed_files"]
     assert any(
-        row["ref"] == "code:fetch_note" and row["source_changed"] for row in delta["changes"]
+        row["ref"] == "code:read_document" and row["source_changed"] for row in delta["changes"]
     )
     assert delta["impact_basis"] == "inferred_from_model"
     assert before.model == after.model
@@ -79,10 +83,12 @@ def test_revision_comparison_does_not_checkout_or_ignore_dirty_changes(repo: Pat
 def test_removed_item_impacts_surviving_dependants(repo: Path) -> None:
     before = crawl(repo)
     after = deepcopy(before)
-    after.model["code"] = [r for r in after.model["code"] if r["id"] != "fetch_note"]
+    after.model["code"] = [r for r in after.model["code"] if r["id"] != "read_document"]
     delta = compare(before, after)
-    assert any(r["ref"] == "code:fetch_note" and r["change"] == "removed" for r in delta["changes"])
-    assert any("code:fetch_note" in r["because"] for r in delta["affected"])
+    assert any(
+        r["ref"] == "code:read_document" and r["change"] == "removed" for r in delta["changes"]
+    )
+    assert any("code:read_document" in r["because"] for r in delta["affected"])
 
 
 def test_comparison_rejects_other_repository(repo: Path) -> None:
@@ -101,16 +107,16 @@ def test_review_gate_and_snapshot_queries(repo: Path, tmp_path: Path) -> None:
     assert reviews(load_snapshot(snapshot))["unresolved"] > 0
     run = cli(repo, "reviews", "--snapshot", str(snapshot), "--check")
     assert run.returncode == 1
-    run = cli(repo, "trace", "code:fetch_note", "--snapshot", str(snapshot))
+    run = cli(repo, "trace", "code:read_document", "--snapshot", str(snapshot))
     assert run.returncode == 0, run.stdout
 
 
 @pytest.mark.parametrize(
     "ref",
     [
-        "code:fetch_note",
-        "requirement:tenant_isolation",
-        "criterion:allow_owned_note",
+        "code:read_document",
+        "requirement:project_isolation",
+        "criterion:allow_owned_document",
         "container:application",
         "flow:read_note/step:read",
     ],
@@ -146,32 +152,36 @@ def test_update_preview_then_write_preserves_semantics(repo: Path, ref: str) -> 
 # @forge:end
 def test_no_change_review_acknowledges_exact_revision(repo: Path) -> None:
     preview = maintain(
-        repo, "code:fetch_note", "no_change", "Existing SQL already filters tenant", "reviewer"
+        repo,
+        "code:read_document",
+        "no_change",
+        "Existing JSON already checks project identity",
+        "reviewer",
     )
     maintain(
         repo,
-        "code:fetch_note",
+        "code:read_document",
         "no_change",
-        "Existing SQL already filters tenant",
+        "Existing JSON already checks project identity",
         "reviewer",
         True,
         preview["expected_digest"],
     )
     commit(repo, "Record explicit no-change review")
     result = crawl(repo)
-    assert result.freshness["code:fetch_note"] == "reviewed"
-    record = next(r for r in result.model["code"] if r["id"] == "fetch_note")
+    assert result.freshness["code:read_document"] == "reviewed"
+    record = next(r for r in result.model["code"] if r["id"] == "read_document")
     assert record["extensions"]["org.forge.maintenance"]["reason"]
 
 
 def test_maintenance_rejects_stale_digest_and_dirty_reviews(repo: Path) -> None:
-    preview = maintain(repo, "code:fetch_note", "update", "Changed behavior", "agent")
-    path = repo / "src/notes.py"
+    preview = maintain(repo, "code:read_document", "update", "Changed behavior", "agent")
+    path = repo / "src/knowledge.py"
     path.write_text(path.read_text() + "\n# Concurrent change\n")
     with pytest.raises(ModelInputError, match="Input changed"):
         maintain(
             repo,
-            "code:fetch_note",
+            "code:read_document",
             "update",
             "Changed behavior",
             "agent",
@@ -179,7 +189,7 @@ def test_maintenance_rejects_stale_digest_and_dirty_reviews(repo: Path) -> None:
             preview["expected_digest"],
         )
     with pytest.raises(ModelInputError, match="Commit"):
-        maintain(repo, "code:fetch_note", "review", "Checked behavior", "reviewer")
+        maintain(repo, "code:read_document", "review", "Checked behavior", "reviewer")
 
 
 # @forge:test_case
@@ -230,10 +240,10 @@ def test_migration_cli_never_overwrites_input(repo: Path, tmp_path: Path) -> Non
 
 def test_review_is_invalidated_by_a_later_implementation_change(repo: Path) -> None:
     """A persisted no-change review cannot mask subsequent implementation edits."""
-    preview = maintain(repo, "code:fetch_note", "review", "Checked query", "reviewer")
+    preview = maintain(repo, "code:read_document", "review", "Checked query", "reviewer")
     maintain(
         repo,
-        "code:fetch_note",
+        "code:read_document",
         "review",
         "Checked query",
         "reviewer",
@@ -241,29 +251,31 @@ def test_review_is_invalidated_by_a_later_implementation_change(repo: Path) -> N
         preview["expected_digest"],
     )
     commit(repo, "Record review")
-    assert crawl(repo).freshness["code:fetch_note"] == "reviewed"
-    path = repo / "src/notes.py"
-    path.write_text(path.read_text().replace("return str(row[0])", 'return "changed"'))
+    assert crawl(repo).freshness["code:read_document"] == "reviewed"
+    path = repo / "src/knowledge.py"
+    path.write_text(path.read_text().replace('return str(record["body"])', 'return "changed"'))
     commit(repo, "Change implementation")
     result = crawl(repo)
-    assert result.freshness["code:fetch_note"] == "needs_review"
-    assert any(row["ref"] == "code:fetch_note" for row in reviews(result)["items"])
+    assert result.freshness["code:read_document"] == "needs_review"
+    assert any(row["ref"] == "code:read_document" for row in reviews(result)["items"])
 
 
 def test_nested_maintenance_preserves_unrelated_extensions_and_markdown(repo: Path) -> None:
     """Recording a criterion update preserves its prose and unknown extension payloads."""
-    path = repo / ".forge/specifications/note_access.md"
+    path = repo / ".forge/specifications/knowledge_access.md"
     text = path.read_text().replace(
-        "id: allow_owned_note\n",
-        "id: allow_owned_note\n    extensions:\n"
+        "id: allow_owned_document\n",
+        "id: allow_owned_document\n    extensions:\n"
         "      com.example.extra:\n        untouched: [1, two]\n",
     )
     path.write_text(text)
     original_body = text.split("\n---\n", 1)[1]
-    preview = maintain(repo, "criterion:allow_owned_note", "update", "Reconciled wording", "agent")
+    preview = maintain(
+        repo, "criterion:allow_owned_document", "update", "Reconciled wording", "agent"
+    )
     maintain(
         repo,
-        "criterion:allow_owned_note",
+        "criterion:allow_owned_document",
         "update",
         "Reconciled wording",
         "agent",
@@ -273,7 +285,7 @@ def test_nested_maintenance_preserves_unrelated_extensions_and_markdown(repo: Pa
     result = crawl(repo)
     from forge_model.queries import records
 
-    criterion = records(result)["criterion:allow_owned_note"]
+    criterion = records(result)["criterion:allow_owned_document"]
     assert criterion["extensions"]["com.example.extra"] == {"untouched": [1, "two"]}
     assert path.read_text().split("\n---\n", 1)[1] == original_body
 
@@ -298,9 +310,11 @@ def test_retired_records_do_not_participate_in_live_trace(repo: Path) -> None:
     replace_code(repo)
     result = crawl(repo)
     with pytest.raises(ModelInputError, match="retired"):
-        trace(result, "decision:scope_note_reads")
-    traced = trace(result, "code:fetch_owned_note", "upstream")
-    assert all(row["ref"] != "decision:scope_note_reads" for row in traced["paths"]["upstream"])
+        trace(result, "decision:scope_knowledge_reads")
+    traced = trace(result, "code:fetch_owned_document", "upstream")
+    assert all(
+        row["ref"] != "decision:scope_knowledge_reads" for row in traced["paths"]["upstream"]
+    )
 
 
 def test_dependency_cycles_terminate_and_never_return_the_origin(repo: Path) -> None:
@@ -308,26 +322,34 @@ def test_dependency_cycles_terminate_and_never_return_the_origin(repo: Path) -> 
     result = crawl(repo)
     result.links.extend(
         [
-            {"from": "component:note_repository", "to": "code:fetch_note", "relation": "uses_type"},
-            {"from": "code:fetch_note", "to": "component:note_repository", "relation": "uses_type"},
+            {
+                "from": "component:knowledge_repository",
+                "to": "code:read_document",
+                "relation": "uses_type",
+            },
+            {
+                "from": "code:read_document",
+                "to": "component:knowledge_repository",
+                "relation": "uses_type",
+            },
         ]
     )
-    report = trace(result, "code:fetch_note")
+    report = trace(result, "code:read_document")
     for rows in report["paths"].values():
-        assert all(row["ref"] != "code:fetch_note" for row in rows)
+        assert all(row["ref"] != "code:read_document" for row in rows)
         assert len({row["ref"] for row in rows}) == len(rows)
 
 
 def test_scoped_review_queue_only_contains_selected_dependants(repo: Path) -> None:
     """A selected leaf can be reviewed without unrelated model onboarding work."""
     result = crawl(repo)
-    report = reviews(result, scope="code:fetch_note")
-    assert report["scope"] == "code:fetch_note"
-    assert "code:fetch_note" in {row["ref"] for row in report["items"]}
-    assert "system:team_notes" not in {row["ref"] for row in report["items"]}
-    run = cli(repo, "reviews", "--ref", "code:fetch_note", "--check")
+    report = reviews(result, scope="code:read_document")
+    assert report["scope"] == "code:read_document"
+    assert "code:read_document" in {row["ref"] for row in report["items"]}
+    assert "system:forge_workspace" not in {row["ref"] for row in report["items"]}
+    run = cli(repo, "reviews", "--ref", "code:read_document", "--check")
     assert run.returncode == 1
-    assert json.loads(run.stdout)["scope"] == "code:fetch_note"
+    assert json.loads(run.stdout)["scope"] == "code:read_document"
 
 
 def test_snapshot_cannot_hide_dependencies_with_a_stale_link_index(

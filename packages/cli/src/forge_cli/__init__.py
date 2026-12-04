@@ -1,4 +1,4 @@
-"""Forge V4 command-line workbench."""
+"""Forge command-line workbench."""
 
 __version__ = "0.1.0"
 

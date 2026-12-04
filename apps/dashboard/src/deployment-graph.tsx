@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { Background, Controls, ReactFlow, getViewportForBounds, useNodesInitialized, useReactFlow,  type Edge, type Node, type NodeProps } from "@xyflow/react";
+import { Background, ReactFlow, getViewportForBounds, useNodesInitialized, useReactFlow,  type Edge, type Node, type NodeProps } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Server, Globe, Database, Cog, AppWindow } from "lucide-react";
 import { checkedAgo } from "./observation-controls";
 import type { Snapshot } from "./data";
 import { deploymentHealth, deploymentModel, type DeploymentTarget } from "./deployment-model";
+import { ViewControls } from "./c1-page";
 
 export function deploymentStatus(target: DeploymentTarget): { label: string; color: string } {
   const observation = target.lastCheck ?? target.check;
@@ -97,7 +98,7 @@ export function DeploymentGraph({snapshot,environment,selection,select}: {snapsh
   return <div ref={pane} aria-label="Deployment graph" className="relative min-h-[520px] flex-1 lg:min-h-0">
     <div className="absolute inset-0"><ReactFlow key={environment} nodes={nodes} edges={graph.edges} nodeTypes={nodeTypes} fitView fitViewOptions={{padding:0.12}} minZoom={0.08} maxZoom={1.5} nodesDraggable={false} nodesConnectable={false} onPaneClick={()=>select("")} proOptions={{hideAttribution:true}}>
       <FitDeploymentGraph pane={pane} bounds={bounds} layout={graph.nodes.map(node=>`${node.id}:${node.position.x}:${node.position.y}`).join("|")} />
-      <Background gap={24} size={1} color="var(--border)" /><Controls showInteractive={false} />
+      <Background gap={24} size={1} color="var(--border)" /><ViewControls bounds={bounds} />
     </ReactFlow></div>
     {!graph.targets.length && <p className="absolute left-8 top-24 text-sm text-muted-foreground">No targets declared for this environment.</p>}
   </div>;

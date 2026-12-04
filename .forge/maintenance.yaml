@@ -1,0 +1,17 @@
+{
+  "agent": "codex",
+  "controller": {
+    "environment": "local-audit",
+    "environment_variables": [
+      "CODEX_HOME",
+      "XDG_CONFIG_HOME",
+      "XDG_CACHE_HOME"
+    ],
+    "operation": "maintain/forge"
+  },
+  "enabled": true,
+  "interval_seconds": 600,
+  "targets": {},
+  "verification": {},
+  "version": 1
+}

@@ -1,0 +1,46 @@
+schema_version: 1.0.0
+system:
+  id: forge_workspace
+  name: Forge Workspace
+  purpose: Model how Forge scopes project knowledge, reviews architecture changes, and assembles context
+    for coding agents.
+  boundary: Isolated Forge workspace reference. Executable Python helpers cover JSON knowledge reads and
+    selected policies. The root repository model is authoritative for the shipped Forge product; illustrative
+    adapters here are not deployment evidence.
+  actors:
+  - id: member
+    name: Member
+    kind: person
+    role: Reads knowledge documents in their project, finds project decisions, and follows shared references.
+      Cannot access another project's knowledge documents.
+  - id: editor
+    name: Editor
+    kind: person
+    role: Drafts and revises project knowledge documents, adds supporting references, and submits changes
+      for review before they are published to the project.
+  - id: reviewer
+    name: Reviewer
+    kind: person
+    role: Reviews proposed changes for accuracy and sensitive content, requests corrections, and approves
+      knowledge documents for inclusion in agent context within their project.
+  - id: context_scheduler
+    name: Context scheduler
+    kind: system
+    role: Requests a context refresh of newly published knowledge documents for each project. Operates
+      with a project-scoped service identity and cannot change knowledge documents.
+  external_systems:
+  - id: forge_account_service
+    name: Forge account service
+    purpose: Authorizes account and project membership for connected Forge installations.
+    interaction: Illustrative account-pairing boundary. The local example accepts a project identifier;
+      it does not implement authentication.
+  - id: native_test_runner
+    name: Native verification runner
+    purpose: Executes project-owned validation commands and returns native reports.
+    interaction: Illustrative command boundary. Local retry policy models acceptance of a job, which is
+      distinct from verification passing. No runner command is executed by these policy helpers.
+  - id: evidence_archive
+    name: Retained Forge evidence
+    purpose: Retains immutable verification artifacts separately from the live knowledge index.
+    interaction: Illustrative retention boundary with project-scoped artifact paths and stable job identities.
+      No artifact adapter is implemented here.

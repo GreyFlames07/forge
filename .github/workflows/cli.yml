@@ -1,14 +1,21 @@
 name: Workbench CLI validation
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   cli:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
         python-version: ['3.11', '3.14']
     steps:
       - uses: actions/checkout@v4
@@ -22,4 +29,24 @@ jobs:
           cache-dependency-path: apps/dashboard/package-lock.json
       - run: make cli-install
       - run: npm --prefix apps/dashboard ci
-      - run: make cli-check
+      - run: python scripts/run_product_check.py cli cross-product
+
+  macos-compatibility:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+      - run: make cli-install
+      - run: npm --prefix apps/dashboard ci
+      - run: python scripts/run_product_check.py cli cross-product

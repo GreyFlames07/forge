@@ -8,7 +8,7 @@ from forge_model.engine import apply_update_freshness, upstream_dependencies
 from forge_model.types import Result
 from forge_model.validation import entries
 
-EXAMPLE = Path(__file__).resolve().parents[3] / "examples/team_notes"
+EXAMPLE = Path(__file__).resolve().parents[3] / "examples/forge_workspace"
 
 
 def model_result() -> Result:
@@ -32,10 +32,10 @@ def test_upstream_update_reaches_criterion_test_and_decision_target() -> None:
     """A requirement timestamp triggers review through multiple dependency paths."""
     result = model_result()
     records = {ref: record for ref, record, _ in entries(result.model)}
-    records["requirement:tenant_isolation"]["updated_at"] = "2026-10-28T12:00:00Z"
+    records["requirement:project_isolation"]["updated_at"] = "2026-10-28T12:00:00Z"
     dependencies = upstream_dependencies(result)
-    affected = {ref for ref in dependencies if "requirement:tenant_isolation" in dependencies[ref]}
-    assert "code:fetch_note" in affected
+    affected = {ref for ref in dependencies if "requirement:project_isolation" in dependencies[ref]}
+    assert "code:read_document" in affected
     assert any(ref.startswith("test_case:") for ref in affected)
     assert any(ref.startswith("criterion:") for ref in affected)
     apply_update_freshness(result, dependencies)
@@ -50,20 +50,20 @@ def test_later_downstream_edit_does_not_claim_review() -> None:
     """A newer downstream timestamp addresses age but is not review evidence."""
     result = model_result()
     records = {ref: record for ref, record, _ in entries(result.model)}
-    records["requirement:tenant_isolation"]["updated_at"] = "2026-10-28T12:00:00Z"
-    records["code:fetch_note"]["updated_at"] = "2026-10-28T13:00:00Z"
+    records["requirement:project_isolation"]["updated_at"] = "2026-10-28T12:00:00Z"
+    records["code:read_document"]["updated_at"] = "2026-10-28T13:00:00Z"
     apply_update_freshness(result, upstream_dependencies(result))
-    assert result.freshness["code:fetch_note"] == "unreviewed"
+    assert result.freshness["code:read_document"] == "unreviewed"
 
 
 def test_timestamp_offsets_and_explicit_review() -> None:
     """Equivalent timezone offsets compare correctly; a later review addresses age."""
     result = model_result()
     records = {ref: record for ref, record, _ in entries(result.model)}
-    records["requirement:tenant_isolation"]["updated_at"] = "2026-10-28T12:00:00Z"
-    records["code:fetch_note"]["reviewed_at"] = "2026-10-28T09:00:00-04:00"
+    records["requirement:project_isolation"]["updated_at"] = "2026-10-28T12:00:00Z"
+    records["code:read_document"]["reviewed_at"] = "2026-10-28T09:00:00-04:00"
     apply_update_freshness(result, upstream_dependencies(result))
-    assert not any(f.ref == "code:fetch_note" for f in result.findings)
+    assert not any(f.ref == "code:read_document" for f in result.findings)
 
 
 def test_own_update_after_review_requires_review() -> None:

@@ -2,7 +2,7 @@ import { databaseOptions } from "./database";
 import "dotenv/config";
 import { readFile, readdir } from "node:fs/promises";
 import { Pool } from "pg";
-import { transaction } from "./billing";
+import { applyMigrations } from "./migration-ledger";
 if (!process.env.MIGRATION_DATABASE_URL)
   throw new Error("MIGRATION_DATABASE_URL is required.");
 const pool = new Pool(
@@ -13,11 +13,15 @@ try {
   const migrations = (await readdir(directory))
     .filter((file) => /^\d+_.*\.sql$/.test(file))
     .sort();
-  await transaction(pool, async (db) => {
-    await db.query("SELECT pg_advisory_xact_lock(497415)");
-    for (const file of migrations)
-      await db.query(await readFile(new URL(file, directory), "utf8"));
-  });
+  await applyMigrations(
+    pool,
+    await Promise.all(
+      migrations.map(async (name) => ({
+        name,
+        sql: await readFile(new URL(name, directory), "utf8"),
+      })),
+    ),
+  );
   console.log("Commercial schema migration complete.");
 } finally {
   await pool.end();

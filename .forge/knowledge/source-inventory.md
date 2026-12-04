@@ -7,11 +7,12 @@ relates_to:
 ---
 # Source inventory
 
-The product runtime has five containers declared in `.forge/containers.yaml`.
+The product runtime has four containers declared in `.forge/containers.yaml`.
 The CLI and local server own `packages/cli/src/forge_cli`; the shared model library
 is in `packages/model/src/forge_model`. Development adapters in `apps/dashboard/server`
-proxy to that local server. The dashboard browser uses `apps/dashboard/src`.
-The cloud backend uses `apps/dashboard/backend` and `apps/dashboard/auth`.
+proxy to that local server. The repository-owned audit adapter in
+`.forge/scripts/maintain` executes through the CLI's configured controller boundary. The dashboard browser uses `apps/dashboard/src`.
+Cloud dashboard sources are deferred under `future-updates/cloud-dashboard`.
 Commercial browser and API sources remain in `apps/marketing/src` and
 `apps/marketing/server`. Shared libraries are source dependencies, not separately
 deployed services.

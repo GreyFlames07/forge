@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "audit_interval_seconds": 21600,
+  "max_agents_per_day": 2,
+  "max_pending": 3,
+  "max_jobs": 20,
+  "agent_timeout_seconds": 1200,
+  "checks": [
+    "cross-product",
+    "python-boundaries",
+    "dashboard-boundaries",
+    "marketing-boundaries"
+  ],
+  "verification_checks": [
+    "model",
+    "cli",
+    "cross-product",
+    "python-boundaries",
+    "dashboard-boundaries",
+    "marketing-boundaries"
+  ]
+}

@@ -132,6 +132,10 @@ def compare(before: Result, after: Result) -> dict[str, Any]:
     old, new = records(before), records(after)
     old_files, new_files = before.source.get("files"), after.source.get("files")
     source_available = old_files is not None and new_files is not None
+    before_method = [f.message for f in before.findings if f.code == "repository_inventory"]
+    after_method = [f.message for f in after.findings if f.code == "repository_inventory"]
+    if before_method != after_method:
+        source_available = False
     files = (
         sorted(
             k

@@ -10,7 +10,7 @@ const snapshot = {
       { id: 'isolation', name: 'Tenant isolation', statement: 'Protect tenant records.', acceptance_criteria: [{ id: 'deny', description: 'Deny foreign records.' }] },
       { id: 'missing', name: 'Missing coverage', acceptance_criteria: [{ id: 'gap', description: 'An unmapped criterion.' }] },
     ] }],
-    test_case: [{ id: 'denial', name: 'Reject foreign reads', description: 'Create a foreign note, request it as another organization, and assert denial without note content.', symbol: 'test_foreign_read', file: 'tests/access.py', verifies: [{ criterion: 'criterion:deny', description: 'Checks a known foreign ID.' }] }],
+    test_case: [{ id: 'denial', name: 'Reject foreign reads', description: 'Create a foreign note, request it as another project, and assert denial without note content.', symbol: 'test_foreign_read', file: 'tests/access.py', verifies: [{ criterion: 'criterion:deny', description: 'Checks a known foreign ID.' }] }],
   }, findings: [], links: [], locations: {}, sources: {}, source_errors: {}, freshness: {}, source: {},
 };
 test('traces requirements to authored tests and keeps controls inside the viewport', async ({ page }) => {

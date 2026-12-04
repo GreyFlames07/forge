@@ -1,7 +1,12 @@
 name: Marketing validation
 on:
   push:
+    branches: [main]
   pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -16,9 +21,11 @@ jobs:
           cache-dependency-path: apps/marketing/package-lock.json
       - run: npm --prefix apps/marketing ci
       - run: npm --prefix apps/marketing exec -- playwright install --with-deps chromium
-      - run: npm --prefix apps/marketing run test:integration
-      - run: npm --prefix apps/marketing run build
-      - run: npm --prefix apps/marketing run test:browser
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: make model-install
+      - run: python scripts/run_product_check.py marketing-integration marketing-build marketing-browser marketing-boundaries
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

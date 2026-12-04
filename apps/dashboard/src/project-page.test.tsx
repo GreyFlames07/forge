@@ -22,14 +22,16 @@ it('creates a ticket with stable acceptance identifiers through the API',async()
   const user=userEvent.setup();
   await user.click(screen.getByRole('button',{name:'New ticket'}));
   expect(document.querySelector('select:not([aria-hidden="true"])')).toBeNull();
-  for (const [label, option] of [['Type','bug'], ['Priority','high'], ['Agent','Claude Code CLI']]) {
+  expect(screen.getByRole('heading',{name:'New ticket'})).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Start agent'})).not.toBeInTheDocument();
+  for (const [label, option] of [['Type','bug'], ['Priority','high']]) {
     await user.click(within(screen.getByRole('region',{name:'Ticket details'})).getByRole('combobox',{name:label}));
     await user.click(await screen.findByRole('option',{name:option}));
   }
   await user.type(screen.getByLabelText('Title'), 'Repair persistence');
   await user.click(screen.getByRole('button',{name:'Add criterion'}));
   await user.type(screen.getByLabelText('AC1'),'Notes survive reload');
-  await user.click(screen.getByRole('button',{name:'Save ticket'}));
+  await user.click(screen.getByRole('button',{name:'Create ticket'}));
   await waitFor(()=>expect(fetcher.mock.calls.some(call=>call[1].body && JSON.parse(call[1].body).action==='save')).toBe(true));
   const payload=JSON.parse(fetcher.mock.calls.find(call=>call[1].body && JSON.parse(call[1].body).action==='save')![1].body);
   expect(payload.ticket.acceptance).toEqual([{id:'AC1',description:'Notes survive reload'}]);
@@ -168,4 +170,27 @@ it('loads the current model revision before assessing linked ticket evidence on 
   await user.click(await screen.findByText('Direct entry'));
   await waitFor(()=>expect(screen.getByRole('region',{name:'Ticket details'})).toHaveTextContent('Verification incomplete · 1/2 acceptance checks'));
   expect(within(screen.getByRole('table')).getByText('passed')).toBeInTheDocument();
+});
+
+it('opens a new ticket in the selected board column', async()=>{
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({tickets:[],launches:[],connectors:[]})}));
+  render(<ProjectPage/>);
+  await screen.findByRole('region',{name:'Ticket board'});
+  const user=userEvent.setup();
+  await user.click(screen.getByRole('button',{name:'Add ticket to In progress'}));
+  expect(within(screen.getByRole('region',{name:'Ticket details'})).getByRole('combobox',{name:'Status'})).toHaveTextContent('in progress');
+  expect(screen.getByRole('region',{name:'Ticket board'})).toBeInTheDocument();
+});
+
+it('places project actions in the shared page header', async()=>{
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({tickets:[],launches:[],connectors:[]})}));
+  const header=document.createElement('header');
+  document.body.appendChild(header);
+  const {unmount}=render(<ProjectPage headerActions={header}/>);
+  await screen.findByRole('region',{name:'Ticket board'});
+  expect(within(header).getByRole('button',{name:'Refresh'})).toBeInTheDocument();
+  await userEvent.setup().click(within(header).getByRole('button',{name:'New ticket'}));
+  expect(screen.getByRole('region',{name:'Ticket details'})).toBeInTheDocument();
+  unmount();
+  header.remove();
 });

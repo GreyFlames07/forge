@@ -52,8 +52,8 @@ const fixture: Snapshot = {
   model: {
     system: {
       id: "notes",
-      name: "Team Notes",
-      purpose: "Share team notes.",
+      name: "Forge Workspace",
+      purpose: "Share Forge workspace.",
       boundary: "Owns notes, not identity.",
       actors: [
         {
@@ -79,7 +79,7 @@ const fixture: Snapshot = {
   locations: { "system:notes": { file: ".forge/system.yaml", line: 2 } },
   source: { revision: "abc123", tree_state: "clean" },
   freshness: {},
-  sources: { ".forge/system.yaml": "name: Team Notes" },
+  sources: { ".forge/system.yaml": "name: Forge Workspace" },
   source_errors: {},
 };
 afterEach(() => { window.history.replaceState({}, "", "/"); vi.unstubAllGlobals(); viewport.ready = false; viewport.size = 0; viewport.fitBounds.mockClear(); });
@@ -147,7 +147,7 @@ describe("C1 model context", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(fixture)));
     const user = userEvent.setup();
     render(<C1Page theme="light" />);
-    await screen.findByRole("button", { name: "Inspect Team Notes" });
+    await screen.findByRole("button", { name: "Inspect Forge Workspace" });
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Inspect Member" }),
@@ -180,7 +180,7 @@ describe("C1 model context", () => {
     const user = userEvent.setup();
     render(<C1Page theme="light" onOpenContainers={open} />);
     const system = await screen.findByRole("button", {
-      name: "Inspect Team Notes",
+      name: "Inspect Forge Workspace",
     });
     await user.click(system);
     expect(open).not.toHaveBeenCalled();
@@ -200,7 +200,7 @@ describe("C1 model context", () => {
     const back = vi.fn();
     const user = userEvent.setup();
     render(<C1Page theme="light" mode="containers" onOpenArchitecture={back} />);
-    const boundary = await screen.findByRole("button", { name: "System boundary: Team Notes" });
+    const boundary = await screen.findByRole("button", { name: "System boundary: Forge Workspace" });
     await user.click(boundary);
     expect(back).not.toHaveBeenCalled();
     await user.dblClick(screen.getByRole("button", { name: "Inspect Application" }));
@@ -231,7 +231,7 @@ describe("C1 model context", () => {
             name: "Database",
             system: "system:notes",
             kind: "database",
-            technology: "SQLite",
+            technology: "JSON files",
             responsibilities: ["Persist notes."],
             source_roots: [],
           },
@@ -312,7 +312,7 @@ describe("C1 model context", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Inspect Database" }),
     );
-    expect(screen.getByText("SQLite")).toBeVisible();
+    expect(screen.getByText("JSON files")).toBeVisible();
     expect(screen.getByText("Persist notes.").tagName).toBe("LI");
     await userEvent.click(
       screen.getByRole("combobox", { name: "Container flow" }),
@@ -321,7 +321,7 @@ describe("C1 model context", () => {
     expect(
       screen.getByRole("button", { name: "Inspect Database" }),
     ).toBeVisible();
-    expect(screen.getByText("SQLite")).toBeVisible();
+    expect(screen.getByText("JSON files")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Inspect Identity service" }),
     ).toBeVisible();
@@ -362,7 +362,7 @@ describe("C1 model context", () => {
         expect(screen.getByText("Identity available → 2. Verify").closest("li")).toHaveAttribute("data-highlight", "branch");
       }
       await userEvent.click(screen.getByRole("button", { name: "Inspect Database" }));
-      expect(screen.getByText("SQLite")).toBeVisible();
+      expect(screen.getByText("JSON files")).toBeVisible();
       expect(screen.queryByText("Verified session.")).not.toBeInTheDocument();
     }
     await userEvent.click(screen.getByRole("button", { name: "View ending: 2. Verify" }));
@@ -531,11 +531,11 @@ describe("C1 model context", () => {
     render(<C1Page theme="light" />);
     await screen.findByText("Offline");
     await user.click(screen.getByRole("button", { name: "Refresh model" }));
-    await screen.findByRole("button", { name: "Inspect Team Notes" });
+    await screen.findByRole("button", { name: "Inspect Forge Workspace" });
     await user.click(screen.getByRole("button", { name: "Refresh model" }));
     await screen.findByText(/Refresh failed. Showing the last loaded snapshot/);
     expect(
-      screen.getByRole("button", { name: "Inspect Team Notes" }),
+      screen.getByRole("button", { name: "Inspect Forge Workspace" }),
     ).toBeVisible();
   });
   it("shows missing system and malformed snapshot states", async () => {

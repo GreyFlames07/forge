@@ -6,12 +6,17 @@ LEGACY_TARGETS := lint typecheck test compile build verify-package smoke-init ch
 .PHONY: help legacy-install $(LEGACY_TARGETS) $(addprefix legacy-,$(LEGACY_TARGETS))
 
 help:
-	@echo "Forge V4 scaffold: see docs/v4-product-plan.md"
+	@echo "Forge scaffold: see docs/product-plan.md"
 	@echo "make legacy-install  - prepare the archived development environment"
 	@echo "make legacy-check    - verify the archived package"
-	@echo "make marketing-dev / marketing-check - V4 marketing prototype"
+	@echo "make marketing-dev / marketing-check - Forge marketing prototype"
 	@echo "make model-install / model-check - product model schemas, extraction and validation"
-	@echo "make cli-install / cli-check - V4 command-line workbench and runner"
+	@echo "make cli-install / cli-check - Forge command-line workbench and runner"
+	@echo "make product-check - all product checks from .forge/checks.yaml (not legacy)"
+
+.PHONY: product-check
+product-check:
+	$(PYTHON) scripts/run_product_check.py
 
 legacy-install:
 	$(PYTHON) -m venv $(LEGACY_DIR)/.venv
@@ -37,10 +42,8 @@ marketing-check: marketing-test marketing-build
 dashboard-dev:
 	npm --prefix apps/dashboard run dev -- --port 4174 --strictPort
 dashboard-test:
-	$(MODEL_BIN)/ruff check --config packages/cli/pyproject.toml apps/dashboard/backend/*.py
 	npm --prefix apps/dashboard test
-	npm --prefix apps/dashboard run test:server
-	PYTHONPATH=packages/model/src:packages/cli/src packages/model/.venv/bin/python -m pytest apps/dashboard/server/test_export_model.py apps/dashboard/backend/test_*.py -q
+	PYTHONPATH=packages/model/src:packages/cli/src packages/model/.venv/bin/python -m pytest apps/dashboard/server/test_export_model.py -q
 dashboard-build:
 	npm --prefix apps/dashboard run build
 dashboard-browser-test:
@@ -60,18 +63,18 @@ model-lint:
 model-typecheck:
 	$(MODEL_BIN)/mypy --config-file packages/model/pyproject.toml packages/model/src
 model-test:
-	$(MODEL_BIN)/pytest packages/model/tests examples/team_notes/tests examples/model_evolution/tests -q
+	$(MODEL_BIN)/pytest packages/model/tests examples/forge_workspace/tests examples/model_evolution/tests -q
 model-build:
 	$(MODEL_PYTHON) -m build packages/model
 model-smoke:
-	$(MODEL_PYTHON) -m forge_model examples/team_notes > /dev/null
+	$(MODEL_PYTHON) -m forge_model examples/forge_workspace > /dev/null
 	$(MODEL_PYTHON) examples/model_evolution/scenario.py > /dev/null
 	$(MODEL_PYTHON) -m forge_model . > /dev/null
 model-package-check: model-build
 	$(MODEL_PYTHON) scripts/verify_model_package.py
 model-check: model-lint model-typecheck model-test model-smoke model-package-check
 
-# V4 workbench CLI; never forwards to the legacy implementation.
+# Forge workbench CLI; never forwards to the legacy implementation.
 CLI_PYTHON := packages/cli/.venv/bin/python
 CLI_BIN := packages/cli/.venv/bin
 .PHONY: cli-install cli-lint cli-typecheck cli-assets cli-test cli-build cli-package-check cli-check
@@ -83,8 +86,8 @@ cli-lint:
 	$(CLI_PYTHON) scripts/sync_skill_model_reference.py --check
 	$(CLI_BIN)/ruff check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/sync_skill_model_reference.py
 	$(CLI_BIN)/ruff format --check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/sync_skill_model_reference.py
-	$(CLI_BIN)/ruff check --config packages/cli/pyproject.toml scripts/prepare_release.py scripts/register_dashboard_app.py
-	$(CLI_BIN)/ruff format --check --config packages/cli/pyproject.toml scripts/prepare_release.py scripts/register_dashboard_app.py
+	$(CLI_BIN)/ruff check --config packages/cli/pyproject.toml scripts/prepare_release.py
+	$(CLI_BIN)/ruff format --check --config packages/cli/pyproject.toml scripts/prepare_release.py
 cli-typecheck:
 	MYPYPATH=packages/model/src $(CLI_BIN)/mypy --config-file packages/cli/pyproject.toml packages/cli/src
 cli-assets:

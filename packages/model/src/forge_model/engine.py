@@ -293,9 +293,21 @@ def crawl(
         )
         for f in result.findings
     ]
-    result.source["files"] = dict(sorted(repository.read_hashes.items()))
+    from .inventory import fingerprints
+
+    result.source["files"] = dict(sorted(fingerprints(repository).items()))
+    if repository.git("rev-parse", "--is-inside-work-tree").strip():
+        result.findings.append(
+            Finding(
+                "repository_inventory",
+                "",
+                "sha256-mode-v1: Git-owned and nonignored paths; "
+                "submodules are identity boundaries, not recursive coverage",
+                "info",
+            )
+        )
     result.source["input_digest"] = hashlib.sha256(
-        json.dumps(repository.read_hashes, sort_keys=True).encode()
+        json.dumps(result.source["files"], sort_keys=True).encode()
     ).hexdigest()
     result.source["model_digest"] = hashlib.sha256(
         json.dumps(result.model, sort_keys=True, separators=(",", ":")).encode()

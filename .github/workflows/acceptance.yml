@@ -1,0 +1,37 @@
+name: Maintainer acceptance controls
+on:
+  pull_request:
+  pull_request_review:
+    types: [submitted, dismissed]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  protected-acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      # Execute the trusted base's gate, never a candidate's edited approval code.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify trusted gate is established
+        run: |
+          if [ ! -f packages/cli/src/forge_cli/governance.py ]; then
+            echo "Acceptance gate bootstrap requires maintainer review before activation."
+            exit 1
+          fi
+      - run: make cli-install
+      - name: Read candidate and native review controls
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh auth setup-git
+          git fetch --no-tags origin "$HEAD_SHA"
+          packages/cli/.venv/bin/forge maintenance controls --pr "$PR_NUMBER" --json

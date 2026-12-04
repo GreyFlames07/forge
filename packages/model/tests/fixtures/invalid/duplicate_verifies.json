@@ -6,11 +6,11 @@
   ],
   "value": [
     {
-      "criterion": "criterion:allow_owned_note",
+      "criterion": "criterion:allow_owned_document",
       "description": "a"
     },
     {
-      "criterion": "criterion:allow_owned_note",
+      "criterion": "criterion:allow_owned_document",
       "description": "b"
     }
   ],

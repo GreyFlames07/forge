@@ -189,17 +189,26 @@ def test_packaged_dashboard_observes_and_exports(monitored: Path) -> None:
         with urlopen(base + "/api/forge/monitoring", timeout=5) as response:
             status = json.load(response)
         assert status["completed_at"] > 0 and not status["running"]
-        assert "settings" not in status
+        assert status["settings"]["interval_seconds"] == 60
+        with urlopen(
+            Request(
+                base + "/api/forge/monitoring",
+                data=b'{"interval_seconds":60,"environments":["dev"]}',
+                headers=headers,
+            ),
+            timeout=5,
+        ) as response:
+            assert json.load(response)["settings"]["environments"] == ["dev"]
         with pytest.raises(HTTPError) as error:
             urlopen(
                 Request(
                     base + "/api/forge/monitoring",
-                    data=b'{"interval_seconds":60,"environments":["dev"]}',
+                    data=b'{"interval_seconds":1,"environments":["dev"]}',
                     headers=headers,
                 ),
                 timeout=5,
             )
-        assert error.value.code == 404
+        assert error.value.code == 400
         with urlopen(base + "/forge-model.json", timeout=10) as response:
             snapshot = json.load(response)
         assert snapshot["deployment_evidence"]["records"][0]["environment"] == "staging"
@@ -259,3 +268,32 @@ def test_observation_service_runs_only_explicit_checks(monitored: Path) -> None:
             service.check("dev")
     finally:
         service.lock.release()
+
+
+def test_scheduler_runs_only_configured_environments_and_stops(monitored: Path) -> None:
+    from forge_cli.observation_service import ObservationService
+    from forge_cli.store import Store
+
+    service = ObservationService(monitored)
+    original = json.loads((monitored / ".forge/settings.json").read_text())
+    assert service.update_settings({"interval_seconds": 10, "environments": ["dev"]}) == {
+        "interval_seconds": 10,
+        "environments": ["dev"],
+    }
+    assert (
+        json.loads((monitored / ".forge/settings.json").read_text())["model"] == original["model"]
+    )
+    with pytest.raises(ValueError):
+        service.update_settings({"interval_seconds": 10, "environments": ["unknown"]})
+    service.start()
+    try:
+        deadline = time.monotonic() + 16
+        while service.completed == 0 and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert service.completed > 0
+        assert [run["environment"] for run in Store(monitored).list()] == ["dev"]
+    finally:
+        service.close()
+        assert service.thread is not None
+        service.thread.join(timeout=3)
+        assert not service.thread.is_alive()

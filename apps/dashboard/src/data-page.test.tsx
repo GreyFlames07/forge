@@ -19,11 +19,11 @@ const snapshot: Snapshot = {
     container: [{ id: "db", name: "Database" }],
     component: [{ id: "repo", name: "Repository", container: "container:db" }],
     entity: [
-      { id: "note", name: "Note", owner: "component:repo", canonical_structure: "data_structure:note", description: "Organization-owned note.", lifecycle: { states: ["active", "archived"], transitions: [{ from: "active", to: "archived", condition: "Owner archives it." }] } },
+      { id: "note", name: "Note", owner: "component:repo", canonical_structure: "data_structure:note", description: "Project-owned note.", lifecycle: { states: ["active", "archived"], transitions: [{ from: "active", to: "archived", condition: "Owner archives it." }] } },
       { id: "unmapped", name: "Unmapped", owner: "container:db" },
     ],
     data_structure: [{ id: "note", name: "Note record", component: "component:repo", entity: "entity:note", kind: "record", definition: { fields: [{ name: "body", type: "string", required: true, constraints: ["Must not be blank."] }, { name: "tags", type: { array: "string" }, required: false }] } }],
-    storage: [{ id: "notes", name: "Notes table", entity: "entity:note", structure: "data_structure:note", owner: "component:repo", store: "container:db", kind: "relational", location: { table: "notes" }, access_patterns: ["Read by organization."] }],
+    storage: [{ id: "notes", name: "Notes table", entity: "entity:note", structure: "data_structure:note", owner: "component:repo", store: "container:db", kind: "relational", location: { table: "notes" }, access_patterns: ["Read by project."] }],
   },
   links: [
     { from: "entity:note", to: "data_structure:note", relation: "canonical_structure" },
@@ -78,11 +78,11 @@ it("preserves entity selection across diagram and sortable table views", async (
   await user.click(screen.getByRole("button", { name: "Lifecycle" }));
   expect(screen.getByText("Owner archives it.")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Storage details" })).not.toBeInTheDocument();
-  expect(screen.queryByText("Read by organization.")).not.toBeInTheDocument();
+  expect(screen.queryByText("Read by project.")).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Storage" }));
   expect(screen.getByRole("link", { name: "Repository" })).toHaveAttribute("href", "?page=Components&record=component%3Arepo&container=container%3Adb");
   expect(screen.getByText("Must not be blank.")).toBeVisible();
-  expect(screen.getByText("Read by organization.")).toBeVisible();
+  expect(screen.getByText("Read by project.")).toBeVisible();
   await user.click(screen.getByRole("tab", { name: "Table" }));
   expect(await screen.findByRole("table", { name: "Entities" })).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Unmapped" }));
@@ -160,7 +160,7 @@ it("labels a required single reference as one without assigning reverse multipli
 it("keeps structure, field status, storage summaries and related decisions accessible", async () => {
   const detailed = structuredClone(snapshot);
   (detailed.model.data_structure as Record<string, unknown>[])[0].description = "Stored note representation.";
-  (detailed.model.storage as Record<string, unknown>[])[0].description = "Organization-scoped persistence.";
+  (detailed.model.storage as Record<string, unknown>[])[0].description = "Project-scoped persistence.";
   detailed.model.decision = [{ id: "local", from: "entity:note", to: "container:db", description: "Keep persistence local." }];
   detailed.links.push({ from: "entity:note", to: "entity:unmapped", relation: "references" });
   window.history.replaceState({}, "", "/?data=entity:note");
@@ -175,7 +175,7 @@ it("keeps structure, field status, storage summaries and related decisions acces
   expect(screen.getByText("Required")).toBeVisible();
   expect(screen.getByText("Optional")).toBeVisible();
   expect(screen.getByRole("heading", { name: "Notes table" })).toBeVisible();
-  expect(screen.getByText("Organization-scoped persistence.")).toBeVisible();
+  expect(screen.getByText("Project-scoped persistence.")).toBeVisible();
   const related = screen.getByRole("button", { name: "Related records (2)" });
   expect(related).toHaveAttribute("aria-expanded", "false");
   await userEvent.click(related);

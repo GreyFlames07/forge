@@ -5,7 +5,7 @@ const snapshot = {
     decision: [
       { id: "durability", from: "container:api", to: "container:db", description: "Persist changes atomically." },
       { id: "replication", from: "container:db", to: "container:archive", description: "Retain an archive." },
-      { id: "isolation", from: "container:api", to: "container:db", description: "Scope reads to the organization." },
+      { id: "isolation", from: "container:api", to: "container:db", description: "Scope reads to the project." },
     ],
   }, links: [], findings: [], locations: {}, sources: {}, source_errors: {}, freshness: {}, source: {},
 };

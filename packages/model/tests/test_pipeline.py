@@ -8,7 +8,7 @@ import pytest
 from forge_model import crawl, validate_model
 from forge_model.schema import schema_errors
 
-EXAMPLE = Path(__file__).resolve().parents[3] / "examples/team_notes"
+EXAMPLE = Path(__file__).resolve().parents[3] / "examples/forge_workspace"
 
 
 @pytest.fixture
@@ -32,8 +32,8 @@ def test_example_extracts_traceability_without_errors() -> None:
     """The model links a criterion to code through only test-owned links."""
     result = crawl(EXAMPLE)
     assert not [f for f in result.findings if f.severity == "error"]
-    assert result.model["test_case"][0]["file"] == "tests/test_notes.py"
-    criterion = "criterion:prevent_cross_organization_access"
+    assert result.model["test_case"][0]["file"] == "tests/test_knowledge.py"
+    criterion = "criterion:prevent_cross_project_access"
     assert any(e["to"] == criterion and e["relation"] == "verifies" for e in result.links)
     assert (
         "tests" not in result.model["specification"][0]["requirements"][0]["acceptance_criteria"][0]
@@ -70,6 +70,6 @@ def test_scope_override_does_not_merge(model: dict) -> None:
     edges = [
         e
         for e in result.links
-        if e["from"] == "requirement:tenant_isolation" and e["relation"] == "applies_to"
+        if e["from"] == "requirement:project_isolation" and e["relation"] == "applies_to"
     ]
-    assert [e["to"] for e in edges] == ["component:note_repository"]
+    assert [e["to"] for e in edges] == ["component:knowledge_repository"]

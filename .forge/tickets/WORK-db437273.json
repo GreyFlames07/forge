@@ -1,0 +1,20 @@
+{
+  "acceptance": [
+    {
+      "description": "Ticket survives a page reload",
+      "id": "AC1"
+    }
+  ],
+  "delivery": {
+    "base_branch": "main"
+  },
+  "description": "",
+  "id": "WORK-db437273",
+  "model_refs": [],
+  "priority": "normal",
+  "status": "draft",
+  "title": "Browser acceptance narrow-dark 1795571344846",
+  "type": "feature",
+  "verification": {},
+  "version": 1
+}

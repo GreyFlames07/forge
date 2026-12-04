@@ -21,6 +21,29 @@ Apply the shared interview method to unresolved expected behaviour, material bou
 
 ## Workflow
 
+Infrastructure E2E is the primary functionality acceptance obligation. Before
+implementation, author a runnable test for each affected complete user journey
+against the user's configured environment. Exercise the actual browser/API/CLI
+entrypoint, all relevant services/workers/provider sandboxes, persistence and
+fresh-session readback in one connected execution. Browser tests with intercepted
+application/provider responses plus separate database/API tests do not satisfy
+this obligation. Unit and integration tests supplement these journeys.
+
+Record required flow steps, service identities, durable readbacks, native case
+IDs and trace artifacts before running. Each required journey maps to one primary
+native case that executes its full chain; supporting unit/integration cases remain
+separate. Verify the deployed candidate revision.
+Author or reuse the environment's `.forge/scripts/test/<selector>.sh` dispatcher,
+declare it in `.forge/operations.yaml`, and execute acceptance with
+`forge test --<selector>`. Verify discovery, resolved environment, native reports
+and persisted run evidence. Do not claim that a direct native-framework invocation
+also tested Forge's command and script wiring.
+Expose substituted dependencies and missing steps. If target access is absent,
+still author the runnable journey and record the prerequisite as blocked; never
+silently replace it with mocks or call feature functionality verified. Local
+infrastructure is appropriate when it is the actual configured product environment
+(for example Forge's CLI), with its verification scope stated explicitly.
+
 1. Establish criteria, affected flow, exact revision and verification scope. Draft a compact charter for substantial verification: obligations, independent oracle, unit/end-to-end split, environment/dependencies, isolation/cleanup, evidence and known exclusions. Reuse existing native test organisation.
 2. Design direct unit verification of real functions and rules, with explicit expectations, boundary/negative cases and properties where valuable. Isolate dependencies only when needed; do not mock the logic under test.
 3. Exercise critical end-to-end behaviour through real application entrypoints on actual authorised infrastructure with real persistence and relevant service boundaries. A local container stack is real local integration evidence, not proof of hosted deployment. External-provider sandboxes must be real sandboxes, and all substitutes must be disclosed.

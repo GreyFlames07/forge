@@ -6,7 +6,7 @@ test("local preview exports the Forge self-model instead of the bundled example"
   const snapshot = await response.json();
   expect(snapshot.model.system.id).toBe("forge_model");
   expect(snapshot.model.container.map((record: { id: string }) => record.id)).toEqual(
-    ["commercial_api", "commercial_browser", "dashboard_backend", "dashboard_browser", "workbench_cli"],
+    ["commercial_api", "commercial_browser", "dashboard_browser", "workbench_cli"],
   );
   expect(snapshot.findings.filter((finding: { severity: string }) => finding.severity === "error")).toEqual([]);
   expect(snapshot.sources["packages/model/src/forge_model/engine.py"]).toContain("def crawl(");

@@ -7,7 +7,7 @@ Completed 28 October 2026. The four approved foundation deliverables are impleme
 | Deliverable | Location and behavior |
 |---|---|
 | Machine-readable schemas | [`packages/model/schemas/model.schema.json`](../packages/model/schemas/model.schema.json): core `1.0.0` JSON Schema 2020-12 definitions for records, authored envelopes and generated snapshots. Bundled in the installed package. |
-| Generic example | [`examples/team_notes`](../examples/team_notes/README.md): C1–C4, data shapes/storage, flows, specifications, requirements, criteria, decisions and test-owned verification links. SQLite behavior and parallel validation have runnable tests. |
+| Forge workspace example | [`examples/forge_workspace`](../examples/forge_workspace/README.md): C1–C4, data shapes/storage, flows, specifications, requirements, criteria, decisions and test-owned verification links. JSON knowledge-read behavior and parallel validation have runnable tests. |
 | Fixtures and tests | [`packages/model/tests`](../packages/model/tests): valid schema examples, invalid shape/reference/scope/flow fixtures, extraction boundaries, and isolated Git histories for historical links and freshness. |
 | Model engine | [`packages/model/src/forge_model`](../packages/model/src/forge_model): safe YAML/Markdown/source extraction, semantic validation, navigation links, history provenance, freshness and a CLI that can write ignored generated indexes. |
 
@@ -21,7 +21,7 @@ The following checks passed locally against this implementation:
 
 - `make model-check` on Python 3.14.5: Ruff lint and formatting, mypy across nine source files, **166 tests**, example and self-model crawls, source/wheel builds, and isolated wheel installation.
 - Python 3.11: **166 tests passed** using a separate virtual environment and editable package installation.
-- Installed-wheel smoke: bundled schema loaded from the isolated environment and the team-notes example compiled with no error findings while running outside the checkout.
+- Installed-wheel smoke: bundled schema loaded from the isolated environment and the forge-workspace example compiled with no error findings while running outside the checkout.
 - `git diff --check`: no whitespace errors.
 
 The model suite includes the three runnable example tests. These are product-model checks, separate from the archived implementation's checks. The added [CI workflow](../.github/workflows/model.yml) configures Python 3.11–3.14; hosted CI results are not claimed here.
@@ -31,7 +31,7 @@ To reproduce from the repository root:
 ```sh
 make model-install
 make model-check
-packages/model/.venv/bin/forge-model examples/team_notes --write
+packages/model/.venv/bin/forge-model examples/forge_workspace --write
 ```
 
 ## Boundaries for the next stage
@@ -40,7 +40,7 @@ The engine validates structure and relationships, not whether prose requirements
 
 Historical lookup is bounded to 100 commits by default plus explicit reviewed revisions. Missing history is reported rather than treated as a live target. Freshness is conservative for dirty working trees. Input digests cover inspected inputs, not ignored or undiscovered files. Source and tests are never executed by the extractor, and extension code or remote schemas are never loaded automatically.
 
-Dashboard consumption, full product lifecycle/execution contracts, and migration from older formats remain separate work in the [product plan](v4-product-plan.md). This milestone provides the implemented model foundation for those stages.
+Dashboard consumption, full product lifecycle/execution contracts, and migration from older formats remain separate work in the [product plan](product-plan.md). This milestone provides the implemented model foundation for those stages.
 
 ## Freshness follow-up
 

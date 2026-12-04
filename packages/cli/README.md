@@ -1,4 +1,4 @@
-# Forge V4 CLI
+# Forge CLI
 
 See the [test matrix](../../docs/cli-test-matrix.md) for command, malformed-input, concurrency and real-script coverage.
 
@@ -24,7 +24,7 @@ separate full model verification suite. Root `make check` still means archived i
 Release installation uses both the model and CLI wheels from the same release;
 package managers resolve the exact model dependency once these are published.
 `python -m pip uninstall forge-workbench-cli` removes the CLI without deleting
-customer project data or revoking installation identity; deactivate when retiring an installation. Seats belong to organisation members, not installations. Upgrade with the package manager, then `forge update skills`.
+customer project data or revoking installation identity; deactivate when retiring an installation. A subscription belongs to the signed-in account. Upgrade with the package manager, then `forge update skills`.
 
 ## Named scripts
 
@@ -71,15 +71,21 @@ ignored for account-only commands. `forge --version` prints the installed versio
 
 | Command | Specific arguments/options |
 |---|---|
-| `login` | `--org <UUID>`, `--server <website-origin>`, `--no-browser` |
+| `login` | `--server <website-origin>`, `--no-browser` |
 | `logout` | Revokes the CLI session and clears local login credentials |
-| `activate`, `deactivate` | `--org <UUID>`, `--headless`, `--token-stdin` |
+| `activate`, `deactivate` | `--headless`, `--token-stdin` |
 | `license status` | Shows signed cached lease validity/grace |
 | `license refresh` | `--headless`, `--token-stdin` |
-| `init [path]` | `--agent codex\|claude` (repeatable), `--dashboard <url>`, `--dry-run`, `--org <UUID>`, `--project-id <UUID>`, `--name <name>`, `--offline` |
-| `launch` | Mutually exclusive `--local` / `--remote <url>`, `--port <number>`, `--no-browser` |
-| `doctor` | `--remote` |
+| `init [path]` | `--agent codex\|claude` (repeatable), `--dry-run` |
+| `launch` | `--port <number>`, `--no-browser` |
+| `doctor` | Checks local configuration and prerequisites |
 | `status` | `--watch` |
+| `check` | `--base <trusted-policy-revision>`; runs `.forge/checks.yaml`, retaining native logs and source identity; native command success alone does not establish connected infrastructure E2E |
+| `maintenance status` | Runner heartbeat, incident episodes, captured configuration and review packets |
+| `maintenance import-review <project-path>` | Retain a local proposal for dashboard review with `--incident <id>`; imported examples remain separate from running incidents |
+| `maintenance run` | Persistent customer-owned foreground runner; `--once` performs one cycle; use the host's native service manager for unattended operation |
+| `maintenance mode <target> shared\|isolated` | `--expected-digest <digest>` from maintenance status; compare-and-swap per-target verification deployment mode |
+| `maintenance controls` | Optional `--pr <number>`; read authenticated native GitHub branch protection and candidate-specific maintainer review, with unknown access remaining unverified |
 | `update skills` | `--agent codex\|claude` (repeatable), `--dry-run` |
 | `run [operation]` | Optional `--<selector>`, `--list`, execution flags below |
 | `test`, `deploy` | `--<selector>`, `--list`, execution flags below |
@@ -87,7 +93,7 @@ ignored for account-only commands. `forge --version` prints the installed versio
 | `runs inspect <id>` | `--logs`, mutually exclusive `--watch` / `--wait` |
 | `runs cancel <id>` | Request cancellation; acknowledgement is distinct from rollback |
 | `evidence import <directory>` | Import external `result.json` and artifacts; optional `--operation test/dev` selects mappings |
-| `agent context` | `--task <text>`, repeatable `--scope <reference-or-path>`, `--mode plan\|build\|review`, `--format markdown\|json\|yaml`, `--output <path>` |
+| `agent context` | `--task <text>`, repeatable `--scope <reference-or-path>` and `--require-flow <flow-ref>`, `--mode plan\|build\|review`, `--format markdown\|json\|yaml`, `--output <path>` |
 | `model export` | `--format json\|yaml\|html`, `--output <path>` |
 | `diagnostics` | `--output <path>` (default `forge-diagnostics.json`) |
 | `completion bash\|zsh` | Prints a shell script for dynamic selector completion |
@@ -115,20 +121,9 @@ validation; 2 usage/configuration/service failure; 3 unknown execution state; 12
 timeout; 130 cancellation/interruption. A queued/running submission with code 0 is not
 operation success: use `forge runs inspect <id> --wait` in automation.
 
-## GitHub branch viewing
+## Local dashboard
 
-`forge launch --local` serves current working files, including uncommitted changes.
-`forge launch --remote https://viewer.example` opens the GitHub `origin` repository
-and current source branch. Alternatively select OWNER/REPO and a source branch in
-the hosted dashboard. Refresh reads that branch again. Private repositories require
-GitHub sign-in through the same cloud backend. The shared model engine compiles source
-files as data; repository scripts are never executed by cloud viewing.
-
-No publishing command, workflow, dedicated branch or generated manifest is required.
-Existing customer publishing files are not automatically deleted: after migrating,
-remove the old workflow/config/helper through normal repository review. Old snapshot
-branches can be retained for history; they are not used by the new viewer.
-
+`forge launch` opens `http://<project-folder>.forge.localhost:<port>` and serves the current working files, including uncommitted changes, on loopback. Folder names are normalized to a lowercase DNS label. The server also accepts `127.0.0.1` and `localhost`; readiness checks use the loopback IP. Hosted dashboard launch is not supported.
 
 ## Scripts, evidence and local execution
 
@@ -168,13 +163,41 @@ Each script is bound to one environment. The default dev script and observe/dev
 operation metadata both select dev. Add staging.sh or production.sh with matching
 environment bindings as needed; the dashboard selects the corresponding script
 and never falls back to another environment. Failed checks are retained and
-return a failed result. Checks run only on explicit request; Forge has no monitoring scheduler.
-Old monitoring schedule settings are inert and may be removed from settings.json.
+return a failed result. The local dashboard schedules explicitly configured environments
+using `.forge/settings.json` and runs checks only while its server is running. The default
+interval is 60 seconds; configure environments and frequency on the Deployments page.
 
 The local dashboard accepts only explicit same-origin loopback requests for this
 fixed script, with bounded requests and serialized execution. Project scripts are
 trusted code with the local user's permissions; **Check now** is not a sandbox.
 Missing or ambiguous configured scripts reject the check. Hosted viewers never execute local scripts.
+
+## Incident-to-fix maintenance
+
+See the [maintenance operation contract](../../contracts/execution/maintenance.md)
+for project configuration, typed observations, connected infrastructure journeys,
+native agent CLI invocation and review packets. A missing `.forge/maintenance.yaml`
+is disabled. Initialization does not copy Forge's own checks or environments.
+The persistent runner is independent of dashboard lifetime; its **shared/isolated**
+deployment mode is editable from the Deployments page or CLI. It never falls back
+to another environment or automatically merges/deploys to production.
+
+`forge check` records native check results, source stability, configured dependency
+rules and required model reviews. Its local command results do not authenticate a
+maintainer or establish a complete infrastructure journey. Candidate maintenance
+additionally requires actual baseline/candidate deployments, native regression
+reports, all configured user-flow steps/services/readbacks and trace artifacts.
+Failed, skipped, substituted, missing or materially different infrastructure evidence
+cannot produce verified functionality. Changes to acceptance machinery require
+maintainer review under native repository controls.
+
+On **Deployments → Maintenance → Proposal reviews**, open **Review proposal** to read the exact
+baseline/candidate diff, changed files, generated tests, native cases and evidence
+without leaving the dashboard. Retained snapshots survive temporary worktree and
+environment cleanup. Missing or altered evidence is reported as unavailable.
+Review links can include `?page=Maintenance&review=<review-id>`. Repository/provider
+controls still own merge and deployment approval.
+
 
 ## Project and dashboard behavior
 
@@ -184,13 +207,7 @@ business intent. It installs the canonical Forge guidance, architecture, build, 
 edits. Canonical skills, templates, contracts and built dashboard assets are bundled at
 build time, not maintained as duplicate source trees.
 
-The existing dashboard is a UI prototype. Local launch serves that built UI and the
-canonical `/forge-model.json` endpoint (including bounded source previews and deployment evidence)
-on loopback, checking project identity
-before reusing a port. It does not implement hosted multiuser execution controls.
-Hosted launch resolves GitHub origin and the current branch locally. Repository access
-is checked by GitHub on each cloud model request; launch itself does not prove access.
-`doctor --remote` checks the configured backend's `/api/health` endpoint.
+Local launch serves the built dashboard and the canonical `/forge-model.json` endpoint on loopback, checking repository identity before reusing a port. Local operation controls invoke configured repository scripts.
 
 ## Commercial integration boundary
 
@@ -199,16 +216,36 @@ activation/refresh/deactivation clients require a deployed service and provision
 trust keys. No production authority URL or key is invented. Tests use disposable keys
 and loopback fixtures; they do not prove real billing or hosted deployment acceptance.
 
-Operations declaring `requires_entitlement: true` check their cached signed lease before
-new execution. The commercial product's final paid-feature boundaries remain a separate
-business decision. Status, export, cancellation and reconciliation remain available.
+Signed installation lease validity is reported by the license commands. The
+retired operation setting `requires_entitlement` is rejected; it must not be used
+as an execution or deployment security boundary. Provider permissions and approvals
+remain in native tools. The commercial product's final paid-feature boundaries
+remain a separate business decision.
 
 ## Website accounts and project identity
 
 The marketing website is the sole account authority. First use: `forge login --server https://<account-website>`; subsequent logins reuse it. Use the browser to approve the terminal code with your existing website account. Credentials remain in the OS keychain.
 
-`forge init --org <UUID> --name <name>` registers a project; `forge init --project-id <UUID>` links an existing accessible project. Repeated calls verify the committed binding rather than creating duplicates. `.forge/settings.json` contains `version`, backend `projectId`, and a model descriptor. Commit it; never put credentials in it. Legacy `.forge/project.yaml` is migrated without retaining a competing identity file.
+`forge init` creates a local model and does not register a remote project. It preserves existing `.forge/settings.json` identities and authored configuration; `--dry-run` changes no files. Legacy `.forge/project.yaml` is migrated without retaining a competing identity file.
 
-`forge init --offline` creates an unregistered local model. It can later be registered by running init while signed in. `--dry-run` changes neither local files nor backend state. UUID access is always verified server-side; copying a binding into a fork does not grant access.
+`forge activate` obtains a signed installation lease after account subscription checks. The marketing service must have its signing key configured. Provider/CI service identity provisioning remains separate from human login. See [licensing contract](../../contracts/licensing/README.md).
 
-`forge activate --org <UUID>` obtains a signed installation lease after paid-seat and membership checks. The marketing service must have its signing key configured. Provider/CI service identity provisioning remains separate from human login. See [licensing contract](../../contracts/licensing/README.md).
+### Shared agent context
+
+Tickets, incident fixes and continuous repository audits consume the same versioned
+`contracts/execution/agent-context.schema.json` packet generated by `forge agent context`.
+It binds model records and source identity to affected flows/steps, criteria, mapped
+native test sources, architecture review status, authoritative checks and configured
+verification environments. `--require-flow` adds an explicit journey obligation.
+
+`blockers` have stable codes, refs, remediation text and a stage. Dispatch blockers
+(unknown scope/required flow/review ref, malformed inventory, invalid model) prevent
+native agent execution. Missing flow/criterion/test mappings, differing guidance and
+outstanding reviews block acceptance; agents can author the missing artifacts.
+Exit 1 means dispatch is blocked; exit 0 does **not** mean acceptance or test success.
+`context_complete` describes context only. Model assertions never authenticate approval.
+
+Each handoff retains private `context.json`; incident/audit proposals refresh candidate
+context and expose its blockers in retained dashboard reviews. Incomplete mappings keep
+proposals unverified; architecture review obligations remain open for maintainer review.
+Real E2E execution against the exact configured candidate remains separate evidence.

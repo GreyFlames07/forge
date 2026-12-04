@@ -21,7 +21,6 @@ type Subscription = {
   current_period_end: string | null;
 };
 type Account = {
-  organization?: { id: string; name: string };
   subscription: Subscription | null;
 };
 export function BillingAccount() {
@@ -138,12 +137,11 @@ export function BillingAccount() {
       <header className="account-overview-heading">
         <div className="repository-intro">
           <h1>
-            {data?.organization?.name ||
-              (active ? "Your Forge account." : "Forge, wherever you build.")}
+            {active ? "Your Forge account." : "Forge, wherever you build."}
           </h1>
           <p>
-            One subscription per organisation. Your code and
-            infrastructure stay with you.
+            One subscription per account. Your code and infrastructure stay with
+            you.
           </p>
         </div>
         <div className="account-signout">
@@ -161,15 +159,6 @@ export function BillingAccount() {
           </Button>
         </div>
       </header>
-      <section className="account-workspace-panel">
-        <h2>Projects and team access</h2>
-        <p>Manage your workspaces, projects, members and invitations.</p>
-        <div className="account-actions account-workspace-navigation">
-          <Button variant="outline" asChild>
-            <Link to="/workspaces">Workspaces, Projects and Team Access</Link>
-          </Button>
-        </div>
-      </section>
       <div className="repository-content">
         {error && (
           <p role="alert" className="error">

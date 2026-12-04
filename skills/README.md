@@ -1,4 +1,4 @@
-# Forge V4 skills
+# Forge skills
 
 Canonical source for agent skills bundled into CLI distributions at build time.
 Skills use a consistent purpose, workflow, guardrails and completion structure,

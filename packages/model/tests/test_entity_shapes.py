@@ -9,7 +9,7 @@ import yaml
 from forge_model import crawl, validate_model
 from forge_model.schema import schema_errors
 
-EXAMPLE = Path(__file__).resolve().parents[3] / "examples/team_notes"
+EXAMPLE = Path(__file__).resolve().parents[3] / "examples/forge_workspace"
 
 
 # @forge:test_case

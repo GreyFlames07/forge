@@ -190,5 +190,16 @@ is rejected. Missing execution evidence remains unknown.
 **Check now** resolves exactly one configured `observe/<selector>` (or `observe`)
 operation for the selected environment and runs that script through the same generic
 local runner. The script emits the result envelope and bounded observation records
-above. Missing/ambiguous bindings fail. Observations serialize across local processes;
-there is no periodic scheduler, schedule configuration API or automatic execution.
+above. Missing/ambiguous bindings fail. Observations serialize across local processes.
+The local dashboard also schedules explicitly configured observation environments
+at their configured interval while its server is running. Schedule settings live
+in `.forge/settings.json`; monitoring declarations alone do not start execution.
+A customer-owned persistent runner that continues after dashboard shutdown is an
+agreed extension in `.forge/specifications/self_maintenance.md`, not an existing
+capability of this scheduler.
+
+`agent-context.schema.json` is the shared ticket, incident and continuous-audit handoff
+contract. The CLI builds it from the merged live model. Dispatch blockers stop native
+execution; acceptance blockers remain explicit work obligations. Candidate context is
+recomputed before proposal review. Source identity, modeled tests and freshness never
+substitute for real verification or authenticated maintainer approval.

@@ -42,7 +42,7 @@ export const productPages: PageSection[] = [
       "Documented deployment arrangements distinguished from observed deployment status.",
       "Missing, stale, or disconnected observations identified explicitly.",
     ],
-    children: [],
+    children: [{ name: "Maintenance", points: ["Persistent observation, incident proposals and retained code/test evidence for maintainer review."] }],
   },
 ];
 

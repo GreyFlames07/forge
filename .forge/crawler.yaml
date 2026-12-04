@@ -4,11 +4,12 @@ test_roots:
 - packages/model/tests
 - packages/cli/tests
 - apps/dashboard/e2e
-- apps/dashboard/backend
 ignore_patterns:
 - '**/__pycache__/**'
 - '**/fixtures/**'
 comment_profiles:
+  .swift:
+  - //
   .py:
   - '#'
   .ts:

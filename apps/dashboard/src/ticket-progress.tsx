@@ -40,7 +40,11 @@ export function currentTicketRevision() {
 
 export function TicketProgress({ row, data, detailed = false, revision, sourceDirty }: { row: Row; data: WorkState; detailed?: boolean; revision?: string | null; sourceDirty?: boolean }) {
   const progress = ticketProgress(row, data, revision === undefined ? currentTicketRevision() : revision);
-  return <div className={detailed ? 'space-y-2 rounded-sm border bg-muted/30 p-4 text-sm' : 'mt-3 space-y-1 text-xs text-muted-foreground'}>
+  if (!detailed) return <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+    <span className="rounded-full border bg-muted/50 px-2 py-1 text-muted-foreground">Agent: {progress.agent}</span>
+    <span className="rounded-full border bg-muted/50 px-2 py-1 text-muted-foreground">{progress.evidenceLabel} · {progress.passed}/{progress.total}</span>
+  </div>;
+  return <div className="space-y-2 rounded-sm border bg-muted/30 p-4 text-sm">
     <p>Agent: {progress.agent}</p>
     <p className={progress.verified ? 'font-medium text-foreground' : ''}>{progress.evidenceLabel} · {progress.passed}/{progress.total} acceptance checks</p>
     {detailed && <>

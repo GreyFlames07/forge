@@ -1,10 +1,10 @@
 schema_version: 1.0.0
 entities:
 - id: note
-  name: Note
-  description: An organization-owned note.
-  owner: component:note_repository
-  canonical_structure: data_structure:note_record
+  name: Knowledge document
+  description: An project-owned knowledge document.
+  owner: component:knowledge_repository
+  canonical_structure: data_structure:knowledge_record
   lifecycle:
     states:
     - active
@@ -12,4 +12,4 @@ entities:
     transitions:
     - from: active
       to: archived
-      condition: Owner archives note.
+      condition: Owner archives knowledge document.

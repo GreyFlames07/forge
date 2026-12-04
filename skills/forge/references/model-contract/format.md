@@ -39,17 +39,17 @@ Use explicit comment blocks. The marker selects `component`, `code`, `test_case`
 
 ```python
 # @forge:code
-# id: fetch_note
-# name: Fetch note
-# description: Read only a note belonging to the caller organization.
-# component: component:note_repository
-# symbol: fetch_note
+# id: read_document
+# name: Read Forge knowledge
+# description: Read only a Forge knowledge document belonging to the caller project.
+# component: component:knowledge_repository
+# symbol: read_document
 # @forge:end
 ```
 
 Component container ownership can be omitted only when one source-root owner establishes it. Code and test `file` is derived from the actual source file; an explicitly supplied conflicting path is rejected. Component-flow annotations must have `level: component`. Code symbol locators are explicit; Python qualified class/function symbols are checked against the AST. Other language symbols remain unverified. Native types are linked rather than guessed. Files with no annotations and excluded/unsupported files produce coverage information.
 
-The [example source](example/src/notes.py) and [native tests](example/tests/test_notes.py) show complete blocks. TestCase.verifies is the sole authored criterion link. Whole-file code records can omit symbol only when their file does not contain multiple modeled code records.
+The [example source](example/src/knowledge.py) and [native tests](example/tests/test_knowledge.py) show complete blocks. TestCase.verifies is the sole authored criterion link. Whole-file code records can omit symbol only when their file does not contain multiple modeled code records.
 
 ## Markdown
 
@@ -65,7 +65,7 @@ Links describe explicit relationships and derived containment/applicability; rev
 
 History entries record owner, target, exact commit and semantic owner digest. Resolution requires the owner version, relationship and target to coexist in that historical model. An unavailable history warning is distinct from a broken live reference error. Lookup is bounded; increasing `--history-limit` can inspect more local commits but never fetches missing commits. Semantic model versions in history must be supported by the installed engine.
 
-Source identity separates inspected-input digest from merged-model digest. `source.files` maps inspected paths to SHA-256 fingerprints, or is null for migrated exports without that evidence. No generation timestamp or absolute checkout path is added to canonical output. Arrays representing flow order remain ordered; collection order is normalized by identity. Persisted review fields do not cause their own endless freshness invalidation.
+Source identity separates inspected-input digest from merged-model digest. `source.files` maps Git tracked and nonignored untracked paths to mode-and-content SHA-256 fingerprints, excluding `.forge/local/`; non-Git projects use inspected paths only. Submodules are identity boundaries. Migrated exports may have null evidence. The `repository_inventory` diagnostic records the method; comparing incompatible methods leaves source comparison unavailable. No generation timestamp or absolute checkout path is added to canonical output. Arrays representing flow order remain ordered; collection order is normalized by identity. Persisted review fields do not cause their own endless freshness invalidation.
 
 ## Validation and compatibility
 

@@ -33,13 +33,7 @@ it('runs local checks then reloads evidence',async()=>{
  expect(fetcher.mock.calls.find(call=>call[1]?.method === 'POST')?.[1]).toMatchObject({method:'POST',body:'{"environment":"local"}'});
  expect(screen.getByText(/Checks completed with failures/)).toBeVisible();
 });
-it('does not register local controls for a GitHub-backed dashboard',()=>{
- window.history.replaceState({},'', '/?provider=github');rememberModel(fixture());const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
- render(<DeploymentsPage/>);
- expect(screen.queryByRole('button',{name:'Check now'})).not.toBeInTheDocument();
- expect(screen.getByText(/Cloud branch view/)).toBeVisible();
- expect(fetcher).not.toHaveBeenCalled();
-});
+
 // @forge:test_case
 // id: deployment_health_controls
 // name: Deployment health controls

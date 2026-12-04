@@ -1,11 +1,29 @@
-# V4 repository layout
+# Forge repository layout
+
+## Self-maintenance remedies — 30 November 2026
+
+- [x] Record agreed scope, customer-owned CLI-agent runner, environment deployment-mode toggle, real verification and maintainer approval boundaries in `.forge/specifications/self_maintenance.md`.
+- [x] Record existing implementation seams and dependency-ordered increments in `.forge/knowledge/self-maintenance-design.md`.
+- [x] Correct stale JSON/SQLite, periodic-monitoring, retired remote-launch and execution-security guidance.
+- [x] Bind queued scripts and candidate verification to actual executed bytes; retain rejecting regression evidence.
+- [x] Implement complete changed-file analysis, native constraints and obligation-aware context.
+- [x] Unify product check inventory and trusted candidate-bound acceptance.
+- [x] Implement persistent monitoring, incident deduplication and bounded native-agent CLI dispatch.
+- [x] Implement per-target shared/isolated toggle, actual dev verification and maintainer review packet.
+- [ ] Rehearse configured-environment upgrade/interruption/restore with data, permissions and replay assertions.
+
+Runtime and generic connected local infrastructure verification are implemented.
+Configured customer/provider recovery remains unverified. Native branch protection
+and maintainer review are required before trusting unattended acceptance.
+
+## Repository layout baseline
 
 - [x] Archive internal historical source, packaging, skills, fixtures and workflows together.
 - [x] Preserve existing edits and relocate the reference submodule correctly.
-- [x] Scaffold V4 products and root documentation/tooling.
+- [x] Scaffold Forge products and root documentation/tooling.
 - [x] Verify legacy tests, lint, types, CLI and package installation.
 
-Ostire remains final acceptance after general V4 development.
+Ostire remains final acceptance after general Forge development.
 
 ## Verification
 
@@ -14,14 +32,14 @@ Ostire remains final acceptance after general V4 development.
 - All archived tracked files match the prior baseline or the three preserved pre-existing edits.
 - Submodule relocation verified with `git submodule status`; root `.gitmodules` points to the archived path.
 - Root CI validates the legacy package; original publishing workflow is archived and inactive.
-- V4 directories are documented scaffolds only; no product implementation is claimed.
+- Forge directories are documented scaffolds only; no product implementation is claimed.
 
 ## Repository boundaries and customer workspace clarification
 
 - [x] Preserve the existing Marketing prototype; use `apps/marketing/` for the commercial product.
 - [x] Add recipes, execution/licensing contracts and Forge deployment asset boundaries.
 - [x] Document CLI model/schema/skill/template bundling and customer `.forge/scripts/`.
-- [x] Keep the archived layout unchanged and require explicit V4 workspace migration.
+- [x] Keep the archived layout unchanged and require explicit Forge workspace migration.
 
 ## Product model implementation
 

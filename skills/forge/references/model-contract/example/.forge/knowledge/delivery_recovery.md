@@ -1,16 +1,16 @@
 ---
 id: delivery_recovery
-name: Delivery recovery
+name: ValidationJob recovery
 kind: runbook
 relates_to:
-- flow:daily_digest
+- flow:refresh_context
 - flow:archive_export
-- requirement:bounded_delivery
+- requirement:bounded_validation
 ---
 # Target delivery recovery
 
 This procedure applies to a future integrated deployment. There is no running
-worker in this fixture. Identify the job and organization without logging content.
+worker in this fixture. Identify the job and project without logging content.
 Inspect whether the failure is transient, permanent or ambiguous after a timeout.
 Check the provider using the idempotency key before retrying an ambiguous result.
 Never reset accepted work blindly. Retain terminal failures for review and replay

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 const snapshot = {
   schema_version: '1.1.0', model: { container: [{ id: 'db', name: 'Database' }], document: [
     { id: 'backup', name: 'Backup guide', kind: 'runbook', relates_to: ['container:db'], content: '# Recovery\n\nUse an **isolated** environment.\n\n- Verify counts\n- Check revisions\n\n<script>alert(1)</script>\n\n[Unsafe](javascript:alert(1))\n\n![Remote](https://example.com/tracker.png)' },
-    { id: 'terms', name: 'Domain terms', kind: 'glossary', relates_to: [], content: '# Terms\n\nPublication is a versioned note.' },
+    { id: 'terms', name: 'Domain terms', kind: 'glossary', relates_to: [], content: '# Terms\n\nDocumentReview is a versioned note.' },
   ] }, links: [], findings: [], locations: { 'document:backup': { file: '.forge/knowledge/backup.md' }, 'document:terms': { file: '.forge/knowledge/terms.md' } }, sources: {}, source_errors: {}, freshness: {}, source: {},
 };
 test('supporting document tree searches, reads, collapses and restores history', async ({ page }) => {

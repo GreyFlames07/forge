@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Customer-owned maintenance configuration 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "enabled",
+    "targets",
+    "verification"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "agent": {
+      "enum": [
+        "codex",
+        "claude"
+      ]
+    },
+    "agent_timeout_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 7200
+    },
+    "interval_seconds": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 86400
+    },
+    "targets": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "observe",
+          "environment",
+          "component",
+          "verification"
+        ],
+        "properties": {
+          "observe": {
+            "$ref": "#/$defs/operation"
+          },
+          "environment": {
+            "$ref": "#/$defs/id"
+          },
+          "component": {
+            "type": "string",
+            "pattern": "^(container|component):[a-z][a-z0-9_]*$"
+          },
+          "verification": {
+            "$ref": "#/$defs/id"
+          },
+          "consecutive_failures": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "recovery_samples": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "stale_after_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "signal_limits": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "backlog_age_seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "reconciliation_age_seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "duration_ms": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "anomaly": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "signal",
+              "samples",
+              "factor"
+            ],
+            "properties": {
+              "signal": {
+                "enum": [
+                  "backlog_age_seconds",
+                  "reconciliation_age_seconds",
+                  "duration_ms"
+                ]
+              },
+              "samples": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 100
+              },
+              "factor": {
+                "type": "number",
+                "exclusiveMinimum": 1
+              }
+            }
+          },
+          "environment_variables": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z_][A-Z0-9_]*$"
+            }
+          }
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "environment",
+          "mode",
+          "checks",
+          "operations",
+          "differences",
+          "journeys"
+        ],
+        "properties": {
+          "environment": {
+            "$ref": "#/$defs/id"
+          },
+          "mode": {
+            "enum": [
+              "shared",
+              "isolated"
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "differences": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "operations": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "deploy",
+              "regression",
+              "verify"
+            ],
+            "properties": {
+              "deploy": {
+                "$ref": "#/$defs/operation"
+              },
+              "regression": {
+                "$ref": "#/$defs/operation"
+              },
+              "verify": {
+                "$ref": "#/$defs/operation"
+              },
+              "recovery": {
+                "$ref": "#/$defs/operation"
+              },
+              "cleanup": {
+                "$ref": "#/$defs/operation"
+              },
+              "propose": {
+                "$ref": "#/$defs/operation"
+              }
+            }
+          },
+          "journeys": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "flow",
+                "steps",
+                "services",
+                "readbacks"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "flow": {
+                  "type": "string",
+                  "pattern": "^flow:[a-z][a-z0-9_]*$"
+                },
+                "steps": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "services": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "readbacks": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          },
+          "environment_variables": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z_][A-Z0-9_]*$"
+            }
+          }
+        }
+      }
+    },
+    "controller": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "environment"
+      ],
+      "properties": {
+        "operation": {
+          "$ref": "#/$defs/operation"
+        },
+        "environment": {
+          "$ref": "#/$defs/id"
+        },
+        "environment_variables": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z_][A-Z0-9_]*$"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,79}$"
+    },
+    "operation": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*(/[a-zA-Z0-9][a-zA-Z0-9_-]*)?$"
+    }
+  }
+}

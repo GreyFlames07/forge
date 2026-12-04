@@ -32,14 +32,14 @@ export function FlowPicker({ flows, value, onChange, label = "Container flow", a
         <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
       </Button>
     </PopoverTrigger>
-    <PopoverContent align="end" className="h-[352px] max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-2rem)] overflow-hidden p-0 shadow-none">
-      <Command label={searchLabel ?? (allowClear ? "Search flows" : "Search containers")} loop defaultValue={value || "__none__"}
+    <PopoverContent align="end" className="max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-2rem)] overflow-hidden p-0 shadow-none">
+      <Command className="h-auto max-h-[var(--radix-popover-content-available-height)]" label={searchLabel ?? (allowClear ? "Search flows" : "Search containers")} loop defaultValue={value || "__none__"}
         filter={(id, search, keywords) => {
           const text = [id, ...(keywords ?? [])].join(" ").toLowerCase();
           return search.toLowerCase().trim().split(/\s+/).every((term) => text.includes(term)) ? 1 : 0;
         }}>
         <CommandInput aria-label={searchLabel ?? (allowClear ? "Search flows" : "Search containers")} placeholder={searchLabel ? `${searchLabel}…` : allowClear ? "Search flows…" : "Search containers…"} />
-        <CommandList label={label} className="min-h-0 max-h-none flex-1 p-1">
+        <CommandList label={label} className="min-h-0 p-1">
           <CommandEmpty>{emptyLabel ?? (allowClear ? "No flows found." : "No containers found.")}</CommandEmpty>
           {allowClear && <CommandItem value="__none__" keywords={["No flow", "Hide arrows"]}
             onSelect={() => { onChange(""); setOpen(false); }}>

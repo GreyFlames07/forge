@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Retained read-only maintenance review 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "label", "imported", "captured_at", "packet", "diff", "diff_truncated", "files", "files_truncated", "artifact_sha256", "warnings"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,160}$"},
+    "label": {"type": "string", "maxLength": 120},
+    "imported": {"type": "boolean"},
+    "captured_at": {"type": "string", "format": "date-time"},
+    "packet": {
+      "type": "object", "required": ["incident", "baseline", "candidate", "branch", "state", "runs"],
+      "properties": {
+        "incident": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,160}$"},
+        "baseline": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "candidate": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+        "branch": {"type": "string"}, "state": {"type": "string"},
+        "runs": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "diff": {"type": "string"}, "diff_truncated": {"type": "boolean"},
+    "files_truncated": {"type": "boolean"},
+    "files": {"type": "array", "maxItems": 100, "items": {
+      "type": "object", "additionalProperties": false, "required": ["path", "content", "omitted"],
+      "properties": {"path": {"type": "string"}, "content": {"type": "string"}, "omitted": {"type": "string"}}
+    }},
+    "artifact_sha256": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  }
+}

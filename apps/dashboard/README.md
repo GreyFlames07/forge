@@ -6,9 +6,9 @@ Architecture is a read-only React Flow context view backed by the configured rep
 
 Containers starts in No flow mode, with all containers visible and no arrows. Its searchable crawler-backed flow selector sits beside the findings summary; No flow also clears an active selection. Flow changes fade old connections, animate card geometry and viewport fitting, then reveal the new connections. Reduced-motion preferences disable the layout animation. All owned containers and referenced external systems remain visible. Selecting a flow filters its arrows and reserves dedicated ports and routing lanes, expanding the layout to fit the flow. Crossings use line breaks rather than false junctions. Pan and zoom remain available when the full graph is too large to read at once. The Flow details button displays the trigger, outcomes, steps and branches in the details panel. Connections come only from explicit next steps and parallel branches in the crawled system's container flows. It does not infer dependencies from names or technology. Pan, zoom, fit and model refresh remain available. Failed refreshes retain the prior snapshot with an error.
 
-Data, Decisions, Supporting documents and Testing & validation are implemented read-only model views. Overview and Deployments retain planning outlines. Settings and appearance live in the bottom profile menu. All controls use shadcn components, with React Flow providing diagrams.
+Data, Decisions, Supporting documents and Testing & validation expose model views. Overview summarizes model, test and deployment evidence. Test results and Deployments show recorded evidence and can invoke configured local checks. Project management provides local ticket and agent handoff workflows. Appearance controls are in the sidebar. React Flow provides diagrams.
 
-Theme switching uses a small surface-color fade, with no per-element transition overrides, timers or page entrance animations. Reduced motion disables that fade.
+Theme switching uses a small surface-color fade. Page transitions animate independent panes, and reduced-motion preferences disable both effects.
 
 ## Retained model infrastructure
 
@@ -25,7 +25,7 @@ make dashboard-dev
 make dashboard-check
 ```
 
-Preview: http://127.0.0.1:4174. The default preview and build source is this Forge repository and its hydrated `.forge` model. Set `FORGE_MODEL_ROOT` to inspect another repository; set it to the absolute `examples/team_notes` path to view the runnable example.
+Preview: http://forge.forge.localhost:4174 (also http://127.0.0.1:4174). Vite prints the project-specific Forge URL on startup. The hostname uses the normalized project folder name under `.forge.localhost`; the server remains bound to loopback and requires same-origin actions. The default preview and build source is this Forge repository and its hydrated `.forge` model. Set `FORGE_MODEL_ROOT` to inspect another repository; set it to the absolute `examples/forge_workspace` path to view the runnable example.
 
 To inspect another local Forge repository, set `FORGE_MODEL_ROOT` to its absolute path before starting Vite. `FORGE_MODEL_PYTHON` optionally selects an isolated Python executable with the model package dependencies installed. Both settings are server-side; a browser request cannot change the target repository or command.
 
@@ -38,15 +38,14 @@ The engine owns schema validation, relationships, source identity, findings, and
 Validation findings remain visible, including partially documented models. Missing sections, unavailable source, absent review metadata and disconnected execution are explicit. No revisions, run results, deployments or reviews are fabricated.
 
 Production builds contain UI assets only. Local model requests read current working
-files; hosted requests read the selected GitHub source branch through the cloud
-backend. GitHub authorization lives in that backend. The shared model engine
-assembles both responses. See [deployment instructions](../../deploy/dashboard/README.md).
+files through the local CLI server. Cloud dashboard sources are deferred in
+`future-updates/cloud-dashboard`. See [deployment instructions](../../deploy/dashboard/README.md).
 
 ## Validation
 
-`make dashboard-check` runs C1 graph and interaction tests, remaining page-outline/navigation/theme tests, Python exporter/source-boundary tests, TypeScript and production build. C1 coverage includes declared context projection, node inspection, malformed/unsupported snapshots, missing systems, retry, and failed refresh retaining prior data. Diagram geometry, pan/zoom and responsive layout are verified in the browser. Legacy checks are not counted as V4 coverage.
+`make dashboard-check` runs C1 graph and interaction tests, remaining page-outline/navigation/theme tests, Python exporter/source-boundary tests, TypeScript and production build. C1 coverage includes declared context projection, node inspection, malformed/unsupported snapshots, missing systems, retry, and failed refresh retaining prior data. Diagram geometry, pan/zoom and responsive layout are verified in the browser. Legacy checks are not counted as Forge coverage.
 
-UI primitives and the mobile hook originate from the official [new-york-v4 registry](https://ui.shadcn.com/r/styles/new-york-v4/sidebar-07.json), with its MIT license retained alongside the components.
+UI primitives and the mobile hook originate from the official [upstream registry](https://ui.shadcn.com/r/styles/new-york-v4/sidebar-07.json), with its MIT license retained alongside the components.
 
 
 Architecture is the system-context landing page. Double-click its system node (or
@@ -119,7 +118,7 @@ above (use `playwright install --with-deps chromium` on Linux CI).
 
 ### Local access screens
 
-The local dashboard exposes only the appearance toggle in its footer. Access controls, profile, sign-in and sign-out routes are not registered; old links fall back to Overview. Hosted screen components remain in `access-page.tsx` for future integration, but are not imported into the local app or exposed as previews. There is no client flag that enables authentication.
+The local dashboard exposes only the appearance toggle in its footer. Access controls, profile, sign-in and sign-out routes are not registered; old links fall back to Overview. Hosted screen components are preserved in `future-updates/cloud-dashboard` for future review. There is no client flag that enables authentication.
 
 Before enabling hosted authentication, connect a trusted server-side identity/session service, protect model and source endpoints, enforce workspace permissions on the server, and implement session invalidation for sign out. No client flag enables authentication in this build.
 

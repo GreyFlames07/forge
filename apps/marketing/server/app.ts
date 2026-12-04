@@ -13,12 +13,6 @@ import {
   tokenHash,
   publicIdentityConfig,
 } from "./cli-identity";
-import { subscriptionRoutes } from "./seats";
-import {
-  personalWorkspace,
-  workspaceAccess,
-  workspaceRoutes,
-} from "./workspaces";
 import { accountManagement } from "./account-management";
 import express from "express";
 import rateLimit from "express-rate-limit";
@@ -222,8 +216,7 @@ export function createApp({ pool, stripe, auth, config }: Dependencies) {
       ).rows[0];
       if (
         !row ||
-        req.body.installation_id !== row.id ||
-        (req.body.organization && req.body.organization !== row.workspace_id)
+        req.body.installation_id !== row.id
       )
         throw new HttpError(401, "Installation credential invalid.");
       res.locals.user = { id: row.user_id };
@@ -252,18 +245,8 @@ export function createApp({ pool, stripe, auth, config }: Dependencies) {
     }),
   );
   app.use("/api", identityRoutes(pool, config));
-  app.use("/api", workspaceRoutes(pool));
-  app.use("/api", subscriptionRoutes(pool));
-  app.use("/api/account", async (req, res, next) => {
-    const selected = req.headers["x-forge-organization"];
-    const w = selected
-      ? await workspaceAccess(pool, String(selected), res.locals.user.id, [
-          "owner",
-        ])
-      : await personalWorkspace(pool, res.locals.user.id);
-    res.locals.billingAccountId = w.billing_account_id;
-    res.locals.workspaceId = w.id;
-    res.locals.workspaceName = w.name;
+  app.use("/api/account", (_req, res, next) => {
+    res.locals.billingAccountId = res.locals.user.id;
     next();
   });
   const user = (res: express.Response) =>
@@ -288,10 +271,6 @@ export function createApp({ pool, stripe, auth, config }: Dependencies) {
     );
     res.json({
       subscription: result.rows[0] ?? null,
-      organization: {
-        id: res.locals.workspaceId,
-        name: res.locals.workspaceName,
-      },
     });
   });
   app.post("/api/account/checkout", async (req, res) => {
@@ -678,4 +657,22 @@ export function createApp({ pool, stripe, auth, config }: Dependencies) {
 //   table: commercial.audit
 // access_patterns:
 // - Insert mutation action and actor/account/target identities. No retention schedule is asserted.
+// @forge:end
+
+// @forge:entity_shape
+// entity: entity:forge_account
+// definition:
+//   fields:
+//   - name: user_id
+//     type: string
+//     required: true
+//   - name: stripe_customer_id
+//     type: string
+//     required: false
+//   - name: subscription_status
+//     type: string
+//     required: true
+//   - name: current_period_end
+//     type: datetime
+//     required: false
 // @forge:end

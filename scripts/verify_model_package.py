@@ -35,7 +35,7 @@ def main() -> None:
         )
         subprocess.run([str(python), "-c", program], cwd=directory, check=True)
         output = subprocess.run(
-            [str(python), "-m", "forge_model", str(root / "examples/team_notes")],
+            [str(python), "-m", "forge_model", str(root / "examples/forge_workspace")],
             cwd=directory,
             check=True,
             capture_output=True,
@@ -46,9 +46,9 @@ def main() -> None:
         assert not [f for f in snapshot["findings"] if f["severity"] == "error"]
         exported = Path(directory) / "snapshot.json"
         exported.write_text(json.dumps(snapshot))
-        project = str(root / "examples/team_notes")
+        project = str(root / "examples/forge_workspace")
         commands = [
-            ["trace", "code:fetch_note", "--root", project],
+            ["trace", "code:read_document", "--root", project],
             ["reviews", "--snapshot", str(exported)],
             [
                 "compare",
@@ -59,7 +59,7 @@ def main() -> None:
             ],
             [
                 "maintain",
-                "code:fetch_note",
+                "code:read_document",
                 "--root",
                 project,
                 "--action",

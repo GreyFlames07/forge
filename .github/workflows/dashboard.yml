@@ -1,7 +1,12 @@
 name: Dashboard validation
 on:
   push:
+    branches: [main]
   pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   dashboard:
@@ -20,12 +25,14 @@ jobs:
       - run: make cli-install
       - run: npm --prefix apps/dashboard ci
       - run: npm --prefix apps/dashboard exec -- playwright install --with-deps chromium
-      - run: make dashboard-check
-      - run: npm --prefix apps/dashboard run build:hosted
-      - run: npm --prefix apps/dashboard run build:server
+      - run: python scripts/run_product_check.py dashboard dashboard-boundaries
+      - run: python scripts/run_product_check.py maintenance-e2e
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: dashboard-browser-failures
-          path: apps/dashboard/test-results/
+          path: |
+            apps/dashboard/test-results/
+            .forge/local/runs/*/browser*
+            .forge/local/runs/*/interruption.*
           if-no-files-found: ignore

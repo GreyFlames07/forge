@@ -1,6 +1,6 @@
 # Forge product model glossary and signatures
 
-Status: documentation-model design, updated 28 October 2026 following glossary review. Core contract `1.0.0` now has [machine-readable schemas](../packages/model/schemas/model.schema.json), an extractor and a semantic validator. The [wire format](product-model-format.md) specifies serialization; the [implementation report](product-model-implementation.md) records verification and limits. Execution, delivery-state and evidence-storage contracts are outside this glossary. The [product plan](v4-product-plan.md) still owns that separate work; no implementation checklist is marked complete here.
+Status: documentation-model design, updated 28 October 2026 following glossary review. Core contract `1.0.0` now has [machine-readable schemas](../packages/model/schemas/model.schema.json), an extractor and a semantic validator. The [wire format](product-model-format.md) specifies serialization; the [implementation report](product-model-implementation.md) records verification and limits. Execution, delivery-state and evidence-storage contracts are outside this glossary. The [product plan](product-plan.md) still owns that separate work; no implementation checklist is marked complete here.
 
 Forge documents a system's architecture, data and flows, from high-level context down to code. Specification documents contain requirements and acceptance criteria, while linked decisions explain why the system is designed that way.
 
@@ -42,7 +42,7 @@ C4 remains the structural hierarchy. Data, flows, specifications, decisions and 
 
 These are language-neutral record signatures. `?` means optional, `[]` means a list, `A | B` means alternatives, and `...shared` includes Shared fields. Required lists may be empty unless the rules below say otherwise; empty information must not be presented as completed documentation or verification.
 
-IDs are stable and independent of names, file locations and diagram ordering. References use `kind:id`, such as `component:note_repository`. `Reference` is a reference to any identifiable record below; narrower types such as `ContainerRef` restrict the target kind. Nested requirements and acceptance criteria retain their own IDs so they can be linked directly. Flow steps are addressed by their flow ID and step ID.
+IDs are stable and independent of names, file locations and diagram ordering. References use `kind:id`, such as `component:knowledge_repository`. `Reference` is a reference to any identifiable record below; narrower types such as `ContainerRef` restrict the target kind. Nested requirements and acceptance criteria retain their own IDs so they can be linked directly. Flow steps are addressed by their flow ID and step ID.
 
 ### IDs and references
 
@@ -53,9 +53,9 @@ Scoped step:         ^flow:[a-z][a-z0-9]*(?:_[a-z0-9]+)*/step:[a-z][a-z0-9]*(?:_
 Extension namespace: ^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$
 ```
 
-An `id` contains only the local name, such as `fetch_note`; a reference adds the kind, such as `code:fetch_note`. IDs start with a lowercase letter and use lowercase letters, digits and single underscores between non-empty segments. No spaces, hyphens, uppercase letters, trailing underscores or double underscores. IDs are unique per kind within the model; flow-step IDs are unique within their flow. Requirements and criteria are unique per kind across all specifications, not just within their parent document.
+An `id` contains only the local name, such as `read_document`; a reference adds the kind, such as `code:read_document`. IDs start with a lowercase letter and use lowercase letters, digits and single underscores between non-empty segments. No spaces, hyphens, uppercase letters, trailing underscores or double underscores. IDs are unique per kind within the model; flow-step IDs are unique within their flow. Requirements and criteria are unique per kind across all specifications, not just within their parent document.
 
-Examples: `note_repository`, `tenant_isolation`, `read_note_v2`. A flow-step reference is `flow:read_note/step:load_note`. Regex validates spelling only; Forge must also check the target kind, existence and ownership. Core kinds are `system`, `actor`, `external_system`, `container`, `component`, `code`, `test_case`, `flow`, `entity`, `data_structure`, `storage`, `specification`, `requirement`, `criterion`, `decision` and `document`. A test uses `test_case:<id>` as its one identity; CodeRef can also resolve that specialized code kind without creating a duplicate `code:<id>` record.
+Examples: `knowledge_repository`, `project_isolation`, `read_note_v2`. A flow-step reference is `flow:read_note/step:load_note`. Regex validates spelling only; Forge must also check the target kind, existence and ownership. Core kinds are `system`, `actor`, `external_system`, `container`, `component`, `code`, `test_case`, `flow`, `entity`, `data_structure`, `storage`, `specification`, `requirement`, `criterion`, `decision` and `document`. A test uses `test_case:<id>` as its one identity; CodeRef can also resolve that specialized code kind without creating a duplicate `code:<id>` record.
 
 Paths are repository-relative. Initially a model describes one repository and one system; remote repositories are not silently resolved through ambiguous IDs. Current source identity belongs to generated model metadata, not a new user-facing architecture concept. The serialized model envelope must declare `schema_version` independently of the product version; readers reject unsupported core versions rather than guessing. Freshness review values are persisted as recorded metadata, while current source identity, changed-since-review status and reverse navigation are generated. Exact serialization and migration fixtures belong to M9.
 
@@ -100,7 +100,7 @@ extensions:
   com.example.testing:
     schema_version: "1.0"
     framework: pytest
-    case_selector: "test_note_access[other_organization]"
+    case_selector: "test_knowledge_access[other_organization]"
 ```
 
 Each namespace uses the pattern above; choose one owned by the project or integration to avoid collisions. Payloads are JSON-compatible objects. An extension can publish a versioned schema describing its fields and any references, which Forge can validate when supported. Unknown extension payloads must survive loading, saving, migration and export without loss and be shown as unvalidated, not silently trusted or executed.
@@ -236,18 +236,18 @@ The Code fields are written out here to make the one ownership exception explici
 `TestCase.verifies[]` is the only stored criterion-to-test relationship. Forge derives a criterion's test list by finding incoming links. One test can verify several criteria and several tests can verify one criterion. Each test/criterion pair has one link whose description states the scope of coverage; it must not imply that this test alone covers the entire criterion. Tests without a mapping remain visible as unmapped.
 
 ```yaml
-id: reject_cross_organization_note_read
-name: Reject another organization's note read
+id: reject_cross_project_note_read
+name: Reject another project's knowledge read
 description: >
-  Create a note in organization A, request it as a member of
-  organization B, and assert access is denied with no note content.
-file: tests/test_note_access.py
-symbol: test_reject_cross_organization_note_read
+  Create a Forge knowledge record in project A, request it from
+  project B, and assert access is denied with no document content.
+file: tests/test_knowledge_access.py
+symbol: test_reject_cross_project_note_read
 verifies:
-  - criterion: criterion:prevent_cross_organization_access
+  - criterion: criterion:prevent_cross_project_access
     description: >
       Verifies isolation when the caller knows another
-      organization's valid note ID.
+      project's valid document ID.
 ```
 
 The file and case above are illustrative, not an existing test or execution result. Criterion references must resolve, and duplicate test/criterion links are invalid. Neither the test nor the criterion stores test results in this documentation model.
@@ -326,11 +326,11 @@ steps:
   - id: prepare
     next: []
     parallel:
-      branches: [check_stock, check_payment]
+      branches: [check_schema, check_types]
       join: confirm
-  - id: check_stock
+  - id: check_schema
     next: [{step: confirm}]
-  - id: check_payment
+  - id: check_types
     next: [{step: confirm}]
   - id: confirm
     next: []
@@ -346,7 +346,7 @@ Separate business meaning, data representation and persistence. These are parts 
 
 ### Entity
 
-Business-significant information such as an account, order or note.
+Business-significant information such as a Forge project, ticket or maintenance incident.
 
 ```typescript
 Entity {
@@ -510,9 +510,9 @@ Scope has one deterministic rule: omitted `Requirement.applies_to` inherits the 
 
 For that review, membership means exact identity or declared ownership/containment only: system → container → component → code, parent component → child component, entity → owner, structure → component, storage → owner, flow → scope, flow step → owning flow, and actor → owning system. Code includes tests; a test without component ownership has no inferred container ancestor. Follow ownership toward ancestors to check whether a target lies under a specification target; decision links, flow adjacency and arbitrary graph reachability do not confer containment. An entity owned by a component inside a scoped container therefore belongs to that container's scope. External systems are independent targets. Missing/ambiguous ownership produces an unresolved-scope finding.
 
-For example, a specification targeting `container:backend_api` is inherited when the requirement omits applies_to. A requirement explicitly targeting `component:note_repository` uses only that component as its scope. One targeting `container:frontend_ui` uses the frontend and flags the difference for review. Requirement.refines does not implicitly merge or override scope; it connects detailed obligations to broader ones without cycles. Security is expressed as requirements, not a separate architecture hierarchy.
+For example, a specification targeting `container:backend_api` is inherited when the requirement omits applies_to. A requirement explicitly targeting `component:knowledge_repository` uses only that component as its scope. One targeting `container:frontend_ui` uses the frontend and flags the difference for review. Requirement.refines does not implicitly merge or override scope; it connects detailed obligations to broader ones without cycles. Security is expressed as requirements, not a separate architecture hierarchy.
 
-Example statement: “A member must not be able to read another organization's notes.”
+Example statement: “A Forge agent must not be able to read another project's knowledge.”
 
 ## Acceptance criteria
 
@@ -531,7 +531,7 @@ AcceptanceCriterion {
 }
 ```
 
-An example criterion is “Given a note owned by another organization, requesting it returns no note content and an access-denied response.” Its derived test view lists the referencing test cases and the aspect each one verifies, with navigation to their source files.
+An example criterion is “Given a Forge knowledge record owned by another project, requesting it returns no document content and an access-denied response.” Its derived test view lists the referencing test cases and the aspect each one verifies, with navigation to their source files.
 
 The absence of incoming verification links exposes a missing test mapping. A resolvable link establishes traceability, not execution or success. Test results, report history and evidence artifacts stay in testing systems and separate runtime integrations; they are not stored on the criterion or in this documentation model.
 
@@ -559,10 +559,10 @@ The description carries the choice and reasoning. Alternatives or consequences m
 
 ```yaml
 id: enforce_isolation_on_note_reads
-from: requirement:tenant_isolation
-to: code:fetch_note
+from: requirement:project_isolation
+to: code:read_document
 description: >
-  Every note read includes the caller's organization ID so that
+  Every Forge knowledge read includes the caller's project ID so that
   the data-access boundary enforces tenant isolation.
 ```
 
@@ -582,7 +582,7 @@ IDs must not be reused for unrelated replacements. All supersession history must
 
 ### One rationale affecting several elements
 
-Use a supporting document for a shared explanation and separate concise decisions for the local consequences. For example, `document:tenant_isolation_design` holds the common reasoning; one decision links it to `component:note_repository` and explains scoped reads, while another links it to `component:note_cache` and explains tenant-qualified cache keys. The document relates to `requirement:tenant_isolation`, preserving the upstream path. Do not copy the same rationale into every link. This uses the existing two-endpoint decision and document signatures without another record type.
+Use a supporting document for a shared explanation and separate concise decisions for the local consequences. For example, `document:project_isolation_design` holds the common reasoning; one decision links it to `component:knowledge_repository` and explains scoped reads, while another links it to `component:note_cache` and explains tenant-qualified cache keys. The document relates to `requirement:project_isolation`, preserving the upstream path. Do not copy the same rationale into every link. This uses the existing two-endpoint decision and document signatures without another record type.
 
 ## Supporting documents
 
@@ -614,10 +614,10 @@ customer-project/
     entities.yaml                      # Business entities, ownership and lifecycle
     decisions.yaml                     # Explained two-endpoint decisions and supersession links
     specifications/
-      note_access.md                   # One specification, its requirements and criteria
+      knowledge_access.md                   # One specification, its requirements and criteria
       recovery.md                      # Another specification; filenames need not equal IDs
     knowledge/
-      tenant_isolation_design.md       # Shared design rationale linked to model records
+      project_isolation_design.md       # Shared design rationale linked to model records
       runbooks/
         restore_database.md            # Supporting operational guidance
     local/                             # Generated, ignored by Git; safe to rebuild with source/history
@@ -629,15 +629,15 @@ customer-project/
 
   src/                                 # Illustrative only: retain the project's real source layout
     api/
-      notes.py                         # Component, code descriptions and component-flow annotations
+      knowledge.py                         # Component, code descriptions and component-flow annotations
     domain/
       note.py                          # Native data structures plus their model identity/description
     storage/
-      note_repository.py               # Storage mappings and implementation-owned behaviour
+      knowledge_repository.py               # Storage mappings and implementation-owned behaviour
   tests/                               # Illustrative only: tests may be colocated with implementation
-    test_note_access.py                # TestCase description and the ONLY stored verifies links
+    test_knowledge_access.py                # TestCase description and the ONLY stored verifies links
   contracts/                           # Optional existing customer contracts, not duplicated into .forge
-    notes.openapi.yaml                 # Referenced by DataStructure.definition.document when appropriate
+    forge-work.schema.json                 # Referenced by DataStructure.definition.document when appropriate
 ```
 
 ### Authored files: one authoritative home

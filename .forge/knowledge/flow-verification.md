@@ -36,11 +36,11 @@ The observed source was the uncommitted `codex/full-project-hydration` working t
 
 ## Runtime simplification verification — 2026-11-10
 
-The current self-model has five runtime containers: CLI/local server, dashboard
-frontend, cloud dashboard backend, commercial website, and commercial API. The
+The current self-model has four runtime containers: CLI/local server, dashboard
+frontend, commercial website, and commercial API. The
 model engine remains a shared library. Development tooling and the retired
 snapshot publisher are not product containers. Local requests read current working
-files; cloud requests resolve and compile a selected GitHub source branch.
+files; the cloud branch reader is deferred.
 
 | Check | Result |
 | --- | --- |
@@ -157,9 +157,9 @@ Logs are under `.forge/local/agent-view-verification/`. No commit, push or deplo
 Tickets now live in `.forge/tickets/*.json`. Run and agent session metadata live
 beside their native artifacts; evidence links, connector state and replay
 reservations are separate JSON records. Writes use atomic replacement and POSIX
-locks. Cloud work uses the same file store on its private persistent volume; the
-cloud compiled-model SQLite cache is retained. Automatic Git synchronization of
-local/cloud tickets is not introduced by this change.
+locks. The cloud/cache description from this migration is historical; remote
+execution and its compiled-model cache are now deferred under `future-updates/`.
+The active local runtime does not use a SQLite model cache.
 
 The local cutover preserved all 917 run payloads, one ticket, one completed agent
 session, one evidence link and one connector. Original SQLite files are byte-for-byte

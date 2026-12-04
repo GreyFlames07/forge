@@ -42,7 +42,7 @@ async function main() {
   });
   await assertStripeReady(config, stripe);
   console.log(
-    `PASS Stripe ${mode} credentials and active seat prices (read-only)`,
+    `PASS Stripe ${mode} credentials and active subscription prices (read-only)`,
   );
   await assertSupabaseReady(config);
   console.log("PASS Supabase identity endpoint and configured application key");

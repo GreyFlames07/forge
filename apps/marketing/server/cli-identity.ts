@@ -10,7 +10,10 @@ import {
 } from "node:crypto";
 import type { Config } from "./config";
 import { HttpError, transaction } from "./billing";
-import { workspaceAccess, uuid } from "./workspaces";
+function uuid(value: unknown): string {
+  if (typeof value !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) throw new HttpError(400, "Expected a UUID.");
+  return value.toLowerCase();
+}
 
 // @forge:component
 // id: commercial_cli_identity
@@ -257,10 +260,9 @@ export function identityRoutes(pool: Pool, config: Config) {
     if (key.asymmetricKeyType !== "ed25519")
       throw new HttpError(503, "Entitlement signing key must use Ed25519.");
     const result = await transaction(pool, async (db) => {
-      const w = await workspaceAccess(db, uuid(req.body.organization), actor);
       const a = (
         await db.query("SELECT * FROM commercial.accounts WHERE user_id=$1", [
-          w.billing_account_id,
+          actor,
         ])
       ).rows[0];
       if (
@@ -273,14 +275,14 @@ export function identityRoutes(pool: Pool, config: Config) {
       )
         throw new HttpError(
           403,
-          "An active, recently verified organisation subscription is required.",
+          "An active, recently verified account subscription is required.",
         );
       let row;
       if (req.params.action === "refresh") {
         row = (
           await db.query(
-            "SELECT * FROM commercial.installations WHERE id=$1 AND user_id=$2 AND workspace_id=$3 AND revoked_at IS NULL FOR UPDATE",
-            [uuid(req.body.installation_id), actor, w.id],
+            "SELECT * FROM commercial.installations WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL FOR UPDATE",
+            [uuid(req.body.installation_id), actor],
           )
         ).rows[0];
         if (!row) throw new HttpError(403, "Installation unavailable.");
@@ -293,8 +295,8 @@ export function identityRoutes(pool: Pool, config: Config) {
         )
           throw new HttpError(400, "Invalid installation registration secret.");
         await db.query(
-          "INSERT INTO commercial.installations(user_id,workspace_id,token_hash,request_id) VALUES($1,$2,$3,$4) ON CONFLICT(request_id) DO NOTHING",
-          [actor, w.id, tokenHash(token), requestId],
+          "INSERT INTO commercial.installations(user_id,token_hash,request_id) VALUES($1,$2,$3) ON CONFLICT(request_id) DO NOTHING",
+          [actor, tokenHash(token), requestId],
         );
         row = (
           await db.query(
@@ -305,7 +307,6 @@ export function identityRoutes(pool: Pool, config: Config) {
         if (
           !row ||
           row.user_id !== actor ||
-          row.workspace_id !== w.id ||
           row.token_hash !== tokenHash(token) ||
           row.revoked_at
         )
@@ -340,7 +341,6 @@ export function identityRoutes(pool: Pool, config: Config) {
           ),
           valid_until: until,
           installation_id: row.id,
-          organization: w.id,
         }),
       ).toString("base64url");
       const data = header + "." + claims;
@@ -423,7 +423,7 @@ export function identityRoutes(pool: Pool, config: Config) {
 // id: manage_cli_sessions_installations
 // name: Manage Cli Sessions Installations
 // description: Approve or deny pairing, revoke current sessions and activate, refresh or deactivate
-//   organization-bound signed installation leases.
+//   account-bound signed installation leases.
 // component: component:commercial_cli_identity
 // symbol: identityRoutes
 // @forge:end

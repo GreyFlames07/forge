@@ -144,13 +144,11 @@ def verify_signed(token: str, audience: str) -> dict[str, Any]:
 # component: component:cli_identity
 # symbol: login
 # @forge:end
-def login(org: str | None, no_browser: bool) -> dict[str, Any]:
+def login(no_browser: bool) -> dict[str, Any]:
     """Perform RFC 8628 device pairing with bounded polling and OS-keyring storage."""
     cfg = service_config()
     base = validate_url(cfg["url"])
     payload = {"client_id": cfg["client_id"]}
-    if org:
-        payload["organization"] = org
     device = request(base + "/oauth/device/code", payload, form=True)
     verification = validate_url(device["verification_uri"])
     print(f"Open {verification} and enter {device['user_code']}", file=sys.stderr)
@@ -179,23 +177,12 @@ def login(org: str | None, no_browser: bool) -> dict[str, Any]:
             save_session(result)
             (home() / "account.json").unlink(missing_ok=True)
             identity = api("/cli/me")
-            workspaces = api("/workspaces")["workspaces"]
-            selected = choose_workspace(workspaces, org)
-            write_private(
-                home() / "account.json", {"user_id": identity["id"], "organization": selected["id"]}
-            )
-            return {
-                "authenticated": True,
-                "email": identity["email"],
-                "organization": selected["id"],
-                "workspace": selected["name"],
-            }
+            write_private(home() / "account.json", {"user_id": identity["id"]})
+            return {"authenticated": True, "email": identity["email"], "account": identity["id"]}
     raise CliError("Pairing expired; run forge login again")
 
 
-def activation(
-    action: str, org: str | None = None, headless: bool = False, token_stdin: bool = False
-) -> dict[str, Any]:
+def activation(action: str, headless: bool = False, token_stdin: bool = False) -> dict[str, Any]:
     """Activate, refresh or revoke the configured installation identity."""
     cfg = service_config()
     cached_path = home() / "installation.json"
@@ -213,15 +200,7 @@ def activation(
         raise CliError(
             "Authentication required; login or provide a CI token through stdin/environment"
         )
-    selected = (
-        read_object(home() / "account.json").get("organization")
-        if (home() / "account.json").exists()
-        else None
-    )
     payload = {
-        "organization": org
-        or (selected if action == "activate" else None)
-        or cached.get("organization"),
         "installation_id": cached.get("installation_id"),
         "product_version": "0.1.0",
     }
@@ -236,11 +215,8 @@ def activation(
             else {
                 "request_id": str(uuid.uuid4()),
                 "installation_token": "forge_install_" + secrets.token_urlsafe(32),
-                "organization": payload["organization"],
             }
         )
-        if registration["organization"] != payload["organization"]:
-            raise CliError("An activation is pending for another organisation; retry it first")
         if not headless and not token_stdin:
             credential("pending-installation", json.dumps(registration))
         payload.update(registration)
@@ -255,10 +231,10 @@ def activation(
         raise CliError("Refresh returned a different installation")
     if claims.get("installation_id") != result.get("installation_id"):
         raise CliError("Lease installation identity mismatch")
-    if not claims.get("organization") or (
-        payload["organization"] and claims["organization"] != payload["organization"]
-    ):
-        raise CliError("Lease organization identity mismatch")
+    account_path = home() / "account.json"
+    account = read_object(account_path).get("user_id") if account_path.exists() else None
+    if not claims.get("sub") or (account and claims["sub"] != account):
+        raise CliError("Lease account identity mismatch")
     if (
         not isinstance(claims.get("valid_until"), (int, float))
         or claims["valid_until"] > claims["exp"]
@@ -275,7 +251,7 @@ def activation(
         cached_path,
         {
             "installation_id": result["installation_id"],
-            "organization": claims["organization"],
+            "account": claims["sub"],
             "lease": result["lease"],
             "refreshed_at": now(),
         },
@@ -293,12 +269,14 @@ def license_status() -> dict[str, Any]:
         claims = verify_signed(cached["lease"], "forge-entitlement")
         if claims.get("installation_id") != cached.get("installation_id"):
             raise CliError("Installation identity mismatch")
+        if not claims.get("sub") or (cached.get("account") and claims["sub"] != cached["account"]):
+            raise CliError("Account identity mismatch")
         state = "valid" if time.time() <= claims["valid_until"] else "grace"
         return {
             "activated": True,
             "state": state,
             "installation_id": cached["installation_id"],
-            "organization": claims["organization"],
+            "account": claims["sub"],
             "valid_until": claims["valid_until"],
             "grace_until": claims["exp"],
             "refreshed_at": cached["refreshed_at"],
@@ -373,25 +351,6 @@ def _access_token() -> str:
 def api(path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
     """Call the authoritative marketing account API using a renewable CLI session."""
     return request(validate_url(service_config()["url"]) + "/api" + path, payload, access_token())
-
-
-def choose_workspace(workspaces: list[dict[str, Any]], selected: str | None) -> dict[str, Any]:
-    """Resolve an explicit organisation, a sole workspace, or an interactive selection."""
-    if selected:
-        matches = [w for w in workspaces if w["id"] == selected]
-        if len(matches) != 1:
-            raise CliError("Organisation unavailable to this account")
-        return matches[0]
-    if len(workspaces) == 1:
-        return workspaces[0]
-    if not sys.stdin.isatty():
-        raise CliError("Multiple workspaces; select one using --org UUID")
-    for i, workspace in enumerate(workspaces, 1):
-        print(f"{i}. {workspace['name']} ({workspace['id']})", file=sys.stderr)
-    value = input("Workspace number: ")
-    if not value.isdigit() or not 1 <= int(value) <= len(workspaces):
-        raise CliError("Invalid workspace selection")
-    return workspaces[int(value) - 1]
 
 
 def logout() -> dict[str, Any]:

@@ -6,7 +6,6 @@ relates_to:
 - system:forge_model
 - container:commercial_browser
 - container:commercial_api
-- container:dashboard_backend
 - container:dashboard_browser
 - container:workbench_cli
 ---
@@ -72,7 +71,7 @@ folders; it does not automatically update the developer's global skill copies.
 | `apps/dashboard` | Rendering/refresh, GitHub read/cache, static server/auth boundary; unit, HTTP, Python and browser suites | No live GitHub deployment penetration test or screen-reader verification |
 | `scripts`, `.github`, `contracts`, `recipes`, `deploy` | Target/retry/documentation inspection, deployment-tracking tests, new marketing CI | Recipes/docs are not proof of operational backups, DNS or production infrastructure |
 | `skills` | Entry points/reference routing, validators and real installation/link-preservation tests | Skill text guides agents; it does not enforce runtime controls |
-| `legacy/v3` | Retained full legacy-check and source pattern inventory | Preserved compatibility, not retroactive certification under V4 requirements; vendored submodule internals excluded |
+| `legacy/v3` | Retained full legacy-check and source pattern inventory | Preserved compatibility, not retroactive certification under Forge requirements; vendored submodule internals excluded |
 | Supporting docs/model | Fresh crawl, source-owned legal/test annotations and updated boundary docs | Dirty-source review acknowledgements are not fabricated |
 
 ## Verification

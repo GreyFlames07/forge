@@ -22,8 +22,6 @@ describe("Flow picker", () => {
     await user.click(trigger);
     const search = screen.getByRole("combobox", { name: "Search flows" });
     expect(search).toHaveFocus();
-    const panel = search.closest("[data-radix-popper-content-wrapper]")?.firstElementChild;
-    expect(panel).toHaveClass("h-[352px]");
     await user.type(search, "Workflow 299");
     expect(screen.getAllByRole("option")).toHaveLength(1);
     await user.keyboard("{Enter}");

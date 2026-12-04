@@ -54,6 +54,21 @@ Report the delivered scope, changed artifacts, checks and observed evidence, mod
 
 ## Test output integration
 
+Define the affected complete user journeys before coding and author or update
+their runnable infrastructure E2E tests as part of delivery. Use user-selected
+environments and actual participating services/persistence. Unit and separately
+mocked browser/API tests cannot replace this acceptance. Verify exact deployed
+source, durable readbacks and cleanup, or explicitly leave functionality
+acceptance blocked when its real target/dependency is unavailable.
+
+For project acceptance, author or reuse `.forge/scripts/test/<selector>.sh` and
+the matching environment-bound `.forge/operations.yaml` entry. The script must
+execute the native connected test and retain genuine reports under `FORGE_OUTPUT_DIR`.
+Run it using `forge test --<selector>` and inspect the recorded run. A native
+pytest/Playwright invocation alone does not prove the Forge command/script/report
+handoff. Keep generic unit-test commands native; do not replace configured project
+acceptance with a direct call to Forge's internal Python runner.
+
 Keep tests and reports in their native framework. Where dashboard evidence is useful,
 import reports or emit the optional result contract and explicit case mappings. Do
 not require every test to run through Forge. Preserve failures and unknown metadata;

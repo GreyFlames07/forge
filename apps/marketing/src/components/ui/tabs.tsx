@@ -52,23 +52,39 @@ function TabsList({
     const list = listRef.current;
     if (!list || variant !== "default") return;
     const measure = () => {
-      const active = list.querySelector<HTMLElement>('[data-slot="tabs-trigger"][data-state="active"]');
+      const active = list.querySelector<HTMLElement>(
+        '[data-slot="tabs-trigger"][data-state="active"]',
+      );
       if (!active) return;
       const bounds = list.getBoundingClientRect();
       const selected = active.getBoundingClientRect();
-      list.style.setProperty("--tab-x", `${selected.left - bounds.left + list.scrollLeft}px`);
-      list.style.setProperty("--tab-y", `${selected.top - bounds.top + list.scrollTop}px`);
+      list.style.setProperty(
+        "--tab-x",
+        `${selected.left - bounds.left + list.scrollLeft}px`,
+      );
+      list.style.setProperty(
+        "--tab-y",
+        `${selected.top - bounds.top + list.scrollTop}px`,
+      );
       list.style.setProperty("--tab-width", `${selected.width}px`);
       list.style.setProperty("--tab-height", `${selected.height}px`);
     };
     const startMotion = (event: TransitionEvent) => {
-      if (event.target === list && event.pseudoElement === "::before" && ["transform", "width", "height"].includes(event.propertyName)) {
+      if (
+        event.target === list &&
+        event.pseudoElement === "::before" &&
+        ["transform", "width", "height"].includes(event.propertyName)
+      ) {
         list.dataset.moving = "true";
       }
     };
     const finishMotion = (event: TransitionEvent) => {
       if (event.target !== list || event.pseudoElement !== "::before") return;
-      const moving = list.getAnimations().some(animation => animation.playState === "running" || animation.pending);
+      const moving = list
+        .getAnimations()
+        .some(
+          (animation) => animation.playState === "running" || animation.pending,
+        );
       if (!moving) delete list.dataset.moving;
     };
     list.addEventListener("transitionrun", startMotion);
@@ -76,11 +92,16 @@ function TabsList({
     list.addEventListener("transitioncancel", finishMotion);
     measure();
     const mutation = new MutationObserver(measure);
-    mutation.observe(list, { subtree: true, attributes: true, attributeFilter: ["data-state"] });
+    mutation.observe(list, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-state"],
+    });
     const resize = new ResizeObserver(measure);
     resize.observe(list);
     return () => {
-      mutation.disconnect(); resize.disconnect();
+      mutation.disconnect();
+      resize.disconnect();
       list.removeEventListener("transitionrun", startMotion);
       list.removeEventListener("transitionend", finishMotion);
       list.removeEventListener("transitioncancel", finishMotion);

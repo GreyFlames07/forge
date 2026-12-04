@@ -28,7 +28,7 @@ from forge_cli.common import CliError, write_private
 def test_signed_lease_tamper_expiry_and_grace(identity: tuple[Path, Any]) -> None:
     path, key = identity
     lease = token(key)
-    assert services.verify_signed(lease, "forge-entitlement")["organization"] == "org-test"
+    assert services.verify_signed(lease, "forge-entitlement")["sub"] == "user-test"
     for bad in [lease[:-8] + "invalid!", token(key, exp=time.time() - 1)]:
         with pytest.raises(CliError):
             services.verify_signed(bad, "forge-entitlement")
@@ -77,7 +77,7 @@ def test_headless_activation_refresh_deactivation(
         def do_POST(self) -> None:
             calls.append((self.path, self.headers.get("Authorization")))
             payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            assert payload["organization"] == "org-test"
+            assert "organization" not in payload
             self.send_response(200)
             self.end_headers()
             self.wfile.write(
@@ -95,7 +95,7 @@ def test_headless_activation_refresh_deactivation(
     write_private(path / "service.json", cfg)
     monkeypatch.setenv("FORGE_AUTOMATION_TOKEN", "test-automation")
     try:
-        assert services.activation("activate", "org-test", True)["activated"]
+        assert services.activation("activate", True)["activated"]
         assert services.activation("refresh", headless=True)["activated"]
         assert not services.activation("deactivate", headless=True)["activated"]
         assert len(calls) == 3 and calls[0][1] == "Bearer test-automation"
@@ -131,13 +131,12 @@ def test_device_pairing_and_slow_down(
             {"error": "authorization_pending"},
             {"access_token": "human-test", "refresh_token": "refresh-test", "expires_in": 900},
             {"id": "user-test", "email": "user@example.com"},
-            {"workspaces": [{"id": "org-test", "name": "Test"}]},
         ]
     )
     monkeypatch.setattr(services, "request", lambda *a, **kw: next(replies))
     waits = []
     monkeypatch.setattr(services.time, "sleep", waits.append)
-    assert services.login("org-test", True)["authenticated"]
+    assert services.login(True)["authenticated"]
     assert waits == [5, 10, 10]
     assert services.access_token() == "human-test"
 
@@ -168,7 +167,7 @@ def test_activation_uses_authority_org_and_refresh_keeps_identity(
             "installation_token": "installation-token",
         },
     )
-    assert services.activation("activate")["organization"] == "org-test"
+    assert services.activation("activate")["account"] == "user-test"
     previous = (path / "installation.json").read_bytes()
     monkeypatch.setattr(
         services,
@@ -253,14 +252,14 @@ def test_device_denial_never_stores_credentials(
     monkeypatch.setattr(services, "request", lambda *args, **kwargs: next(replies))
     monkeypatch.setattr(services.time, "sleep", lambda seconds: None)
     with pytest.raises(CliError, match="denied or expired"):
-        services.login(None, True)
+        services.login(True)
     assert services.credential("human") is None
 
 
 @pytest.mark.parametrize(
     "change",
     [
-        {"organization": "wrong"},
+        {"sub": ""},
         {"installation_id": "wrong"},
         {"valid_until": "tomorrow"},
         {"valid_until": 99999999999},
@@ -281,7 +280,7 @@ def test_activation_rejects_invalid_signed_identity_claims(
         },
     )
     with pytest.raises(CliError):
-        services.activation("activate", "org-test")
+        services.activation("activate")
     assert not (path / "installation.json").exists()
 
 

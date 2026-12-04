@@ -1,25 +1,27 @@
 schema_version: 1.0.0
 containers:
 - id: application
-  name: Application
-  system: system:team_notes
+  name: Forge workspace helpers
+  system: system:forge_workspace
   kind: console_application
   technology: Python
   responsibilities:
-  - Authorize and retrieve notes.
+  - Authorize and retrieve knowledge documents.
   source_roots:
   - src
 - id: database
-  name: Database
-  system: system:team_notes
+  name: JSON metadata store
+  system: system:forge_workspace
   kind: database
-  technology: SQLite
+  technology: JSON files
   responsibilities:
-  - Persist notes.
+  - Persist knowledge documents.
   source_roots: []
+  description: Local derived Forge knowledge index in temporary JSON files. This logical storage boundary
+    is not a database server.
 - id: administration
   name: Administration
-  system: system:team_notes
+  system: system:forge_workspace
   kind: console_application
   technology: Python
   responsibilities:
@@ -29,15 +31,15 @@ containers:
 flows:
 - id: read_note
   name: Read Note
-  description: Read an authorized note.
+  description: Read an authorized knowledge document.
   level: container
-  scope: system:team_notes
+  scope: system:forge_workspace
   trigger:
-    description: Member requests a note
+    description: Member requests a knowledge document
     actor: actor:member
   inputs: []
   outcomes:
-  - Return only a note owned by the caller organization.
+  - Return only a knowledge document owned by the caller project.
   steps:
   - id: read
     name: Read

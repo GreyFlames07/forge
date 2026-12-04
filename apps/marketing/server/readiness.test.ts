@@ -53,7 +53,7 @@ describe("local deployment readiness", () => {
     expect(response.text).not.toContain("password");
   });
   it("requires signing configuration and the current schema before reporting ready", async () => {
-    const query = vi.fn().mockResolvedValue({ rows: [] });
+    const query = vi.fn().mockResolvedValue({ rows: [{ is_nullable: "YES" }] });
     expect((await request(build(query, false)).get("/readyz")).status).toBe(
       503,
     );
@@ -64,6 +64,10 @@ describe("local deployment readiness", () => {
     expect(query).toHaveBeenCalledWith(
       expect.objectContaining({ query_timeout: 3000 }),
     );
+  });
+  it("rejects a database that has not applied the account-only migration", async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{ is_nullable: "NO" }] });
+    expect((await request(build(query)).get("/readyz")).status).toBe(503);
   });
   it("rejects incomplete or non-Ed25519 signing configurations at startup", () => {
     expect(() => configFromEnv({ ...env, ENTITLEMENT_KEY_ID: "" })).toThrow(

@@ -2,13 +2,13 @@ schema_version: 1.0.0
 containers:
 - id: web_client
   name: Web client
-  system: system:team_notes
+  system: system:forge_workspace
   kind: web_application
   technology: Browser client (planned)
   description: Target browser boundary; no frontend is implemented in this fixture.
   responsibilities:
-  - Present organization-scoped notes and review queues.
-  - Start OpenID Connect sign-in; keep authentication secrets out of browser storage.
+  - Present project-scoped knowledge documents and review queues.
+  - Start Forge account pairing sign-in; keep authentication secrets out of browser storage.
   - Submit versioned changes and surface rejected or stale edits.
   source_roots: []
   deployment:
@@ -16,23 +16,24 @@ containers:
     platform: Static hosting
     notes: Target arrangement only; no deployed instance or endpoint.
 - id: application
-  name: Application
-  system: system:team_notes
+  name: Forge workspace helpers
+  system: system:forge_workspace
   kind: application
   technology: Python
-  description: Executable local note-read and domain-policy helpers; HTTP and external adapters are planned.
+  description: Executable local knowledge document-read and domain-policy helpers; HTTP and external adapters
+    are planned.
   responsibilities:
-  - Verify identity and organization membership at the proposed request boundary.
-  - Enforce note ownership, editing and independent review policies.
+  - Verify identity and project membership at the proposed request boundary.
+  - Enforce knowledge document ownership, editing and independent review policies.
   - Persist published revisions and durable delivery intent atomically in the target design.
-  - Expose organization-scoped notes and review operations.
+  - Expose project-scoped knowledge documents and review operations.
   source_roots:
   - src
   deployment:
   - environment: health_demo
     platform: Python readiness demonstration
     endpoint: http://127.0.0.1:4186
-    notes: Isolated readiness example only; does not implement the planned Team Notes API.
+    notes: Isolated readiness example only; does not implement the planned Forge Workspace API.
     monitoring:
       checks:
       - id: readiness
@@ -43,25 +44,25 @@ containers:
           status: 200
           json:
             status: ready
-            service: team-notes-health-demo
+            service: forge-workspace-health-demo
   - environment: local
     platform: Python test process
-    notes: Run pytest against in-memory data. No network listener.
+    notes: Run pytest against temporary JSON files. No network listener.
   - environment: illustrative
     platform: Single application process
     notes: Proposed API hosting, not deployment evidence.
 - id: worker
-  name: Delivery worker
-  system: system:team_notes
+  name: Verification worker
+  system: system:forge_workspace
   kind: background_worker
   technology: Python
-  description: Local digest selection and retry policy helpers; production scheduling, SMTP and WebDAV
-    adapters are planned.
+  description: Local context selection and retry policy helpers; production scheduling, native verification
+    CLI and local artifact storage adapters are planned.
   responsibilities:
-  - Select published notes for one organization and digest window.
-  - Deliver persisted notification and archive jobs using stable idempotency keys.
+  - Select published knowledge documents for one project and context scope.
+  - Deliver persisted verification and evidence archive jobs using stable idempotency keys.
   - Retry transient failures with a bounded attempt count; retain failed jobs for operators.
-  - Keep recipient lists and archive paths scoped to the owning organization.
+  - Keep maintainer lists and archive paths scoped to the owning project.
   source_roots:
   - jobs
   deployment:
@@ -69,49 +70,49 @@ containers:
     platform: Python test process
     notes: Pure local policy tests; no delivery is attempted.
 - id: database
-  name: Database
-  system: system:team_notes
+  name: JSON metadata store
+  system: system:forge_workspace
   kind: database
-  technology: SQLite
-  description: The executable read fixture uses an in-memory notes table; richer persistence is a target
-    design.
+  technology: JSON files
+  description: Local derived Forge knowledge index in temporary JSON files. This logical storage boundary
+    is not a database server.
   responsibilities:
-  - Persist organization-owned notes, revisions and review records.
+  - Persist project-owned knowledge documents, revisions and review records.
   - Store delivery intent and attempt state for reliable retries.
   - Enforce scoped identifiers and optimistic revision checks in the target design.
   source_roots: []
   deployment:
   - environment: local
-    platform: SQLite
-    location: ':memory:'
-    notes: Disposable test database; no customer data.
+    platform: Private temporary directory
+    location: .forge/local/knowledge-index/
+    notes: Test-created JSON files; no customer data or database engine.
 flows:
 - id: read_note
-  name: Read note
+  name: Read knowledge document
   description: Executable local read-path example.
   level: container
-  scope: system:team_notes
+  scope: system:forge_workspace
   trigger:
-    description: Read note
+    description: Read knowledge document
     actor: actor:member
   inputs: []
   outcomes:
-  - Return only a note owned by the caller organization.
+  - Return only a knowledge document owned by the caller project.
   steps:
   - id: read
     name: Read
-    description: Authorize organization-scoped note lookup.
+    description: Authorize project-scoped knowledge document lookup.
     performs: container:application
     inputs: []
     outputs: []
     code:
     - code:validate_request
-    - code:fetch_note
+    - code:read_document
     next:
     - step: load
   - id: load
     name: Load
-    description: Select by note ID and organization; absence and foreign ownership both deny.
+    description: Select by knowledge document ID and project; absence and foreign ownership both deny.
     performs: container:database
     inputs: []
     outputs: []
@@ -131,7 +132,7 @@ flows:
   description: Illustrative target flow. Local helpers cover selected policies; end-to-end integration
     is not implemented.
   level: container
-  scope: system:team_notes
+  scope: system:forge_workspace
   trigger:
     description: Sign in
     actor: actor:member
@@ -151,7 +152,7 @@ flows:
   - id: authenticate
     name: Authenticate
     description: Authenticate and issue an authorization code.
-    performs: external_system:identity_provider
+    performs: external_system:forge_account_service
     inputs: []
     outputs: []
     code: []
@@ -159,14 +160,14 @@ flows:
     - step: verify
   - id: verify
     name: Verify
-    description: Verify issuer, audience, signature, nonce and organization membership.
+    description: Verify issuer, audience, signature, nonce and project membership.
     performs: container:application
     inputs: []
     outputs: []
     code: []
     next:
     - step: session
-      condition: Identity and organization membership are valid.
+      condition: Identity and project membership are valid.
     - step: deny
       condition: else
   - id: session
@@ -189,7 +190,7 @@ flows:
     - step: complete
   - id: complete
     name: Complete
-    description: Show the organization workspace without exposing tokens to scripts.
+    description: Show the project workspace without exposing tokens to scripts.
     performs: container:web_client
     inputs: []
     outputs: []
@@ -197,7 +198,7 @@ flows:
     next: []
   - id: deny
     name: Deny
-    description: Reject sign-in without disclosing organization data.
+    description: Reject sign-in without disclosing project data.
     performs: container:web_client
     inputs: []
     outputs: []
@@ -208,7 +209,7 @@ flows:
   description: Illustrative target flow. Local helpers cover selected policies; end-to-end integration
     is not implemented.
   level: container
-  scope: system:team_notes
+  scope: system:forge_workspace
   trigger:
     description: Save draft
     actor: actor:editor
@@ -218,7 +219,7 @@ flows:
   steps:
   - id: edit
     name: Edit
-    description: Send note content and expected revision.
+    description: Send knowledge document content and expected revision.
     performs: container:web_client
     inputs: []
     outputs: []
@@ -227,7 +228,7 @@ flows:
     - step: authorize
   - id: authorize
     name: Authorize
-    description: Require editor role in the note organization.
+    description: Require editor role in the knowledge document project.
     performs: container:application
     inputs: []
     outputs: []
@@ -265,7 +266,7 @@ flows:
   description: Illustrative target flow. Local helpers cover selected policies; end-to-end integration
     is not implemented.
   level: container
-  scope: system:team_notes
+  scope: system:forge_workspace
   trigger:
     description: Submit for review
     actor: actor:editor
@@ -289,7 +290,7 @@ flows:
     inputs: []
     outputs: []
     code:
-    - code:transition_note
+    - code:transition_review
     next:
     - step: persist
   - id: persist
@@ -303,7 +304,7 @@ flows:
     - step: notify
   - id: notify
     name: Notify
-    description: Claim review notification job for the organization.
+    description: Claim review notification job for the project.
     performs: container:worker
     inputs: []
     outputs: []
@@ -311,21 +312,21 @@ flows:
     next:
     - step: mail
   - id: mail
-    name: Mail
-    description: Accept the message for delivery; acceptance does not prove receipt.
-    performs: external_system:mail_delivery
+    name: Submit verification
+    description: Accept a native check job for execution; acceptance does not prove its tests passed.
+    performs: external_system:native_test_runner
     inputs: []
     outputs: []
     code: []
     next: []
 - id: review_note
-  name: Review note
+  name: Review knowledge document
   description: Illustrative target flow. Local helpers cover selected policies; end-to-end integration
     is not implemented.
   level: container
-  scope: system:team_notes
+  scope: system:forge_workspace
   trigger:
-    description: Review note
+    description: Review knowledge document
     actor: actor:reviewer
   inputs: []
   outcomes:
@@ -342,12 +343,12 @@ flows:
     - step: policy
   - id: policy
     name: Policy
-    description: Require same organization, reviewer role and a reviewer distinct from the author.
+    description: Require same project, reviewer role and a reviewer distinct from the author.
     performs: container:application
     inputs: []
     outputs: []
     code:
-    - code:transition_note
+    - code:transition_review
     next:
     - step: record
   - id: record
@@ -377,13 +378,13 @@ flows:
     code: []
     next: []
 - id: publish_note
-  name: Publish note
+  name: Publish knowledge document
   description: Illustrative target flow. Local helpers cover selected policies; end-to-end integration
     is not implemented.
   level: container
-  scope: system:team_notes
+  scope: system:forge_workspace
   trigger:
-    description: Publish note
+    description: Publish knowledge document
     actor: actor:editor
   inputs: []
   outcomes:
@@ -391,7 +392,7 @@ flows:
   steps:
   - id: publish
     name: Publish
-    description: Request publication of an approved revision.
+    description: Request review of an approved revision.
     performs: container:web_client
     inputs: []
     outputs: []
@@ -405,7 +406,7 @@ flows:
     inputs: []
     outputs: []
     code:
-    - code:transition_note
+    - code:transition_review
     next:
     - step: commit
   - id: commit
@@ -416,9 +417,9 @@ flows:
     outputs: []
     code: []
     next:
-    - step: acknowledge_publication
-  - id: acknowledge_publication
-    name: Acknowledge Publication
+    - step: acknowledge_document_review
+  - id: acknowledge_document_review
+    name: Acknowledge DocumentReview
     description: Process the preceding result in the owning runtime before forwarding or persisting it.
     performs: container:application
     inputs: []
@@ -434,22 +435,22 @@ flows:
     outputs: []
     code: []
     next: []
-- id: daily_digest
-  name: Send daily digest
+- id: refresh_context
+  name: Send context refresh
   description: Illustrative target flow. Local helpers cover selected policies; end-to-end integration
     is not implemented.
   level: container
-  scope: system:team_notes
+  scope: system:forge_workspace
   trigger:
-    description: Send daily digest
-    actor: actor:digest_scheduler
+    description: Send context refresh
+    actor: actor:context_scheduler
   inputs: []
   outcomes:
-  - A scoped digest is accepted for delivery or a visible retry/failed state remains.
+  - A scoped context is accepted for delivery or a visible retry/failed state remains.
   steps:
   - id: schedule
     name: Schedule
-    description: Use organization and window as the stable job key.
+    description: Use project and window as the stable job key.
     performs: container:worker
     inputs: []
     outputs: []
@@ -458,7 +459,7 @@ flows:
     - step: load
   - id: load
     name: Load
-    description: Load published notes for this organization and time window.
+    description: Load published knowledge documents for this project and time window.
     performs: container:database
     inputs: []
     outputs: []
@@ -467,28 +468,29 @@ flows:
     - step: compose
   - id: compose
     name: Compose
-    description: Filter and sort published notes; do not include draft, foreign or archived notes.
+    description: Filter and sort published knowledge documents; do not include draft, foreign or archived
+      knowledge documents.
     performs: container:worker
     inputs: []
     outputs: []
     code:
-    - code:select_digest
+    - code:select_context
     next:
     - step: send
   - id: send
     name: Send
-    description: Accept digest message for recipients in the same organization.
-    performs: external_system:mail_delivery
+    description: Accept verification request for maintainers in the same project.
+    performs: external_system:native_test_runner
     inputs: []
     outputs: []
     code: []
     next:
     - step: confirm_delivery
-      condition: Provider accepts the message.
+      condition: Native runner accepts the verification job.
     - step: retry
       condition: else
   - id: confirm_delivery
-    name: Confirm Delivery
+    name: Confirm ValidationJob
     description: Process the preceding result in the owning runtime before forwarding or persisting it.
     performs: container:worker
     inputs: []
@@ -498,7 +500,7 @@ flows:
     - step: accepted
   - id: accepted
     name: Accepted
-    description: Record provider acceptance without asserting recipient receipt.
+    description: Record runner acceptance without asserting a passing test result.
     performs: container:database
     inputs: []
     outputs: []
@@ -514,13 +516,13 @@ flows:
     - code:record_attempt
     next: []
 - id: archive_export
-  name: Export published note
+  name: Export published knowledge document
   description: Illustrative target flow. Local helpers cover selected policies; end-to-end integration
     is not implemented.
   level: container
-  scope: system:team_notes
+  scope: system:forge_workspace
   trigger:
-    description: Export published note
+    description: Export published knowledge document
     actor: actor:editor
   inputs: []
   outcomes:
@@ -528,7 +530,7 @@ flows:
   steps:
   - id: claim
     name: Claim
-    description: Claim a persisted export job keyed by organization, note and revision.
+    description: Claim a persisted export job keyed by project, knowledge document and revision.
     performs: container:worker
     inputs: []
     outputs: []
@@ -546,7 +548,7 @@ flows:
     - step: export
   - id: export
     name: Export
-    description: Prepare an organization-scoped export and stable archive path.
+    description: Prepare a project-scoped export and stable archive path.
     performs: container:worker
     inputs: []
     outputs: []
@@ -555,8 +557,8 @@ flows:
     - step: store
   - id: store
     name: Store
-    description: Store the export under the organization collection.
-    performs: external_system:document_archive
+    description: Store the export under the project collection.
+    performs: external_system:evidence_archive
     inputs: []
     outputs: []
     code: []

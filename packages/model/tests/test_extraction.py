@@ -10,7 +10,7 @@ import pytest
 from forge_model import crawl
 from forge_model.source import ModelInputError, parse_yaml
 
-EXAMPLE = Path(__file__).resolve().parents[3] / "examples/team_notes"
+EXAMPLE = Path(__file__).resolve().parents[3] / "examples/forge_workspace"
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ def test_timestamp_is_not_implicitly_converted() -> None:
 
 def test_annotation_in_python_string_is_not_extracted(project: Path) -> None:
     """Strings containing apparent annotations are data, not model comments."""
-    path = project / "src/notes.py"
+    path = project / "src/knowledge.py"
     path.write_text(
         path.read_text() + '\ntext = """\n# @forge:code\n# id: pretend\n# @forge:end\n"""\n'
     )
@@ -64,15 +64,15 @@ def test_annotation_in_python_string_is_not_extracted(project: Path) -> None:
 
 def test_source_is_not_executed(project: Path) -> None:
     """Extraction never imports customer modules."""
-    path = project / "src/notes.py"
+    path = project / "src/knowledge.py"
     path.write_text(path.read_text() + '\nraise RuntimeError("must not execute")\n')
     assert not [f for f in crawl(project).findings if f.severity == "error"]
 
 
 def test_missing_symbol_is_reported(project: Path) -> None:
     """Code links must identify actual Python symbols."""
-    path = project / "src/notes.py"
-    path.write_text(path.read_text().replace("# symbol: fetch_note", "# symbol: nonexistent"))
+    path = project / "src/knowledge.py"
+    path.write_text(path.read_text().replace("# symbol: read_document", "# symbol: nonexistent"))
     assert any(
         f.code == "input" and "Missing Python symbol" in f.message for f in crawl(project).findings
     )
@@ -116,7 +116,7 @@ def test_unterminated_annotation_is_actionable(project: Path) -> None:
 
 def test_cli_writes_only_generated_files(project: Path) -> None:
     """Generated indexes are useful without editing authored requirements."""
-    spec = project / ".forge/specifications/note_access.md"
+    spec = project / ".forge/specifications/knowledge_access.md"
     original = spec.read_bytes()
     command = [sys.executable, "-m", "forge_model", str(project), "--write"]
     run = subprocess.run(command, capture_output=True, text=True)
@@ -128,6 +128,6 @@ def test_cli_writes_only_generated_files(project: Path) -> None:
 
 def test_unknown_frontmatter_field_fails(project: Path) -> None:
     """Misspelled core fields must not be mistaken for extensions."""
-    path = project / ".forge/specifications/note_access.md"
+    path = project / ".forge/specifications/knowledge_access.md"
     path.write_text(path.read_text().replace("requirements:", "requiremnts:"))
     assert any(f.code == "input" for f in crawl(project).findings)

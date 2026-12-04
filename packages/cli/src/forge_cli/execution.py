@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from forge_model.inventory import fingerprints
 from forge_model.project_settings import project_record
 from forge_model.source import Repository
 
@@ -36,26 +37,12 @@ def source_identity(root: Path, fingerprint_files: bool = True) -> dict[str, Any
     dirty = bool(repo.git("status", "--porcelain", "--untracked-files=all").strip())
     if not fingerprint_files:
         return {"actual_sha": sha, "dirty": dirty, "working_tree_digest": None}
-    names = repo.git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
-    fingerprint = hashlib.sha256()
-    for name in sorted(set(names) - {""}):
-        if name.startswith(".forge/local/"):
-            continue
-        path = root / name
-        fingerprint.update(name.encode())
-        if path.is_symlink():
-            fingerprint.update(os.readlink(path).encode())
-        elif path.is_file():
-            with path.open("rb") as stream:
-                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                    fingerprint.update(chunk)
-        else:
-            fingerprint.update(b"[deleted]")
+    fingerprint = digest(fingerprints(repo))
     dirty = bool(repo.git("status", "--porcelain", "--untracked-files=all").strip())
     return {
         "actual_sha": sha,
         "dirty": dirty,
-        "working_tree_digest": fingerprint.hexdigest() if sha else None,
+        "working_tree_digest": fingerprint if sha else None,
     }
 
 
@@ -68,7 +55,9 @@ def source_identity(root: Path, fingerprint_files: bool = True) -> dict[str, Any
 # @forge:end
 def submit(root: Path, plan: dict[str, Any], args: Any) -> dict[str, Any]:
     """Record one local invocation and launch the configured script."""
-    source = source_identity(root, fingerprint_files=plan["operation"] == "test")
+    source = source_identity(
+        root, fingerprint_files=plan["operation"] == "test" or "maintenance" in plan
+    )
     repo = Repository(root)
     resolved_ref = None
     if plan["requested_ref"]:
@@ -126,6 +115,10 @@ def submit(root: Path, plan: dict[str, Any], args: Any) -> dict[str, Any]:
 def environment(run: dict[str, Any], directory: Path) -> dict[str, str]:
     """Pass structured identity through files and explicit environment variables."""
     env = os.environ.copy()
+    if "maintenance" in run:
+        allowed = {"PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TERM", "SHELL"}
+        allowed.update(run.get("maintenance_env_names", []))
+        env = {key: value for key, value in env.items() if key in allowed}
     env.update(
         {
             "FORGE_PYTHON": sys.executable,
@@ -170,7 +163,12 @@ def _execute(root: Path, run_id: str) -> dict[str, Any]:
         try:
             if (directory / "cancel").exists():
                 return store.update(run_id, state="cancelled")
-            if run["operation"] == "test" and source_identity(root) != run["source"]:
+            script = safe(root, run["script"])
+            if hashlib.sha256(script.read_bytes()).hexdigest() != run["script_digest"]:
+                raise CliError("Script changed after submission; reserve a new invocation")
+            if (run["operation"] == "test" or "maintenance" in run) and source_identity(
+                root
+            ) != run["source"]:
                 raise CliError(
                     "Working tree changed after submission; rerun tests for current source"
                 )
@@ -191,6 +189,14 @@ def _execute(root: Path, run_id: str) -> dict[str, Any]:
                         stop(process)
                         return store.update(run_id, state="cancelled" if cancelled else "timed-out")
                     time.sleep(0.05)
+            # Project scripts are trusted code, not a sandbox. Detect ordinary
+            # concurrent edits before interpreting their results as acceptance.
+            if hashlib.sha256(script.read_bytes()).hexdigest() != run["script_digest"]:
+                raise CliError("Script changed during execution; evidence is not source verified")
+            if (run["operation"] == "test" or "maintenance" in run) and source_identity(
+                root
+            ) != run["source"]:
+                raise CliError("Source changed during verification; rerun the candidate checks")
             if process.returncode:
                 if (directory / "result.json").is_file():
                     result = validate_result(run, directory)

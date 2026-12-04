@@ -1,6 +1,14 @@
+import { basename, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+
+/** Use the same folder-based DNS label as the packaged CLI launcher. */
+export function projectHostname(root: string): string {
+  const slug = basename(resolve(root)).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .slice(0, 63).replace(/-+$/g, '') || 'project';
+  return `${slug}.forge.localhost`;
+}
 
 /** Keep development on the packaged Python API, including explicit monitoring scripts. */
 export function localApi(python: string, root: string, env: NodeJS.ProcessEnv) {
@@ -22,7 +30,8 @@ export function localApi(python: string, root: string, env: NodeJS.ProcessEnv) {
     close: () => child.kill(),
     handle: (incoming: IncomingMessage, response: ServerResponse) => {
       const host = incoming.headers.host ?? '';
-      if (!/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host) ||
+      const hostname = host.replace(/:\d+$/, '');
+      if (!['localhost', '127.0.0.1', '[::1]', projectHostname(root)].includes(hostname) ||
           (incoming.method !== 'GET' && incoming.headers.origin !== `http://${host}`)) {
         response.writeHead(403); response.end(); return;
       }
@@ -41,6 +50,6 @@ export function localApi(python: string, root: string, env: NodeJS.ProcessEnv) {
 // @forge:code
 // id: bridge_local_dashboard_api
 // name: Bridge Local Dashboard API
-// description: Delegate development monitoring requests to the packaged loopback API, preserving same-origin checks and closing the child with its parent.
+// description: Delegate project-hostname development requests to the packaged loopback API, preserving exact project host and same-origin checks and closing the child with its parent.
 // component: component:cli_dashboard
 // @forge:end

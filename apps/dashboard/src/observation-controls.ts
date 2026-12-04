@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 
-export type MonitoringStatus = {running:boolean;completed_at:number;error:string};
+export type MonitoringStatus = {running:boolean;completed_at:number;error:string;settings?:{interval_seconds:number;environments:string[]}};
 
 // @forge:code
 // id: dashboard_observation_controls
 // name: Dashboard Observation Controls
-// description: Discover the local observer without registering hosted controls and update freshness labels independently of network refreshes.
+// description: Discover the local observer and update freshness labels independently of network refreshes.
 // component: component:dashboard_deployments_view
 // symbol: useObservationControls
 // @forge:end
@@ -14,30 +14,35 @@ export function useObservationControls() {
   const [revision, refreshSettings] = useState(0);
   const [available, setAvailable] = useState(false);
   const [now, setNow] = useState(Date.now);
-  const remote = import.meta.env.MODE === "hosted" || new URLSearchParams(window.location.search).has("provider");
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
   useEffect(() => {
     setAvailable(false);
-    if (remote) return;
     const controller = new AbortController();
     void fetch(`${import.meta.env.BASE_URL}api/forge/observe`, {signal:controller.signal,cache:"no-store"})
       .then(response => response.ok ? response.json() : null)
       .then(result => {if (!controller.signal.aborted) setAvailable(result?.available === true);})
       .catch(() => {});
     return () => controller.abort();
-  }, [remote]);
+  }, []);
   useEffect(() => {
-    if (remote) return;
     const controller = new AbortController();
     const poll = () => void fetch(`${import.meta.env.BASE_URL}api/forge/monitoring`, {signal:controller.signal,cache:'no-store'})
       .then(response => response.ok ? response.json() : null).then(value => { if (typeof value?.running === "boolean" && !controller.signal.aborted) setMonitoring(value); }).catch(()=>{});
     poll(); const timer = window.setInterval(poll, 3000);
     return () => {controller.abort();window.clearInterval(timer);};
-  }, [remote, revision]);
-  return {available, remote, now, monitoring, refreshSettings:()=>refreshSettings(value=>value+1)};
+  }, [revision]);
+  return {available, now, monitoring, refreshSettings:()=>refreshSettings(value=>value+1)};
+}
+
+export async function saveMonitoringSettings(settings: {interval_seconds:number;environments:string[]}) {
+  const response = await fetch(`${import.meta.env.BASE_URL}api/forge/monitoring`, {
+    method: 'POST', headers: {'Content-Type':'application/json','X-Forge-Observe':'1'},
+    body: JSON.stringify(settings),
+  });
+  if (!response.ok) throw new Error('Could not save monitoring settings. Check the configured observation script.');
 }
 
 export async function checkEnvironment(environment: string): Promise<boolean> {

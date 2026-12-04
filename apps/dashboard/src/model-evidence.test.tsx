@@ -27,13 +27,13 @@ it("filters findings and follows source references into the bounded preview", as
 });
 
 it("opens a code entry at its recorded source line without duplicating the toolbar", async () => {
-  const snapshot = { findings: [], links: [], locations: {}, source: {}, sources: { "src/notes.py": "# annotation\ndef fetch_note():\n    pass" } } as unknown as Snapshot;
-  const item = { id: "code:fetch", kind: "Code", name: "Fetch Note", record: { symbol: "fetch_note" }, file: "src/notes.py", line: 2 } as unknown as Item;
+  const snapshot = { findings: [], links: [], locations: {}, source: {}, sources: { "src/knowledge.py": "# annotation\ndef read_document():\n    pass" } } as unknown as Snapshot;
+  const item = { id: "code:fetch", kind: "Code", name: "Fetch Note", record: { symbol: "read_document" }, file: "src/knowledge.py", line: 2 } as unknown as Item;
   render(<ModelEvidence snapshot={snapshot} item={item} relatedRefs={[item.id]} sourceOnly />);
   expect(screen.queryByText(/model findings/)).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Fetch Note · fetch_note" }));
-  expect(screen.getByText("src/notes.py:2")).toBeVisible();
-  expect(screen.getByText(/def fetch_note/)).toHaveClass("bg-primary/10");
+  await userEvent.click(screen.getByRole("button", { name: "Fetch Note · read_document" }));
+  expect(screen.getByText("src/knowledge.py:2")).toBeVisible();
+  expect(screen.getByText(/def read_document/)).toHaveClass("bg-primary/10");
 });
 
 // @forge:test_case

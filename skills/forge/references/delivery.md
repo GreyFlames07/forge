@@ -25,3 +25,13 @@ A different skill name does not create independence. A genuinely separate review
 For substantial work record: intended outcome and scope; criterion/model refs; decisions and assumptions; affected files; source revision/dirty state; checks actually run and evidence paths; findings and blockers; remaining work and next action. Use an existing supporting document/checkpoint convention. Do not invent unsupported outcome/task schemas, automated scheduling or authenticated reviewer identities.
 
 Distinguish declarations, observations and inference. “Model valid,” “unit tests passed,” “infrastructure journey verified” and “release ready” are different claims. Missing verification stays open with a reason. Do not repeatedly retry unchanged failures; define a bounded correction/retry policy appropriate to the operation and escalate when new evidence or user input is needed.
+
+## Shared agent context
+
+Use `forge agent context --scope <ref-or-path> --require-flow <flow-ref> --format json`
+for the common ticket, incident and continuous-audit packet. Read `obligations` and
+`blockers` before coding. Dispatch blockers require model/configuration reconciliation;
+acceptance blockers can require authoring tests, mapping flows, real environment
+verification or architecture review. Report each unresolved blocker. A successful
+context command, `context_complete`, freshness or an actor string grants no acceptance,
+maintainer approval, merge or deployment authority.

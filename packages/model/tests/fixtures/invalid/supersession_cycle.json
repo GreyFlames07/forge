@@ -2,12 +2,12 @@
   "path": [
     "decision",
     {
-      "id": "scope_note_reads"
+      "id": "scope_knowledge_reads"
     },
     "supersedes"
   ],
   "value": [
-    "decision:scope_note_reads"
+    "decision:scope_knowledge_reads"
   ],
   "expected": "supersession_cycle"
 }

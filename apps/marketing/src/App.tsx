@@ -1,7 +1,13 @@
+import { HeroTitle } from "@/components/hero-title";
 import { ModelDiagram } from "@/components/model-diagram";
 import { ProductToolkit } from "@/components/product-toolkit";
-import { WorkspacesPage, CliAuthorizePage } from "@/components/workspaces";
-import { loadPlans, formatPrice, type Plan, type BillingCycle } from "@/lib/accounts";
+import { CliAuthorizePage } from "@/components/cli-authorization";
+import {
+  loadPlans,
+  formatPrice,
+  type Plan,
+  type BillingCycle,
+} from "@/lib/accounts";
 import {
   IdentityProvider,
   useIdentity,
@@ -95,15 +101,7 @@ function PageHero({
 }) {
   return (
     <section className="page-hero wrap">
-      <h1>
-        {first}
-        {second && (
-          <>
-            <br />
-            <span>{second}</span>
-          </>
-        )}
-      </h1>
+      <HeroTitle first={first} second={second} />
       {children && <p className="intro">{children}</p>}
     </section>
   );
@@ -173,7 +171,7 @@ function Header() {
           className="signin-link"
           to={session ? "/account" : "/sign-in"}
         >
-          {session ? "Your Workspace" : "Sign In"}
+          {session ? "Your Account" : "Sign In"}
         </Link>
         <CTA />
         <Button
@@ -197,7 +195,7 @@ function Header() {
             ...primaryLinks,
             ["Get Started", "/get-started"],
             [
-              session ? "Your Workspace" : "Sign In",
+              session ? "Your Account" : "Sign In",
               session ? "/account" : "/sign-in",
             ],
           ].map(([label, to]) => (
@@ -281,51 +279,127 @@ function Home() {
   const [selectedRecord, setSelectedRecord] = useState(0);
   return (
     <>
-    <section className="minimal-home wrap">
-      <h1>Build with agents.<br /><span>Understand your software.</span></h1>
-      <p>A development toolkit that connects your architecture, requirements
-        and decisions to the code you and your agents build.</p>
-      <CTA to="/product">Explore Forge <ArrowRight size={16} /></CTA>
-      <div className="hero-model-diagram" role="group" aria-label="Forge connects requirements, architecture, decisions, agents, code, tests, run history and deployments">
-        <ModelDiagram topic="overview" example={false} selected={selectedRecord} onSelect={setSelectedRecord} />
-      </div>
-    </section>
-    <section className="wrap home-explainer">
-      <h2>Keep the why<br />with the code.</h2>
-      <div>
-        <p>Architecture notes and requirements are easy to lose track of when they live apart from the implementation.</p>
-        <p>Forge links them to the code they describe. You and your agent can follow those links to understand a decision, find what a change affects and see which tests cover it.</p>
-        <TextLink to="/model">Explore the Model</TextLink>
-      </div>
-    </section>
-    <section className="wrap home-explainer">
-      <h2>Four parts.<br />One way to work.</h2>
-      <div><dl className="home-tool-list">
-        <div><dt>CLI</dt><dd>Run your scripts and tests, inspect results and trace records back to code.</dd></div>
-        <div><dt>Agent skills</dt><dd>Guide your agent through planning, building and debugging with the model.</dd></div>
-        <div><dt>Software model</dt><dd>Connect the architecture, requirements and decisions behind your implementation.</dd></div>
-        <div><dt>Dashboard</dt><dd>Review the system and follow its links to code and evidence in one place.</dd></div>
-      </dl><TextLink to="/product">See the Toolkit</TextLink></div>
-    </section>
-    <section className="wrap home-explainer home-last">
-      <h2>Built around<br />your environment.</h2>
-      <div>
-        <p>Keep your coding agent, repository and infrastructure. Your model stays with your code, and the CLI and dashboard run where you choose.</p>
-        <TextLink to="/ownership">Understand Ownership</TextLink>
-      </div>
-    </section>
+      <section className="minimal-home wrap">
+        <HeroTitle
+          first="Build with agents."
+          second="Understand your software."
+        />
+        <p>
+          A development toolkit that connects your architecture, requirements
+          and decisions to the code you and your agents build.
+        </p>
+        <CTA to="/product">
+          Explore Forge <ArrowRight size={16} />
+        </CTA>
+        <div
+          className="hero-model-diagram"
+          role="group"
+          aria-label="Forge connects requirements, architecture, decisions, agents, code, tests, run history and deployments"
+        >
+          <ModelDiagram
+            topic="overview"
+            example={false}
+            selected={selectedRecord}
+            onSelect={setSelectedRecord}
+          />
+        </div>
+      </section>
+      <section className="wrap home-explainer">
+        <h2>
+          Keep the why
+          <br />
+          with the code.
+        </h2>
+        <div>
+          <p>
+            Architecture notes and requirements are easy to lose track of when
+            they live apart from the implementation.
+          </p>
+          <p>
+            Forge links them to the code they describe. You and your agent can
+            follow those links to understand a decision, find what a change
+            affects and see which tests cover it.
+          </p>
+          <TextLink to="/model">Explore the Model</TextLink>
+        </div>
+      </section>
+      <section className="wrap home-explainer">
+        <h2>
+          Four parts.
+          <br />
+          One way to work.
+        </h2>
+        <div>
+          <dl className="home-tool-list">
+            <div>
+              <dt>CLI</dt>
+              <dd>
+                Run your scripts and tests, inspect results and trace records
+                back to code.
+              </dd>
+            </div>
+            <div>
+              <dt>Agent skills</dt>
+              <dd>
+                Guide your agent through planning, building and debugging with
+                the model.
+              </dd>
+            </div>
+            <div>
+              <dt>Software model</dt>
+              <dd>
+                Connect the architecture, requirements and decisions behind your
+                implementation.
+              </dd>
+            </div>
+            <div>
+              <dt>Dashboard</dt>
+              <dd>
+                Review the system and follow its links to code and evidence in
+                one place.
+              </dd>
+            </div>
+          </dl>
+          <TextLink to="/product">See the Toolkit</TextLink>
+        </div>
+      </section>
+      <section className="wrap home-explainer home-last">
+        <h2>
+          Built around
+          <br />
+          your environment.
+        </h2>
+        <div>
+          <p>
+            Keep your coding agent, repository and infrastructure. Your model
+            stays with your code, and the CLI and dashboard run where you
+            choose.
+          </p>
+          <TextLink to="/ownership">Understand Ownership</TextLink>
+        </div>
+      </section>
     </>
   );
 }
 
 function Product() {
-  return <>
-    <PageHero first="A development toolkit." second="For people and coding agents.">
-      Forge combines a CLI, agent skills, a software model and a self-hosted dashboard. Install it in your development environment to describe, build and review software with your existing tools.
-    </PageHero>
-    <ProductToolkit />
-    <section className="wrap section closing"><Heading first="Add Forge to your development environment."/><CTA /></section>
-  </>;
+  return (
+    <>
+      <PageHero
+        first="A development toolkit."
+        second="For people and coding agents."
+      >
+        Forge combines a CLI, agent skills, a software model and a local
+        dashboard. Install it in your development environment to describe, build
+        and review software with your existing tools.
+      </PageHero>
+      <ProductToolkit />
+      <section className="wrap section closing">
+        <Heading first="Add Forge to your development environment." />
+        <CTA />
+      </section>
+    </>
+  );
 }
 function Model() {
   return <ModelGuide />;
@@ -359,7 +433,7 @@ function Ownership() {
             {
               title: "At Forge",
               rows: [
-                ["Account", "Identity and organization membership"],
+                ["Account", "Identity, subscription and CLI access"],
                 ["Subscription", "Plan, billing and renewal status"],
                 ["Installation", "Licence and product-version identifiers"],
                 ["Support", "Information you choose to share"],
@@ -380,14 +454,10 @@ function Ownership() {
       </section>
       <section className="wrap section split-feature">
         <div>
-          <Heading
-            first="Run the dashboard locally or on your server."
-            second=""
-          />
+          <Heading first="Run the dashboard locally." second="" />
           <p>
-            The dashboard runs on your infrastructure. A local mode supports
-            exploration on your workstation. Shared production use needs durable
-            storage, authentication, backups and an execution worker.
+            The dashboard runs on your workstation and reads the repository you
+            choose. Hosted and shared dashboard access is deferred.
           </p>
           <TextLink to="/get-started">View Installation Steps</TextLink>
         </div>
@@ -403,7 +473,7 @@ function Ownership() {
             ],
             [
               "Does the subscription require connectivity?",
-              "Paid features use your project licence. Connect periodically to refresh access and manage your subscription from your account.",
+              "Paid features use your account licence. Connect periodically to refresh access and manage your subscription from your account.",
             ],
             [
               "What happens if I leave?",
@@ -432,11 +502,9 @@ function FAQ({ items }: { items: string[][] }) {
   );
 }
 const commands: Record<string, string> = {
-  cli: "# Set up your project\n# 1. Install the Forge CLI\nforge login\nforge init\nforge doctor\nforge launch",
+  cli: "# Set up your project\n# From the folder containing both preview wheels\npython3 -m venv .venv\nsource .venv/bin/activate\npython -m pip install ./forge_product_model-*.whl ./forge_workbench_cli-*.whl\n\n# Move into your repository, then run\ncd /path/to/your/repository\nforge init\nforge doctor\nforge launch",
   agent:
-    "# Set up your coding agent\n# 1. Install the Forge skill bundle for a supported agent\n# 2. Open a new or existing project\n# 3. Ask your agent to initialize the Forge model\nforge doctor\nforge launch",
-  hosted:
-    "# Set up your hosting environment\n# 1. Prepare host, database and artifact storage\n# 2. Install the published dashboard and worker\n# 3. Pair your installation with your project licence\n# 4. Configure TLS, backups and scoped credentials",
+    "# Set up your coding agent\n# First install the preview wheels using the CLI tab\n# In your repository, choose codex or claude\nforge init --agent codex\nforge doctor\nforge launch\n# Ask your agent to help build or hydrate the model",
 };
 function InstallCode({ mode }: { mode: string }) {
   const [message, setMessage] = useState("");
@@ -451,14 +519,7 @@ function InstallCode({ mode }: { mode: string }) {
   return (
     <div className="code-panel">
       <div>
-        <span>
-          {mode === "hosted"
-            ? "Customer-hosted"
-            : mode === "agent"
-              ? "Coding Agent"
-              : "Local CLI"}{" "}
-          · setup
-        </span>
+        <span>{mode === "agent" ? "Coding Agent" : "Local CLI"} · setup</span>
         <Button
           variant="ghost"
           onClick={copy}
@@ -487,15 +548,16 @@ function GetStarted() {
           <div>
             <h3>What you’ll need</h3>
             <p>
-              Start with a new or existing project. For the agent workflow, use
-              a supported coding agent. Deployment uses your own infrastructure.
+              Use macOS or Linux with Python 3.11 or newer, Bash and an internet
+              connection for Python dependencies. For this private preview, ask
+              the Forge maintainer for both the model and CLI wheel files and
+              place them in the same folder.
             </p>
           </div>
           <Tabs value={method} onValueChange={setMethod}>
             <TabsList aria-label="Installation method">
               <TabsTrigger value="cli">CLI</TabsTrigger>
               <TabsTrigger value="agent">Coding Agent</TabsTrigger>
-              <TabsTrigger value="hosted">Self-Hosted</TabsTrigger>
             </TabsList>
             <div className="installation-panels">
               {Object.keys(commands).map((mode) => (
@@ -515,12 +577,37 @@ function GetStarted() {
       </section>
       <section className="wrap section setup-grid">
         <div>
+          <Heading first="Use your repository." />
+        </div>
+        <div>
+          <p>
+            Replace the example repository path with your own and keep the
+            virtual environment active. Forge creates a <code>.forge/</code>{" "}
+            model without overwriting existing records. The dashboard opens
+            locally in your browser.
+          </p>
+          <p>
+            To run tests or deployment checks, add your own scripts under{" "}
+            <code>.forge/scripts/</code> and configure their environments in{" "}
+            <code>.forge/operations.yaml</code>. In Deployments, enable
+            automatic checks for configured environments and choose a frequency.
+            Checks run while the local dashboard server is running.
+          </p>
+          <p>
+            Use <code>forge doctor</code> for local setup problems. Test
+            mappings and deployment declarations are not execution results; the
+            dashboard labels missing or stale evidence.
+          </p>
+        </div>
+      </section>
+      <section className="wrap section setup-grid">
+        <div>
           <Heading first="Connect your account." />
         </div>
         <div>
           <p>
-            Create an account, choose a billing cycle and subscribe. CLI account
-            activation is planned.
+            An account and subscription are separate from setting up the local
+            workbench. The current billing integration is still being developed.
           </p>
           <CTA to="/sign-up">Create an Account</CTA>
         </div>
@@ -530,7 +617,7 @@ function GetStarted() {
           items={[
             [
               "How do I set up Forge?",
-              "Choose the CLI, coding-agent or self-hosted workflow above. Sign in, initialize your project and run the setup checks before opening the workbench.",
+              "Choose the CLI or coding-agent workflow above. Initialize your repository and run the setup checks before opening the local workbench.",
             ],
             [
               "Which agents and environments are supported?",
@@ -609,7 +696,7 @@ function Pricing() {
           {[
             "Agent-maintained architecture and decisions",
             "CLI and agent workflow guidance",
-            "Customer-hosted project workbench",
+            "Local project workbench",
             "Revision-linked verification evidence",
             "Project environments and delivery history",
           ].map((x) => (
@@ -721,15 +808,20 @@ function Support() {
       <section className="wrap section first-section support-layout">
         <div>
           <h3>Help with your installation.</h3>
-          <p>Check your version, environment and the steps that reproduce an issue.
-            Keep credentials and sensitive project data out of diagnostic information.</p>
+          <p>
+            Check your version, environment and the steps that reproduce an
+            issue. Keep credentials and sensitive project data out of diagnostic
+            information.
+          </p>
           <TextLink to="/status">Current Release Status</TextLink>
         </div>
         <div role="status">
           <h3>Contact channel not yet available.</h3>
-          <p>Support and privacy-request delivery have not been configured.
-            This page does not collect or send messages. A verified contact will
-            be provided before commercial launch.</p>
+          <p>
+            Support and privacy-request delivery have not been configured. This
+            page does not collect or send messages. A verified contact will be
+            provided before commercial launch.
+          </p>
           <TextLink to="/get-started">Installation Guide</TextLink>
         </div>
       </section>
@@ -742,9 +834,13 @@ function ScrollAndTitle() {
   useLayoutEffect(() => {
     document.title = `Forge: ${pathname === "/" ? "Architecture, code and test results" : pathname.slice(1).replaceAll("-", " ")}`;
     if (hash) {
-      document
-        .getElementById(hash.slice(1))
-        ?.scrollIntoView({ behavior: previousPath.current === pathname && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant" });
+      document.getElementById(hash.slice(1))?.scrollIntoView({
+        behavior:
+          previousPath.current === pathname &&
+          !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+            ? "smooth"
+            : "instant",
+      });
     } else window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     previousPath.current = pathname;
     // Rubber-band scrolling uses the solid document canvas, not its gradient.
@@ -797,7 +893,7 @@ export const pageRoutes = (
     <Route path="/auth/callback" element={<AuthCallback />} />
     <Route path="/sign-in" element={<AuthPage key="signin" signIn />} />
     <Route path="/account" element={<AccountPage />} />
-    <Route path="/workspaces" element={<WorkspacesPage />} />
+    <Route path="/workspaces" element={<AccountPage />} />
     <Route path="/cli/authorize" element={<CliAuthorizePage />} />
     {Object.keys(info).map((kind) => (
       <Route key={kind} path={`/${kind}`} element={<Info kind={kind} />} />

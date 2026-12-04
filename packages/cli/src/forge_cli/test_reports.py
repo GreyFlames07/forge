@@ -69,6 +69,8 @@ def artifact(root: Path, run_id: str, name: str) -> Path:
         store.close()
     directory = safe(root, f".forge/local/runs/{run['id']}")
     allowed = set((run.get("result") or {}).get("artifacts", []))
+    hashes = (run.get("result") or {}).get("artifact_sha256", {})
+    allowed.update(hashes)
     for entry in diagnostics(directory).values():
         allowed.update(entry["attachments"])
     if name not in allowed:
@@ -76,4 +78,9 @@ def artifact(root: Path, run_id: str, name: str) -> Path:
     target = safe(directory, name)
     if not target.is_file() or target.stat().st_size > 50_000_000:
         raise ValueError("Unavailable test artifact")
+    if name in hashes:
+        import hashlib
+
+        if hashlib.sha256(target.read_bytes()).hexdigest() != hashes[name]:
+            raise ValueError("Test artifact changed after collection")
     return target

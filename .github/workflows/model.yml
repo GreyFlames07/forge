@@ -1,7 +1,12 @@
 name: Product model validation
 on:
   push:
+    branches: [main]
   pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   model:
@@ -15,4 +20,4 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: make model-install
-      - run: make model-check
+      - run: python scripts/run_product_check.py model python-boundaries

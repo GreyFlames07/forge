@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { createModelGraph } from "./model-diagram";
+import { Link } from "./navigation";
+import { Button } from "./ui/button";
 import {
-  UserRound,
-  Globe,
   Box,
   Terminal,
   BookOpen,
@@ -13,7 +14,7 @@ import {
   LayoutDashboard,
   PanelLeft,
   ChevronRight,
-  Blocks,
+  ChevronLeft,
   Code2,
 } from "lucide-react";
 
@@ -31,51 +32,51 @@ import "@xyflow/react/dist/style.css";
 // Presentation fixtures are independent of customer projects and runtime data.
 const commands = [
   {
-    command: "forge init --local-only",
+    command: "forge init --offline",
     output: "Create .forge/ project files\nSet up agent integration",
-    title: "Set up a project",
+    title: "Set Up a Project",
     benefit: "Get your project ready for Forge.",
     why: "Create the project files and agent instructions in one command. You can start working without setting each one up by hand.",
   },
   {
     command: "forge doctor",
     output: "Check project configuration\nCheck required tools and model",
-    title: "Find setup problems",
+    title: "Find Setup Problems",
     benefit: "Find out what needs fixing.",
     why: "Check for missing tools, configuration errors and broken model references before you start a task.",
   },
   {
     command: "forge status",
     output: "Read project state\nShow recorded runs",
-    title: "See where work stands",
+    title: "See Where Work Stands",
     benefit: "Pick up where you left off.",
     why: "See the project’s current state and recorded runs when you return to work. You don’t need to reconstruct the last session from terminal history.",
   },
   {
-    command: 'forge agent context --task "Add note search"',
+    command: 'forge agent context --task "Review document access"',
     output: "Read architecture and documents\nAssemble task context",
-    title: "Give an agent context",
+    title: "Give an Agent Context",
     benefit: "Spend less time explaining your project.",
     why: "Gather the architecture and documents relevant to your task, so your agent has something concrete to work from before it edits code.",
   },
   {
     command: "forge runs list",
     output: "Read recorded operations\nShow recent runs and their states",
-    title: "Inspect past runs",
+    title: "Inspect Past Runs",
     benefit: "See what happened last time.",
     why: "Look up previous runs and their recorded status. Find the operation you need to inspect without searching through terminal output.",
   },
   {
     command: "forge update skills --dry-run",
     output: "Compare installed skills\nReport proposed updates and conflicts",
-    title: "Review skill updates",
+    title: "Review Skill Updates",
     benefit: "Check for conflicts before you update.",
     why: "Compare the latest skills with your installed files. Review proposed changes and conflicts before anything is overwritten.",
   },
   {
-    command: "forge launch --local",
+    command: "forge launch",
     output: "Start local dashboard\nOpen project in your browser",
-    title: "Open the dashboard",
+    title: "Open the Dashboard",
     benefit: "Understand the code without opening every file.",
     why: "Open the architecture in your browser, select a component and follow it to the source. Keep its purpose, requirements and code in view while you review a change.",
   },
@@ -146,11 +147,51 @@ function usePlayback() {
       onMouseLeave: () => setHovered(false),
       onFocusCapture: () => setFocused(true),
       onBlurCapture: (event: React.FocusEvent<HTMLDivElement>) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        if (!event.currentTarget.contains(event.relatedTarget))
+          setFocused(false);
       },
     },
     reduced,
   };
+}
+function DemoNavigation({
+  kind,
+  selected,
+  count,
+  onSelect,
+}: {
+  kind: "Command" | "Skill";
+  selected: number;
+  count: number;
+  onSelect: (index: number) => void;
+}) {
+  return (
+    <div
+      className="demo-navigation"
+      role="group"
+      aria-label={`${kind} Navigation`}
+    >
+      <span>
+        {selected + 1} / {count}
+      </span>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Previous ${kind}`}
+        onClick={() => onSelect((selected + count - 1) % count)}
+      >
+        <ChevronLeft size={18} aria-hidden="true" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Next ${kind}`}
+        onClick={() => onSelect((selected + 1) % count)}
+      >
+        <ChevronRight size={18} aria-hidden="true" />
+      </Button>
+    </div>
+  );
 }
 export function CliDemo() {
   const playback = usePlayback();
@@ -204,7 +245,11 @@ export function CliDemo() {
   }, [playback.running, characters, item.command]);
   const complete = playback.reduced || characters === item.command.length;
   return (
-    <div className="toolkit-canvas product-demo" ref={playback.ref} {...playback.interaction}>
+    <div
+      className="toolkit-canvas product-demo"
+      ref={playback.ref}
+      {...playback.interaction}
+    >
       <div
         className="cli-command-strip"
         ref={commandList}
@@ -228,6 +273,15 @@ export function CliDemo() {
           </button>
         ))}
       </div>
+      <DemoNavigation
+        kind="Command"
+        selected={step}
+        count={commands.length}
+        onSelect={(index) => {
+          setStep(index);
+          setCharacters(commands[index].command.length);
+        }}
+      />
       <div className="terminal-demo-grid">
         <div>
           <div className="demo-terminal" aria-label="CLI command preview">
@@ -273,7 +327,17 @@ export function SkillsDemo() {
       });
   }, [selected, playback.reduced]);
   return (
-    <div className="toolkit-canvas product-demo" ref={playback.ref} {...playback.interaction}>
+    <div
+      className="toolkit-canvas product-demo"
+      ref={playback.ref}
+      {...playback.interaction}
+    >
+      <DemoNavigation
+        kind="Skill"
+        selected={selected}
+        count={skills.length}
+        onSelect={setSelected}
+      />
       <div className="skills-demo-grid">
         <div className="skill-catalogue" ref={list}>
           {skills.map(([name], index) => (
@@ -300,36 +364,25 @@ export function SkillsDemo() {
     </div>
   );
 }
-const components = [
-  {
-    name: "Note screen",
-    container: "Web app",
-    description: "Displays a note and handles the reader’s actions.",
-    file: "src/web/note_screen.tsx",
-    symbol: "render_note",
-  },
-  {
-    name: "Note repository",
-    container: "Notes API",
-    description: "Loads a note using its ID and the caller’s organization.",
-    file: "src/storage/note_repository.py",
-    symbol: "fetch_note",
-  },
-  {
-    name: "Access check",
-    container: "Notes API",
-    description:
-      "Checks whether the caller belongs to the note’s organization.",
-    file: "src/api/access.py",
-    symbol: "authorize_read",
-  },
-];
+// Share the model page's architecture records rather than maintaining another example.
+const architecture = createModelGraph("architecture", true);
+const containers = createModelGraph("flows", true).nodes;
+const components = architecture.nodes
+  .filter((node) => node.data.kind === "Component")
+  .map((node) => ({
+    id: node.id,
+    name: node.data.label,
+    container: architecture.nodes.find((parent) => parent.id === node.parentId)!
+      .data.label,
+    description: node.data.description!,
+    symbol: architecture.nodes.find((child) => child.parentId === node.id)!.data
+      .label,
+  }));
 type PreviewNode = Node<
   {
     label: string;
     active?: boolean;
-    horizontal?: boolean;
-    kind?: string;
+
     onSelect?: () => void;
   },
   "record"
@@ -338,30 +391,16 @@ function DashboardRecord({ data }: NodeProps<PreviewNode>) {
   const Tag = data.onSelect ? "button" : "div";
   return (
     <>
-      <Handle
-        type="target"
-        position={data.horizontal ? Position.Left : Position.Top}
-      />
+      <Handle type="target" position={Position.Top} />
       <Tag
         className="dashboard-graph-record nodrag nopan"
         aria-pressed={data.onSelect ? data.active : undefined}
         onClick={data.onSelect}
       >
-        {data.kind === "person" ? (
-          <UserRound size={18} />
-        ) : data.kind === "external" ? (
-          <Globe size={18} />
-        ) : data.horizontal ? (
-          <Box size={18} />
-        ) : (
-          <Blocks size={18} />
-        )}
+        <Box size={18} />
         {data.label}
       </Tag>
-      <Handle
-        type="source"
-        position={data.horizontal ? Position.Right : Position.Bottom}
-      />
+      <Handle type="source" position={Position.Bottom} />
     </>
   );
 }
@@ -377,7 +416,7 @@ function DashboardGraph({
   onSelect,
   onOpen,
 }: {
-  level: "system" | "components";
+  level: "containers" | "components";
   selected: number;
   onSelect: (index: number) => void;
   onOpen: () => void;
@@ -397,79 +436,54 @@ function DashboardGraph({
       label,
       active,
       onSelect: onClick,
-      horizontal: level === "system",
-      kind: ["member", "admin", "guest"].includes(id)
-        ? "person"
-        : ["identity", "email"].includes(id)
-          ? "external"
-          : "system",
     },
-    style: { width: 200, height: 68 },
+    style: { width: 240, height: 80 },
   });
   const nodes: Node[] =
-    level === "system"
-      ? [
-          record("member", "Member", 0, 0, undefined),
-          record("admin", "Administrator", 0, 120, undefined),
-          record("guest", "Guest reader", 0, 240, undefined),
-          record("system", "Notes app", 280, 120, onOpen, true),
-          record("identity", "Identity provider", 560, 60, undefined),
-          record("email", "Email service", 560, 180, undefined),
-        ]
+    level === "containers"
+      ? containers.map((node, index) =>
+          record(
+            node.id,
+            node.data.label,
+            60,
+            index * 150,
+            node.id === "api" ? onOpen : undefined,
+            node.id === "api",
+          ),
+        )
       : [
-          {
-            id: "web",
+          ...["Web app", "Forge workspace helpers"].map((label, index) => ({
+            id: `boundary-${index}`,
             type: "boundary",
-            position: { x: 20, y: 0 },
-            data: { label: "Web app" },
-            style: { width: 300, height: 130 },
+            position: { x: 20, y: index * 310 },
+            data: { label },
+            style: { width: 320, height: 270 },
             className: "dashboard-graph-boundary",
-          },
-          {
-            id: "api",
-            type: "boundary",
-            position: { x: 20, y: 210 },
-            data: { label: "Notes API" },
-            style: { width: 300, height: 265 },
-            className: "dashboard-graph-boundary",
-          },
-          record(
-            "screen",
-            "Note screen",
-            70,
-            40,
-            () => onSelect(0),
-            selected === 0,
-          ),
-          record(
-            "access",
-            "Access check",
-            70,
-            250,
-            () => onSelect(2),
-            selected === 2,
-          ),
-          record(
-            "repository",
-            "Note repository",
-            70,
-            385,
-            () => onSelect(1),
-            selected === 1,
-          ),
+          })),
+          ...["screen", "client", "access", "component"].map((id, index) => {
+            const componentIndex = components.findIndex(
+              (item) => item.id === id,
+            );
+            return record(
+              id,
+              components[componentIndex].name,
+              80,
+              50 + Math.floor(index / 2) * 310 + (index % 2) * 115,
+              () => onSelect(componentIndex),
+              selected === componentIndex,
+            );
+          }),
         ];
   const pairs =
-    level === "system"
+    level === "containers"
       ? [
-          ["member", "system", ""],
-          ["admin", "system", ""],
-          ["guest", "system", ""],
-          ["system", "identity", ""],
-          ["system", "email", ""],
+          ["web", "api", "request"],
+          ["api", "db", "read"],
         ]
       : [
-          ["screen", "access", "request"],
-          ["access", "repository", "authorized read"],
+          ["screen", "client", "request"],
+          ["client", "access", "check access"],
+          ["access", "component", "allowed"],
         ];
   const edges: Edge[] = pairs.map(([source, target, label]) => ({
     id: `${source}-${target}`,
@@ -488,7 +502,7 @@ function DashboardGraph({
   return (
     <div
       className="dashboard-react-flow"
-      aria-label="Fixed architecture diagram"
+      aria-label="Forge Workspace document access graph"
     >
       <ReactFlow
         key={level}
@@ -515,15 +529,16 @@ function DashboardGraph({
   );
 }
 export function DashboardDemo() {
-  const [selected, setSelected] = useState(1);
-  const [level, setLevel] = useState<"system" | "components">("system");
+  const [selected, setSelected] = useState(0);
+  const [level, setLevel] = useState<"containers" | "components">("containers");
   const item = components[selected];
+  const componentButton = useRef<HTMLButtonElement>(null);
   return (
     <div className="toolkit-canvas dashboard-preview-canvas">
       <div
         className="workbench-preview"
         role="group"
-        aria-label="Interactive dashboard preview with sample project data"
+        aria-label="Interactive dashboard preview of the Forge Workspace example"
       >
         <aside className="workbench-sidebar">
           <div className="workbench-brand">
@@ -550,15 +565,22 @@ export function DashboardDemo() {
           </div>
           <button
             className="workbench-nav-active"
-            onClick={() => setLevel("system")}
-            aria-pressed={level === "system"}
+            onClick={() => setLevel("containers")}
+            aria-pressed={level === "containers"}
           >
             <Layers />
             Architecture
             <ChevronRight />
           </button>
-          <div className="workbench-nav-child">Containers</div>
           <button
+            className="workbench-nav-child"
+            onClick={() => setLevel("containers")}
+            aria-pressed={level === "containers"}
+          >
+            Containers
+          </button>
+          <button
+            ref={componentButton}
             className="workbench-nav-child"
             onClick={() => setLevel("components")}
             aria-pressed={level === "components"}
@@ -589,7 +611,11 @@ export function DashboardDemo() {
         <div className="workbench-preview-content">
           <div className="workbench-header">
             <PanelLeft size={15} />
-            <span>Architecture</span>
+            <span>
+              Architecture /{" "}
+              {level === "containers" ? "Containers" : "Components"}
+            </span>
+            <small>Illustrative Project</small>
           </div>
           <div className="workbench-split">
             <div className="workbench-diagram">
@@ -597,42 +623,61 @@ export function DashboardDemo() {
                 level={level}
                 selected={selected}
                 onSelect={setSelected}
-                onOpen={() => setLevel("components")}
+                onOpen={() => {
+                  setLevel("components");
+                  componentButton.current?.focus();
+                }}
               />
             </div>
             <aside className="workbench-inspector">
-              <h3>{level === "system" ? "Notes app" : item.name}</h3>
+              <h3>{level === "containers" ? "Forge Workspace" : item.name}</h3>
               <h4>Purpose</h4>
               <p>
-                {level === "system"
-                  ? "Create and read notes within your organization."
+                {level === "containers"
+                  ? "Let members read knowledge documents within their own project."
                   : item.description}
               </p>
-              {level === "system" ? (
+              {level === "containers" ? (
                 <>
                   <h4>Boundary</h4>
                   <p>
-                    Web app, Notes API and note storage. Authentication and
-                    email are external services. Select Notes app to inspect
-                    its components.
+                    The web app requests a document. Forge workspace helpers
+                    check project access before reading the JSON metadata store.
+                    Select Forge workspace helpers to inspect its components.
                   </p>
                 </>
               ) : (
                 <>
                   <h4>Container</h4>
                   <p>{item.container}</p>
-                  <h4>Source</h4>
-                  <code>{item.file}</code>
+                  {item.id === "component" && (
+                    <>
+                      <h4>Source</h4>
+                      <code>examples/forge_workspace/src/knowledge.py</code>
+                    </>
+                  )}
                   <h4>Symbol</h4>
                   <code>{item.symbol}</code>
                   <h4>Requirement</h4>
-                  <p>Members can read notes within their organization.</p>
+                  <p>
+                    Members can only read their own project’s knowledge
+                    documents.
+                  </p>
                   <h4>Review</h4>
-                  <p>Needs review after the latest code change.</p>
+                  <p>
+                    Illustrative state: cross-project access evidence is
+                    missing.
+                  </p>
                 </>
               )}
             </aside>
           </div>
+          <Link
+            className="workbench-model-link"
+            to="/model?view=example#architecture"
+          >
+            Explore This Model <ChevronRight size={14} aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </div>
@@ -642,6 +687,7 @@ export function DashboardDemo() {
 // @forge:code
 // id: render_product_demos
 // name: render product demos
-// description: Render illustrative product interactions for the public website.
+// description: Render browsable CLI and skill demonstrations and a dashboard graph sharing the
+//   model guide’s Forge Workspace architecture, with project isolation and incomplete evidence.
 // component: component:commercial_site
 // @forge:end

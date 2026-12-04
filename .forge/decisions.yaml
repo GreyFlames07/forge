@@ -12,10 +12,9 @@ decisions:
 - id: dashboard_canonical_snapshot
   from: container:dashboard_browser
   to: container:workbench_cli
-  description: Local and cloud dashboard APIs use one shared model engine and bounded source previews.
-    Local requests include private execution evidence; cloud requests identify the source branch and commit.
-    Builds contain UI assets only. Repository Markdown is treated as data; raw HTML and remote media are
-    not rendered.
+  description: The local dashboard uses the shared model engine and bounded source previews.
+    Local requests include execution evidence. Builds contain UI assets only. Repository Markdown
+    is treated as data; raw HTML and remote media are not rendered.
 - id: shared_model_queries
   from: requirement:model_navigation
   to: code:trace_model
@@ -32,44 +31,25 @@ decisions:
     including custom multi-environment operations. Built-in option names are reserved; target environment
     is explicit metadata, not inferred from filenames. Local monitoring uses the customer-owned .forge/scripts/observe/<selector>.sh
     entry point resolved by configured environment metadata. Development and installed dashboards submit
-    through the same CLI runner and result contract. Checks are explicit, with no Forge-owned periodic scheduler;
-    a project lock serializes observations.
+    through the same CLI runner and result contract. The local dashboard schedules configured
+    environments while running; a project lock serializes observations.
 - id: local_run_coordination
   from: container:workbench_cli
   to: component:cli_run_store
-  description: Use customer-local SQLite for request idempotency and process history only. Deployment locks,
-    approvals and provider lifecycle belong to native tools. This supersedes the earlier generic remote
-    execution design following the operator request to keep Forge a model/workbench around existing agents.
+  description: Use customer-owned atomic JSON records and filesystem locks for request idempotency
+    and process history. SQLite is retained only as a preserved migration input. Deployment
+    locks, approvals and provider lifecycle belong to native tools. This supersedes the earlier generic
+    remote execution design following the operator request to keep Forge a model/workbench around existing
+    agents.
 - id: launch_replaces_audit
   from: container:workbench_cli
   to: component:cli_dashboard
-  description: Expose launch for local or hosted dashboards and model export for portable snapshots. Do
-    not retain an audit command in the public CLI; hosted project identity must match before opening.
-- id: organisation_seat_identity
-  from: container:commercial_api
-  to: entity:forge_organisation
-  description: Marketing API owns all authentication grants, organisation/project access and subscription
-    rules. Preserve existing billing identifiers in commercial.accounts; user_id is its legacy opaque
-    billing key, not team ownership. New workspaces and projects never reuse retired repository billing
-    tables.
-- id: project_json_binding
-  from: container:workbench_cli
-  to: entity:forge_project
-  description: Commit .forge/settings.json with backend projectId and model descriptor. Unbound offline
-    projects have localId until explicitly registered. Migrate project.yaml without changing local model
-    identity; reject conflicting descriptors. Persist creation request before POST, lock concurrent local
-    initialisation and atomically write the response.
-- id: workspace_subscription_pricing
-  from: entity:forge_invitation
-  to: entity:forge_subscription
-  description: One subscription covers a workspace; membership and project count do not change price.
-    Invitations require current website identity and never charge. Retire seat purchase APIs while
-    retaining historical billing quantities for reconciliation. Review any existing multi-quantity
-    subscriptions operationally; do not silently change their charges.
+  description: Expose local dashboard launch and model export for portable snapshots. Do not retain an
+    audit command in the public CLI; local repository identity must match before reusing a port.
 - id: offline_entitlement_revocation
   from: container:commercial_api
   to: entity:forge_installation
-  description: Ed25519 signing keys stay server-side. Lease refresh verifies membership and recent active
+  description: Ed25519 signing keys stay server-side. Lease refresh verifies the account and recent active
     billing. Offline grace is at most 24 hours beyond one-hour validity and never beyond the observed
     billing period; revocation is bounded by expiry. Web access always uses current server permissions.
 - id: self_model_preview_default
@@ -82,12 +62,32 @@ decisions:
   to: component:commercial_billing
   description: Observed index.ts starts event draining and periodic reconciliation inside the Express
     process. No separately deployed billing worker is asserted.
-- id: direct_branch_model
-  from: container:dashboard_browser
-  to: container:dashboard_backend
-  description: Use five product runtime containers. The model engine is a shared library and maintenance
-    scripts are development tooling. Local development and installed dashboards share the CLI server.
-    Hosted reads resolve the selected GitHub source branch and compile one immutable archive with the
-    same library. No publishing branch or CI job is required. Credentials stay in browser memory and request/process
-    memory; temporary source is deleted. Archive reads do not provide Git history or local execution evidence.
-    Builds contain UI assets only.
+- id: maintenance_customer_runner
+  from: requirement:maintenance_persistent_runner
+  to: container:workbench_cli
+  description: The agreed self-maintenance design extends local execution with a customer-owned
+    persistent host invoking existing native coding-agent CLIs. Monitoring must survive dashboard
+    closure when configured. Implemented in forge_cli.maintenance and maintenance_workflow; activation requires
+    project-owned observation and verification adapters.
+- id: maintenance_configured_verification
+  from: requirement:maintenance_verification_environments
+  to: component:cli_runner
+  description: Users select real verification environments and toggle shared versus isolated candidate
+    deployment per target. Missing isolation or required infrastructure must block verification rather
+    than silently select shared, localhost, mock, or production execution. These controls are implemented in maintenance_config and maintenance_workflow;
+    actual environment adapters remain project-owned.
+- id: maintenance_maintainer_authority
+  from: requirement:maintenance_review_authority
+  to: component:project_work
+  description: Configured automation may investigate incidents, prepare fixes and run dev verification.
+    Maintainers review exact candidates before merge or production action, including changes to tests,
+    criteria, policies, migrations and CI. Repository and provider tools enforce those approvals; Forge
+    must not claim its local script runner supplies a production approval boundary.
+- id: shared_agent_context_contract
+  from: requirement:maintenance_complete_impact
+  to: code:shared_agent_context
+  description: Tickets, incidents and continuous audits consume one versioned model context
+    contract. Required missing references and invalid model/policy prevent dispatch. Missing
+    coverage and unresolved reviews remain acceptance blockers so agents can author remedies.
+    Candidate proposals refresh the context against actual candidate source. Model freshness,
+    declarations and packet completeness never authenticate maintainer approval or prove E2E execution.

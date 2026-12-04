@@ -1,5 +1,20 @@
 schema_version: 1.0.0
 operations:
+  test/context:
+    description: Verify shared agent context and blockers through real local Forge CLI commands.
+    environment: local
+    timeout: 4m
+    requires: [git]
+  maintain/forge:
+    description: Check actual Forge source and prepare isolated, native-tested audit proposals for review.
+    environment: local-audit
+    timeout: 2h
+    requires: [git, npm]
+  test/maintenance:
+    description: Connected public-command monitoring, agent-authored test scripts, real service recovery and dashboard review.
+    environment: local
+    timeout: 15m
+    requires: [npm, git]
   deploy/local:
     description: Start a tracked Forge local target after checking for occupied ports.
     environment: local

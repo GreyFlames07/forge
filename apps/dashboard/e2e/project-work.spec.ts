@@ -19,14 +19,21 @@ test('AC1 AC2 AC3 AC4 AC5 ticket persists through a browser reload and exposes a
   await page.getByLabel('Title',{exact:true}).fill(title);
   await page.getByRole('button',{name:'Add criterion'}).click();
   await page.getByLabel('AC1',{exact:true}).fill('Ticket survives a page reload');
-  await page.getByRole('button',{name:'Save ticket'}).click();
+  await page.getByRole('button',{name:'Create ticket'}).click();
   await expect(page.getByRole('region',{name:'Ticket list'}).getByText(title,{exact:true})).toBeVisible();
   await page.getByLabel('Title',{exact:true}).fill(`${title} edited`);
   await page.getByRole('button',{name:'Close',exact:true}).click();
   await page.getByRole('button',{name:'Keep editing'}).click();
   await expect(page.getByLabel('Title',{exact:true})).toHaveValue(`${title} edited`);
-  await page.getByRole('region',{name:'Ticket list'}).getByText(title,{exact:true}).click();
-  await page.getByRole('button',{name:'Discard',exact:true}).click();
+  if ((page.viewportSize()?.width ?? 0) < 1024) {
+    // The narrow detail overlay covers the selected card; use its visible close action.
+    await page.getByRole('button',{name:'Close',exact:true}).click();
+    await page.getByRole('button',{name:'Discard',exact:true}).click();
+    await page.getByRole('region',{name:'Ticket list'}).getByText(title,{exact:true}).click();
+  } else {
+    await page.getByRole('region',{name:'Ticket list'}).getByText(title,{exact:true}).click();
+    await page.getByRole('button',{name:'Discard',exact:true}).click();
+  }
   await expect(page.getByLabel('Title',{exact:true})).toHaveValue(title);
   await page.getByRole('textbox',{name:'Description',exact:true}).fill('Kept after cancel and save');
   await expect(page.getByRole('textbox',{name:'Description',exact:true})).toHaveValue('Kept after cancel and save');

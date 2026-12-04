@@ -65,9 +65,9 @@ def main() -> int:
         return code
 
     python_suites = {
-        "model": ["packages/model/tests", "examples/team_notes/tests", "examples/model_evolution/tests"],
+        "model": ["packages/model/tests", "examples/forge_workspace/tests", "examples/model_evolution/tests"],
         "cli": ["packages/cli/tests"],
-        "repository": ["tests", "apps/dashboard/server/test_export_model.py", "apps/dashboard/backend/test_model.py"],
+        "repository": ["tests", "apps/dashboard/server/test_export_model.py"],
     }
     for suite_name, paths in python_suites.items():
         report = output / f"{suite_name}.xml"
@@ -87,12 +87,10 @@ def main() -> int:
                 status = "error" if case.find("error") is not None else "failed" if case.find("failure") is not None else "skipped" if case.find("skipped") is not None else "passed"
                 add(file, [name.split("[")[0]], f"{file}::{case.get('classname')}::{name}", status, float(case.get("time", "0"))*1000, "\n".join((node.text or node.get("message", "")) for node in case if node.tag in {"failure", "error"})[:16000] or None)
 
-    for name, app in [("dashboard", "dashboard"), ("dashboard-backend", "dashboard"), ("marketing", "marketing")]:
+    for name, app in [("dashboard", "dashboard"), ("marketing", "marketing")]:
         report = output / f"{name}.json"
         args = ["--reporter=json", f"--outputFile={report}"]
         command = ["npm", "test", "--", *args] if app == "dashboard" else ["node", "server/test-integration.mjs", *args]
-        if name == "dashboard-backend":
-            command = ["npm", "run", "test:server", "--", *args]
         start = time.monotonic()
         code = run(name, command, ROOT / "apps" / app)
         if app == "marketing":

@@ -9,7 +9,28 @@ on:
 permissions:
   contents: read
 jobs:
+  verify-macos:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+      - run: make cli-install
+      - run: npm --prefix apps/dashboard ci
+      - run: make cli-check
   verify-and-package:
+    needs: verify-macos
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,9 +49,6 @@ jobs:
       - run: npm --prefix apps/dashboard ci
       - run: make cli-check
       - run: npm --prefix apps/dashboard test
-      - run: npm --prefix apps/dashboard run test:server
-      - run: npm --prefix apps/dashboard run build:hosted
-      - run: npm --prefix apps/dashboard run build:server
       - name: Prepare checksummed distribution
         env:
           RELEASE_TAG: ${{ inputs.tag }}
@@ -41,7 +59,4 @@ jobs:
           name: forge-release
           path: |
             dist/release/
-            apps/dashboard/dist-hosted/
-            apps/dashboard/dist-server/
-            apps/dashboard/backend/model.py
           if-no-files-found: error

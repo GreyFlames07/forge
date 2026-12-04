@@ -8,24 +8,24 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "jobs"))
-from delivery import Delivery, record_attempt, select_digest
-from publication import Publication, transition_note
+from review_policy import DocumentReview, transition_review
+from validation import ValidationJob, record_attempt, select_context
 
 
 # @forge:test_case
-# id: publication_lifecycle
-# name: Publication lifecycle
+# id: document_review_lifecycle
+# name: DocumentReview lifecycle
 # description: Create a draft and submit, independently approve, publish and archive it. Assert each resulting state, revision increments and preservation of the original draft.
-# symbol: test_publication_lifecycle
+# symbol: test_document_review_lifecycle
 # verifies:
-# - criterion: criterion:publication_round_trip
+# - criterion: criterion:document_review_round_trip
 #   description: Exercise every valid state transition.
 # - criterion: criterion:allow_independent_review
 #   description: A different reviewer approves the submitted revision.
 # @forge:end
-def test_publication_lifecycle() -> None:
+def test_document_review_lifecycle() -> None:
     """Follow the allowed lifecycle without mutating prior revisions."""
-    draft = Publication(1, "alpha", "alice", "A decision")
+    draft = DocumentReview(1, "alpha", "alice", "A decision")
     note = draft
     for action, actor, role, state in [
         ("submit", "alice", "editor", "submitted"),
@@ -33,7 +33,7 @@ def test_publication_lifecycle() -> None:
         ("publish", "alice", "editor", "published"),
         ("archive", "alice", "editor", "archived"),
     ]:
-        note = transition_note(note, "alpha", actor, role, action, note.revision)
+        note = transition_review(note, "alpha", actor, role, action, note.revision)
         assert note.state == state
     assert draft.state == "draft" and draft.revision == 1
     assert note.revision == 5
@@ -50,19 +50,19 @@ def test_publication_lifecycle() -> None:
 # @forge:end
 def test_reject_self_review() -> None:
     """Role alone must not defeat independent review."""
-    note = Publication(1, "alpha", "alice", "Draft", "submitted")
+    note = DocumentReview(1, "alpha", "alice", "Draft", "submitted")
     with pytest.raises(PermissionError):
-        transition_note(note, "alpha", "alice", "reviewer", "approve", 1)
+        transition_review(note, "alpha", "alice", "reviewer", "approve", 1)
 
 
 # @forge:test_case
-# id: publication_scope_test
-# name: Reject cross-organization transitions
-# description: Parameterize submit, approve, request changes, publish and archive from their valid starting states. Attempt each action from another organization and assert PermissionError.
-# symbol: test_publication_scope
+# id: document_review_scope_test
+# name: Reject cross-project transitions
+# description: Parameterize submit, approve, request changes, publish and archive from their valid starting states. Attempt each action from another project and assert PermissionError.
+# symbol: test_document_review_scope
 # verifies:
-# - criterion: criterion:publication_scope
-#   description: Exercise all transitions with a foreign organization.
+# - criterion: criterion:document_review_scope
+#   description: Exercise all transitions with a foreign project.
 # @forge:end
 @pytest.mark.parametrize(
     "action,state,role",
@@ -74,11 +74,11 @@ def test_reject_self_review() -> None:
         ("archive", "published", "editor"),
     ],
 )
-def test_publication_scope(action: str, state: str, role: str) -> None:
-    """Every action rejects another organization before changing state."""
-    note = Publication(1, "alpha", "alice", "Private", state)
+def test_document_review_scope(action: str, state: str, role: str) -> None:
+    """Every action rejects another project before changing state."""
+    note = DocumentReview(1, "alpha", "alice", "Private", state)
     with pytest.raises(PermissionError):
-        transition_note(note, "beta", "bob", role, action, 1)
+        transition_review(note, "beta", "bob", role, action, 1)
 
 
 # @forge:test_case
@@ -92,10 +92,10 @@ def test_publication_scope(action: str, state: str, role: str) -> None:
 # @forge:end
 @pytest.mark.parametrize("state", ["draft", "submitted", "archived"])
 def test_approval_required(state: str) -> None:
-    """Reject publication from any unapproved state."""
+    """Reject document_review from any unapproved state."""
     with pytest.raises(ValueError, match="Invalid transition"):
-        transition_note(
-            Publication(1, "alpha", "alice", "Text", state),
+        transition_review(
+            DocumentReview(1, "alpha", "alice", "Text", state),
             "alpha",
             "alice",
             "editor",
@@ -115,9 +115,9 @@ def test_approval_required(state: str) -> None:
 # @forge:end
 def test_revision_conflict() -> None:
     """A stale request must not update the record."""
-    note = Publication(1, "alpha", "alice", "Text", revision=3)
+    note = DocumentReview(1, "alpha", "alice", "Text", revision=3)
     with pytest.raises(ValueError, match="Stale revision"):
-        transition_note(note, "alpha", "alice", "editor", "submit", 2)
+        transition_review(note, "alpha", "alice", "editor", "submit", 2)
     assert note.revision == 3 and note.state == "draft"
 
 
@@ -132,41 +132,41 @@ def test_revision_conflict() -> None:
 # @forge:end
 def test_request_changes() -> None:
     """Requesting changes yields a new draft revision."""
-    note = Publication(1, "alpha", "alice", "Text", "submitted", 2)
-    result = transition_note(note, "alpha", "bob", "reviewer", "request_changes", 2)
+    note = DocumentReview(1, "alpha", "alice", "Text", "submitted", 2)
+    result = transition_review(note, "alpha", "bob", "reviewer", "request_changes", 2)
     assert result.state == "draft" and result.revision == 3
 
 
 # @forge:test_case
-# id: digest_scope_test
+# id: context_scope_test
 # name: Digest scope and order
-# description: Select a digest from mixed organizations and publication states. Assert only the requested organization’s published notes are returned in ID order, modifying the result leaves the input unchanged, and a blank organization is rejected.
-# symbol: test_digest_scope
+# description: Select a context from mixed projects and document review states. Assert only the requested project’s published notes are returned in ID order, modifying the result leaves the input unchanged, and a blank project is rejected.
+# symbol: test_context_scope
 # verifies:
-# - criterion: criterion:digest_excludes_foreign
+# - criterion: criterion:context_excludes_foreign
 #   description: Exclude foreign, draft and archived notes.
-# - criterion: criterion:digest_order
+# - criterion: criterion:context_order
 #   description: Sort output and return copies.
 # @forge:end
-def test_digest_scope() -> None:
+def test_context_scope() -> None:
     """Only scoped published records enter the deterministic result."""
     records = [
-        {"id": 3, "organization": "alpha", "state": "published"},
-        {"id": 1, "organization": "alpha", "state": "published"},
-        {"id": 2, "organization": "beta", "state": "published"},
-        {"id": 4, "organization": "alpha", "state": "draft"},
-        {"id": 5, "organization": "alpha", "state": "archived"},
+        {"id": 3, "project": "alpha", "state": "published"},
+        {"id": 1, "project": "alpha", "state": "published"},
+        {"id": 2, "project": "beta", "state": "published"},
+        {"id": 4, "project": "alpha", "state": "draft"},
+        {"id": 5, "project": "alpha", "state": "archived"},
     ]
-    selected = select_digest(records, "alpha")
+    selected = select_context(records, "alpha")
     assert [note["id"] for note in selected] == [1, 3]
     selected[0]["state"] = "changed"
     assert records[1]["state"] == "published"
     with pytest.raises(ValueError):
-        select_digest(records, " ")
+        select_context(records, " ")
 
 
 # @forge:test_case
-# id: delivery_retry_test
+# id: validation_retry_test
 # name: Bounded retries
 # description: Record three failed delivery attempts and assert retry counts and terminal failure. Check that permanent failure terminates immediately, success is accepted, and failed or accepted jobs reject further attempts.
 # symbol: test_delivery_retries
@@ -180,34 +180,34 @@ def test_digest_scope() -> None:
 # @forge:end
 def test_delivery_retries() -> None:
     """Retry count is bounded and terminal jobs cannot be replayed."""
-    job = Delivery("digest:alpha:day1", "alpha")
+    job = ValidationJob("context:alpha:day1", "alpha")
     for attempt in range(1, 4):
         job = record_attempt(job, "alpha", False)
         assert job.attempts == attempt
         assert job.state == ("retry" if attempt < 3 else "failed")
     with pytest.raises(ValueError):
         record_attempt(job, "alpha", True)
-    failed = record_attempt(Delivery("export", "alpha"), "alpha", False, True)
+    failed = record_attempt(ValidationJob("export", "alpha"), "alpha", False, True)
     assert failed.state == "failed" and failed.attempts == 1
-    accepted = record_attempt(Delivery("mail", "alpha"), "alpha", True)
+    accepted = record_attempt(ValidationJob("mail", "alpha"), "alpha", True)
     assert accepted.state == "accepted"
     with pytest.raises(ValueError):
         record_attempt(accepted, "alpha", True)
 
 
 # @forge:test_case
-# id: delivery_scope_test
-# name: Delivery scope
-# description: Attempt to record a successful delivery against a job owned by another organization. Assert PermissionError.
-# symbol: test_delivery_scope
+# id: validation_scope_test
+# name: ValidationJob scope
+# description: Attempt to record a successful delivery against a job owned by another project. Assert PermissionError.
+# symbol: test_validation_scope
 # verifies:
-# - criterion: criterion:delivery_scope
+# - criterion: criterion:validation_scope
 #   description: Reject foreign job updates.
 # @forge:end
-def test_delivery_scope() -> None:
-    """Attempts cannot mutate another organization's job."""
+def test_validation_scope() -> None:
+    """Attempts cannot mutate another project's job."""
     with pytest.raises(PermissionError):
-        record_attempt(Delivery("mail", "alpha"), "beta", True)
+        record_attempt(ValidationJob("mail", "alpha"), "beta", True)
 
 
 @pytest.mark.parametrize(
@@ -216,6 +216,6 @@ def test_delivery_scope() -> None:
 def test_invalid_actor_role(actor: str, role: str, action: str) -> None:
     """Empty identity or a reader role cannot perform editor actions."""
     with pytest.raises(PermissionError):
-        transition_note(
-            Publication(1, "alpha", "alice", "Text"), "alpha", actor, role, action, 1
+        transition_review(
+            DocumentReview(1, "alpha", "alice", "Text"), "alpha", actor, role, action, 1
         )

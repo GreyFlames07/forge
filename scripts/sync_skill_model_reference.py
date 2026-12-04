@@ -19,7 +19,7 @@ def resources() -> dict[Path, bytes]:
     }
     for name in ("format", "glossary", "queries"):
         sources[ROOT / f"docs/product-model-{name}.md"] = Path(f"{name}.md")
-    example = ROOT / "examples/team_notes"
+    example = ROOT / "examples/forge_workspace"
     for source in sorted(example.rglob("*")):
         relative = source.relative_to(example)
         if (

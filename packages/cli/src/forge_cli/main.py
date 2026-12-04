@@ -1,4 +1,4 @@
-"""Public Forge V4 CLI, with filesystem-derived script selector flags."""
+"""Public Forge CLI, with filesystem-derived script selector flags."""
 
 import argparse
 import json
@@ -40,13 +40,11 @@ def parser() -> argparse.ArgumentParser:
     top.add_argument("--version", action="version", version=f"forge {__version__}")
     sub = top.add_subparsers(dest="command", required=True)
     login = child(sub, "login", "Link your human account through device pairing")
-    login.add_argument("--org")
     login.add_argument("--server", help="Account website origin; remembered after first login")
     login.add_argument("--no-browser", action="store_true")
     child(sub, "logout", "Clear human login credentials")
     for name in ("activate", "deactivate"):
         activate = child(sub, name, f"{name.title()} this installation")
-        activate.add_argument("--org")
         activate.add_argument("--headless", action="store_true")
         activate.add_argument("--token-stdin", action="store_true")
     license_parser = child(sub, "license", "Inspect or refresh signed entitlement")
@@ -58,23 +56,35 @@ def parser() -> argparse.ArgumentParser:
     init = child(sub, "init", "Initialize .forge and agent integration without overwriting files")
     init.add_argument("path", nargs="?", type=Path)
     init.add_argument("--agent", action="append", choices=["codex", "claude"])
-    init.add_argument("--dashboard")
     init.add_argument("--dry-run", action="store_true")
-    init.add_argument("--org", help="Organisation UUID for a registered project")
-    init.add_argument("--project-id", help="Link an existing server-issued project UUID")
-    init.add_argument("--name", help="Name for a new registered project")
-    init.add_argument("--offline", action="store_true", help="Initialize an unbound local model")
+    init.add_argument("--offline", action="store_true", help=argparse.SUPPRESS)
 
-    launch = child(sub, "launch", "Open the local or hosted project dashboard")
-    mode = launch.add_mutually_exclusive_group()
-    mode.add_argument("--local", action="store_true")
-    mode.add_argument("--remote")
+    launch = child(sub, "launch", "Open the local project dashboard")
+    launch.add_argument("--local", action="store_true", help=argparse.SUPPRESS)
     launch.add_argument("--port", type=int, default=4174)
     launch.add_argument("--no-browser", action="store_true")
-    doctor = child(sub, "doctor", "Diagnose configuration, binaries, model and connectivity")
-    doctor.add_argument("--remote", action="store_true")
+    child(sub, "doctor", "Diagnose configuration, binaries, model and connectivity")
     status = child(sub, "status", "Show observed project and run state")
     status.add_argument("--watch", action="store_true")
+    checks = child(sub, "check", "Run the authoritative project acceptance inventory")
+    checks.add_argument("--base", help="Read trusted policy from this base revision")
+    maintenance = child(sub, "maintenance", "Observe incidents and prepare native-agent fixes")
+    maintenance_sub = maintenance.add_subparsers(dest="action", required=True)
+    child(maintenance_sub, "status", "Show runner, incidents and review packets")
+    imported = child(
+        maintenance_sub, "import-review", "Retain a local proposal for dashboard review"
+    )
+    imported.add_argument("source", type=Path)
+    imported.add_argument("--incident", required=True)
+    imported.add_argument("--label", default="Imported local verification proposal")
+    controls = child(maintenance_sub, "controls", "Inspect native repository approval controls")
+    controls.add_argument("--pr", type=int)
+    runner = child(maintenance_sub, "run", "Run on a customer-owned persistent execution host")
+    runner.add_argument("--once", action="store_true")
+    mode = child(maintenance_sub, "mode", "Toggle a verification target's deployment mode")
+    mode.add_argument("target")
+    mode.add_argument("mode", choices=["shared", "isolated"])
+    mode.add_argument("--expected-digest", required=True)
     update = child(sub, "update", "Update managed integration resources")
     updates = update.add_subparsers(dest="action", required=True)
     skills = child(updates, "skills", "Update bundled skills with conflict detection")
@@ -122,17 +132,6 @@ def parser() -> argparse.ArgumentParser:
     importing.add_argument("--operation", default="test")
     agent = child(sub, "agent", "Coding-agent tools")
     agent_sub = agent.add_subparsers(dest="action", required=True)
-    connector = child(
-        agent_sub, "connect", "Connect this local repository to cloud ticket launches"
-    )
-    connector.add_argument("--url", required=True)
-    connector.add_argument("--repository", required=True)
-    connector.add_argument("--name", required=True)
-    connector.add_argument(
-        "--branch", help="GitHub branch holding ticket files (default: current branch)"
-    )
-    connector.add_argument("--token-stdin", action="store_true", required=True)
-    connector.add_argument("--once", action="store_true")
     work = child(sub, "work", "Read and update project tickets")
     work_sub = work.add_subparsers(dest="action", required=True)
     child(work_sub, "list", "List tickets and sessions")
@@ -148,6 +147,7 @@ def parser() -> argparse.ArgumentParser:
     context = child(agent_sub, "context", "Assemble focused architecture and document context")
     context.add_argument("--task")
     context.add_argument("--scope", action="append", default=[])
+    context.add_argument("--require-flow", action="append", default=[])
     context.add_argument("--mode", choices=["plan", "build", "review"], default="plan")
     context.add_argument("--format", choices=["markdown", "json", "yaml"], default="markdown")
     context.add_argument("--output", type=Path)
@@ -221,14 +221,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "login":
             if args.server:
                 services.configure_server(args.server)
-            emit(services.login(args.org, args.no_browser), args.json)
+            emit(services.login(args.no_browser), args.json)
             return 0
         if args.command == "logout":
             emit(services.logout(), args.json)
             return 0
         if args.command in {"activate", "deactivate"}:
             emit(
-                services.activation(args.command, args.org, args.headless, args.token_stdin),
+                services.activation(args.command, args.headless, args.token_stdin),
                 args.json,
             )
             return 0
@@ -248,25 +248,59 @@ def main(argv: list[str] | None = None) -> int:
         from . import project as project_api
 
         if args.command == "init":
-            if args.offline and (args.org or args.project_id or args.name):
-                raise CliError("--offline cannot be combined with registration options")
-            if args.project_id and args.name:
-                raise CliError("Use --name to create or --project-id to link, not both")
             root = (args.path or args.project or Path.cwd()).resolve()
-            result = project_api.initialize(root, args.agent, args.dashboard, args.dry_run)
-            if not args.dry_run and not args.offline:
-                from .binding import bind_project
-
-                result["binding"] = bind_project(root, args.org, args.project_id, args.name)
+            result = project_api.initialize(root, args.agent, None, args.dry_run)
             emit(result, args.json)
             return int(bool(result["skills"]["conflicts"]))
         root = project(args.project)
+        if args.command == "check":
+            from .checks import run_checks
+
+            result = run_checks(root, base=args.base)
+            emit(result, args.json)
+            return int(result["state"] != "passed" or result["maintainer_review_required"])
+        if args.command == "maintenance":
+            from .maintenance import Runner
+            from .maintenance import status as maintenance_status
+            from .maintenance_config import set_mode
+
+            if args.action == "import-review":
+                from .common import read_object, safe
+                from .file_records import identity
+                from .maintenance_review import archive
+
+                source = args.source.resolve()
+                packet = read_object(
+                    safe(
+                        source,
+                        ".forge/local/maintenance/candidates/"
+                        + identity(args.incident)
+                        + "/review.json",
+                    )
+                )
+                emit(archive(root, source, packet, args.label), args.json)
+                return 0
+            if args.action == "controls":
+                from .governance import inspect_controls
+
+                result = inspect_controls(root, args.pr)
+                emit(result, args.json)
+                return int(result["state"] != "verified")
+            if args.action == "status":
+                emit(maintenance_status(root), args.json)
+            elif args.action == "mode":
+                emit(set_mode(root, args.target, args.mode, args.expected_digest), args.json)
+            elif args.once:
+                emit(Runner(root).once(), args.json)
+            else:
+                Runner(root).run()
+            return 0
         if args.command == "update":
             result = project_api.update_skills(root, args.agent, args.dry_run)
             emit(result, args.json)
             return int(bool(result["conflicts"]))
         if args.command == "doctor":
-            result = project_api.doctor(root, remote=args.remote)
+            result = project_api.doctor(root)
             emit(result, args.json)
             return int(not result["ok"])
         if args.command == "status":
@@ -283,7 +317,7 @@ def main(argv: list[str] | None = None) -> int:
 
             if not 1 <= args.port <= 65535:
                 raise CliError("Port must be between 1 and 65535")
-            emit(launch(root, args.local, args.remote, args.port, args.no_browser), args.json)
+            emit(launch(root, args.port, args.no_browser), args.json)
             return 0
         if args.command == "work":
             from .work import local_store
@@ -306,19 +340,6 @@ def main(argv: list[str] | None = None) -> int:
                 args.json,
             )
             return 0
-        if args.command == "agent" and args.action == "connect":
-            from .agent_handoff import connect
-
-            connect(
-                root,
-                args.url,
-                args.repository,
-                args.name,
-                sys.stdin.readline(4097).strip(),
-                args.once,
-                args.branch,
-            )
-            return 0
         if args.command in {"model", "agent"}:
             from . import views
 
@@ -327,7 +348,14 @@ def main(argv: list[str] | None = None) -> int:
             content, invalid = (
                 views.export(root, args.format)
                 if args.command == "model"
-                else views.context(root, args.scope, args.task, args.mode, args.format)
+                else views.context(
+                    root,
+                    args.scope,
+                    args.task,
+                    args.mode,
+                    args.format,
+                    required_flows=args.require_flow,
+                )
             )
             if args.output:
                 with args.output.open("x") as stream:
@@ -422,7 +450,8 @@ _forge_complete() {
     done
   elif [[ "$COMP_CWORD" == 1 ]]; then
     options="login logout activate deactivate license init launch doctor status update"
-    options="$options run test deploy runs evidence agent model diagnostics completion"
+    options="$options run test deploy runs evidence agent work model check maintenance"
+    options="$options diagnostics completion"
   fi
   COMPREPLY=( $(compgen -W "$options" -- "$current") )
 }

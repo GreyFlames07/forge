@@ -20,6 +20,7 @@ packages = ["forge_model", "forge_model.schemas"]
 package-dir = {forge_model = "src/forge_model", "forge_model.schemas" = "schemas"}
 
 [tool.setuptools.package-data]
+forge_model = ["*.mjs"]
 "forge_model.schemas" = ["*.json"]
 
 [tool.pytest.ini_options]

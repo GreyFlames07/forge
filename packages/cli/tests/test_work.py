@@ -36,7 +36,7 @@ def ticket() -> dict:
 #   description: Check duplicate launch suppression and one-shot claims.
 # @forge:end
 def test_ticket_conflicts_and_claim_once(tmp_path: Path) -> None:
-    store = WorkStore(tmp_path / "work.sqlite")
+    store = WorkStore(tmp_path / "work")
     original = ticket()
     revision = store.save(original, 0)["revision"]
     assert revision > 0
@@ -59,7 +59,7 @@ def test_ticket_conflicts_and_claim_once(tmp_path: Path) -> None:
 
 
 def test_ready_criteria_and_traversal_rejected(tmp_path: Path) -> None:
-    store = WorkStore(tmp_path / "work.sqlite")
+    store = WorkStore(tmp_path / "work")
     with pytest.raises(ValueError, match="acceptance"):
         store.save({**ticket(), "acceptance": []}, 0)
     store.save(ticket(), 0)
@@ -68,7 +68,7 @@ def test_ready_criteria_and_traversal_rejected(tmp_path: Path) -> None:
 
 
 def test_e2e_requires_matching_deployment_and_immutable_evidence(tmp_path: Path) -> None:
-    store = WorkStore(tmp_path / "work.sqlite")
+    store = WorkStore(tmp_path / "work")
     store.save(ticket(), 0)
     evidence = {
         "id": "test-1",
@@ -95,66 +95,9 @@ def test_e2e_requires_matching_deployment_and_immutable_evidence(tmp_path: Path)
     assert len(store.listing()["evidence"]) == 1
 
 
-def test_connector_replays_terminal_outbox_without_relaunch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Reconnect flushes a saved completion through a local HTTP service before claiming work."""
-    import hashlib
-    import json
-    import subprocess
-    import threading
-    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
-    from forge_cli.agent_handoff import connect
-
-    received = []
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_POST(self) -> None:
-            value = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            received.append(value)
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(json.dumps({"launch": None}).encode())
-
-        def log_message(self, *args: object) -> None:
-            pass
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-        subprocess.run(
-            ["git", "remote", "add", "origin", "https://github.com/example/notes.git"],
-            cwd=tmp_path,
-            check=True,
-        )
-        origin = f"http://127.0.0.1:{server.server_port}"
-        namespace = hashlib.sha256((origin + "example/notes" + "machine").encode()).hexdigest()
-        outbox = tmp_path / ".forge/local/connector-outbox" / namespace
-        outbox.mkdir(parents=True)
-        (outbox / "completion.json").write_text(
-            json.dumps(
-                {
-                    "action": "report",
-                    "id": "request",
-                    "state": "completed",
-                    "detail": "Review required",
-                }
-            )
-        )
-        connect(tmp_path, origin, "example/notes", "machine", "test-token", once=True)
-        assert [value["action"] for value in received] == ["report", "claim"]
-        assert not list(outbox.iterdir())
-    finally:
-        server.shutdown()
-        server.server_close()
-
-
 def test_status_and_pr_links_do_not_invalidate_acceptance(tmp_path: Path) -> None:
     """Only a change in verification intent invalidates linked test evidence."""
-    store = WorkStore(tmp_path / "work.sqlite")
+    store = WorkStore(tmp_path / "work")
     value = ticket()
     store.save(value, 0)
     original = store.listing()["tickets"][0]["digest"]
@@ -169,7 +112,7 @@ def test_status_and_pr_links_do_not_invalidate_acceptance(tmp_path: Path) -> Non
 
 def test_delayed_completion_after_reconciliation_can_be_replayed(tmp_path: Path) -> None:
     """An owned final report after offline reconciliation does not wedge its outbox."""
-    store = WorkStore(tmp_path / "work.sqlite")
+    store = WorkStore(tmp_path / "work")
     store.save(ticket(), 0)
     store.launch("WORK-1", "codex", "request", "alice", "machine")
     store.claim("alice", "machine")
@@ -197,7 +140,6 @@ def test_agent_handoff_exposes_the_running_forge_interpreter(
     executable.chmod(0o755)
     monkeypatch.setenv("CAPTURE", str(capture))
     monkeypatch.setattr(agent_handoff.shutil, "which", lambda _: str(executable))
-    monkeypatch.setattr(agent_handoff, "context", lambda *args: ("", False))
     states: list[str] = []
     agent_handoff.run_agent(
         root,
@@ -206,3 +148,9 @@ def test_agent_handoff_exposes_the_running_forge_interpreter(
     )
     assert capture.read_text() == sys.executable
     assert states[-1] == "completed"
+    import json
+
+    initial = root / ".forge/local/agent-sessions/handoff-version/context.json"
+    final = initial.with_name("candidate-context.json")
+    assert json.loads(initial.read_text())["origin"] == "ticket"
+    assert json.loads(final.read_text())["origin"] == "ticket"

@@ -2,7 +2,7 @@
 
 
 The suite verifies behavior through direct API tests, real CLI subprocesses, real Bash
-scripts, disposable Git repositories, real SQLite transactions and loopback HTTP fixtures.
+scripts, disposable Git repositories, native JSON persistence and read-only SQLite migration coverage and loopback HTTP fixtures.
 It does not execute cloud provider mutations or contact production account services.
 
 | Area | Cases and assertions |

@@ -1,5 +1,13 @@
-# V4 development examples
+# Forge development examples
 
-Add generic, runnable projects and sanitized fixtures here. Validate model, dashboard and script execution throughout development. Ostire is not a development fixture: it is the final new-customer acceptance project after the complete offering is integrated. Existing crawler examples remain under `../legacy/`.
+These isolated examples demonstrate Forge workflows using disposable project
+data. Ostire remains final customer acceptance, not a development fixture.
 
-The [team notes example](team_notes/README.md) is the runnable product-model reference, including actual SQLite tests and source-owned architecture annotations.
+| Example | Purpose |
+| --- | --- |
+| [Forge workspace](forge_workspace/README.md) | Knowledge JSON reads, review policy, agent context and source-owned annotations |
+| [Model evolution](model_evolution/README.md) | Actual model history, identity changes, tracing and reconciliation in disposable Git |
+| `packages/cli/tests/fixtures/maintenance/` | Real Forge ticket commands and JSON state through maintenance, verification and recovery |
+
+The root `.forge/` model is authoritative for Forge itself. Reduced examples mark
+planned adapters explicitly. Older examples in `legacy/` are historical material.

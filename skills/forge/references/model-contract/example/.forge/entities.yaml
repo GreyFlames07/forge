@@ -1,10 +1,10 @@
 schema_version: 1.0.0
 entities:
 - id: note
-  name: Note
-  description: An organization-owned note.
-  owner: component:note_repository
-  canonical_structure: data_structure:note_record
+  name: Knowledge document
+  description: An project-owned knowledge document.
+  owner: component:knowledge_repository
+  canonical_structure: data_structure:knowledge_record
   lifecycle:
     states:
     - active
@@ -12,13 +12,13 @@ entities:
     transitions:
     - from: active
       to: archived
-      condition: Owner archives note.
-- id: publication
-  name: Publication
-  description: Versioned organization-owned note content governed by independent review. Local policies
+      condition: Owner archives knowledge document.
+- id: document_review
+  name: DocumentReview
+  description: Versioned project-owned knowledge document content governed by independent review. Local policies
     are executable; durable storage and UI are planned.
-  owner: component:publication_policy
-  canonical_structure: data_structure:publication_record
+  owner: component:document_review_policy
+  canonical_structure: data_structure:document_review_record
   lifecycle:
     states:
     - draft
@@ -41,18 +41,18 @@ entities:
       condition: Editor publishes the approved revision.
     - from: published
       to: archived
-      condition: Editor withdraws the published note.
+      condition: Editor withdraws the published knowledge document.
 - id: review
   name: Review decision
-  description: A reviewer decision bound to one organization, note revision and author. Target persistence;
+  description: A reviewer decision bound to one project, knowledge document revision and author. Target persistence;
     no standalone review record is stored by the local helper.
   owner: container:application
 - id: delivery
-  name: Delivery job
-  description: Organization-scoped notification or archive work with bounded attempts. Local attempt-state
+  name: Verification job
+  description: Project-scoped verification or artifact-retention work with bounded attempts. Local attempt-state
     policy is executable; durable queue storage is planned.
-  owner: component:delivery_policy
-  canonical_structure: data_structure:delivery_record
+  owner: component:validation_policy
+  canonical_structure: data_structure:validation_record
   lifecycle:
     states:
     - pending
@@ -73,8 +73,8 @@ entities:
       to: failed
       condition: Attempt limit reached or permanent failure.
 - id: session
-  name: Organization session
-  description: Target short-lived verified identity and organization membership. Tokens are not stored
+  name: Project session
+  description: Target short-lived verified identity and project membership. Tokens are not stored
     in the local example.
   owner: container:application
   lifecycle:
@@ -91,6 +91,6 @@ entities:
       condition: Membership is removed or the user signs out.
 - id: archive_reference
   name: Archive reference
-  description: Target reference to a confirmed immutable export, including organization, note revision
+  description: Target reference to a confirmed immutable export, including project, knowledge document revision
     and external URI.
   owner: container:worker

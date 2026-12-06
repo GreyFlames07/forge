@@ -107,6 +107,15 @@
         "--context"
       ],
       "timeout_seconds": 240
+    },
+    "cloud-worker-e2e": {
+      "kind": "integration",
+      "command": [
+        "packages/cli/.venv/bin/forge",
+        "test",
+        "--cloud"
+      ],
+      "timeout_seconds": 1800
     }
   },
   "protected_paths": [

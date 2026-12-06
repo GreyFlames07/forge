@@ -8,10 +8,22 @@ export interface Ticket {
 }
 interface Check {command: string; environment?: string; flows?: string[]}
 export interface WorkState {
+  checkout?: CheckoutState;
   evidence?: TicketEvidence[];
   tickets: {ticket: Ticket; revision: number; digest?: string}[];
   launches: {id: string; ticket: string; agent: string; state: string; detail: string; updated: number}[];
   connectors: {id: string; seen: number}[];
+}
+export interface CheckoutState {
+  github?: GitHubState;
+  mode: 'local' | 'cloud'; branch: string | null; commit: string | null;
+  tracking_branch: string | null; remote_commit: string | null;
+  state: string; reason: string; dirty: boolean; last_checked: number | null;
+  ahead?: number; behind?: number;
+}
+export interface GitHubState {
+  state: string; reason: string; repository?: string; user_code?: string;
+  verification_uri?: string; expires_at?: number;
 }
 export async function workRequest<T>(value: Record<string, unknown> = {action:'list'}, signal?:AbortSignal): Promise<T> {
   const response = await fetch('/api/forge/work', {

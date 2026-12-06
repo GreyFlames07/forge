@@ -128,15 +128,17 @@ function CodePreview({
 // name: Review maintenance proposal
 // description: Inspect retained exact-revision diffs, generated tests and native evidence
 //   inside an accessible dashboard sheet, with explicit gaps and no simulated merge authority.
-// component: component:dashboard_deployments_view
+// component: component:dashboard_workbench
 // symbol: MaintenanceReview
 // @forge:end
 export function MaintenanceReview({
   id,
   label = "Review proposal",
+  initialTab = "changes",
 }: {
   id: string;
   label?: string;
+  initialTab?: "changes" | "tests" | "architecture";
 }) {
   const [open, setOpen] = useState(
     () =>
@@ -250,7 +252,7 @@ export function MaintenanceReview({
       onOpenChange={(value) => {
         setOpen(value);
         const url = new URL(window.location.href);
-        url.searchParams.set("page", "Maintenance");
+        url.searchParams.set("page", "Work");
         url.searchParams.delete("deploymentView");
         if (value) url.searchParams.set("review", id);
         else if (url.searchParams.get("review") === id)
@@ -355,7 +357,7 @@ export function MaintenanceReview({
                 </AlertDescription>
               </Alert>
             )}
-            <Tabs defaultValue="changes" className="min-h-0 flex-1 gap-0">
+            <Tabs defaultValue={initialTab} className="min-h-0 flex-1 gap-0">
               <div className="shrink-0 border-b px-5">
                 <TabsList variant="line" className="h-12 gap-5 p-0">
                   <TabsTrigger

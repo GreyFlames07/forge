@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Deployment authority worker observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "worker_id", "repository_id", "state"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "worker_id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,62}$"},
+    "repository_id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "state": {"enum": ["absent", "running", "stopped", "pending", "unknown"]},
+    "resource_id": {"type": "string", "minLength": 1, "maxLength": 2048},
+    "detail": {"type": "string", "maxLength": 4096},
+    "ssh": {
+      "type": "object", "additionalProperties": false,
+      "required": ["host", "port", "host_key"],
+      "properties": {
+        "host": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$"},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "host_key": {"type": "string", "pattern": "^ssh-ed25519 [A-Za-z0-9+/]+={0,2}( [^\\r\\n]*)?$"}
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"state": {"enum": ["running", "stopped", "pending"]}}}, "then": {"required": ["resource_id"]}},
+    {"if": {"properties": {"state": {"const": "running"}}}, "then": {"required": ["ssh"]}}
+  ]
+}

@@ -2,7 +2,7 @@
 
 Run `make cli-install`, `npm --prefix apps/dashboard ci`, and `make dashboard-dev` for development. Installed users run `forge launch`. The local service reads the configured project’s working files and exposes local test, monitoring and ticket operations on loopback.
 
-The cloud dashboard and its deployment assets are deferred under `future-updates/cloud-dashboard`. Existing cloud links and remote launches are not supported by the local MVP. No customer data, credentials or deployed infrastructure are migrated or deleted by this change.
+The cloud dashboard and its deployment assets are deferred under `future-updates/cloud-dashboard`. That historical hosted-viewer/connector interface remains unsupported. The separate portable worker path is now `forge launch cloud`; see [worker deployment](../worker/README.md). No customer data, credentials or deployed infrastructure are migrated or deleted by this change.
 
 The dashboard can schedule configured observation environments using the interval in
 `.forge/settings.json` (60 seconds by default). Choose environments and frequency on

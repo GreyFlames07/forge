@@ -1,6 +1,7 @@
 # Deploying Forge itself
 
 - `dashboard/`: customer self-hosting bootstrap/configuration assets for Forge Dashboard.
+- `worker/`: portable Docker worker runtime for client-owned deployment authorities and SSH Work access.
 - `marketing/`: deployment configuration for Forge's own marketing/accounts/billing services.
 
 These deploy Forge applications. Customer application integration examples belong in `recipes/`; repository build/release tooling belongs in `scripts/`. Secrets remain outside Git. No infrastructure is provisioned by this scaffold.

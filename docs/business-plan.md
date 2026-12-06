@@ -1,5 +1,40 @@
 # Forge commercial challenge review
 
+## Maintenance workspace competitive update — 5 December 2026
+
+Scope: public first-party product/documentation review to guide the maintenance UI before implementation. No signed-in product trials, comparative performance tests, customer interviews or pricing evaluation were performed. Recommendations below are hypotheses, not approved architecture or delivered cloud capabilities. Earlier cloud-viewer descriptions in this document remain historical; the current dashboard is local-only.
+
+Target hypothesis: small agencies and product teams supervising existing coding agents across live applications. The desired outcome is less human effort deciding what needs attention and whether a proposed repair is safe to release.
+
+### Current alternatives and implications
+
+| Product | Documented offer and interaction | Implication for Forge |
+| --- | --- | --- |
+| Sentry Seer | Issue-led analysis, solution, code generation/handoff and PR iteration; expandable supporting telemetry and code; configurable automation stopping points. [Autofix documentation](https://docs.sentry.io/product/ai-in-sentry/seer/autofix/) | Borrow progressive investigation and evidence disclosure. Agent handoff, PR generation and automation controls are already competitive expectations. |
+| Devin | Conversational sessions with worklog, shell, IDE and browser; Oncall responders group repeated events, investigate/fix issues, and expose responder boards, incident sessions and reports. [Session tools](https://docs.devin.ai/work-with-devin/devin-session-tools), [Oncall](https://docs.devin.ai/product-guides/devin-oncall) | Boards can remain useful summaries. Detailed execution and intervention belong in a session workspace; replacing Kanban alone is not differentiation. |
+| ResolveAI | Its issue product describes grouping recurring alerts, production evidence attached to fix PRs, monitoring the carrying deployment, and rollback/escalation. [Issue remediation](https://website-prod.resolve.ai/product/issues) | Post-deployment verification and evidence are already part of competing product promises. These are vendor descriptions, not independently verified outcome claims. |
+| Augment Intent | The February announcement, updated June, describes worktree-backed workspaces, a living spec, coordinator/implementor/verifier roles, integrated review and support for multiple coding agents. [Product announcement](https://www.augmentcode.com/blog/intent-a-workspace-for-agent-orchestration) | Shared context, isolated workspaces and agent choice are not unique. This source describes Intent's published design, not a trial or verification of every feature in the current Augment portfolio. |
+
+### Proposed direction
+
+Keep Kanban as an optional planning/status view. Make maintenance default to a prioritized attention list with active, blocked, review-ready and recovery items. Selecting an item opens its incident summary, meaningful activity timeline, proposed changes, verification evidence and required human action. Agent execution state and environment recovery state remain separately visible; neither a successful process nor a merged PR establishes recovery.
+
+Connect each issue to the Forge model: affected business flows, services, entities, constraints, and the selected source/deployment revision. Make the model useful within the review instead of requiring a trip to a diagram page. Proposed differentiation is the combined experience of customer-owned context, existing coding agents, model-linked impact and inspectable verification; individual components are not novel.
+
+Use existing tickets, incidents, sessions and evidence with explicit links rather than inventing a second ticket system. Unifying execution across Kanban and Maintenance is proposed work, not current behavior. A cloud worker must preserve the same context and evidence contracts while adding explicit remote ownership and access controls.
+
+### Opportunities and fastest validation
+
+| Opportunity hypothesis | Candidate UI change | Tests before broader build |
+| --- | --- | --- |
+| Operators lose time locating the next decision | Attention-first list with reasons and explicit actions | Compare locating a blocked/review-ready item in the current board and a prototype; test whether users distinguish worker failure from application failure. |
+| Repair review lacks visible system consequences | Inline affected flows and model constraints | Compare review of the same repair with and without model context; include an unrelated change to check whether impact presentation misleads. |
+| Completion labels encourage premature confidence | Baseline failure, candidate pass and production recovery shown independently | Test a passing unit suite with missing deployed evidence; test a merged fix whose production symptoms persist. |
+
+The riskiest assumption is that model context reduces total review effort enough to pay for its upkeep. Run counterbalanced tasks with representative operators; include time maintaining annotations and correcting the model. Proposed pilot gate: lower median decision time, no increase in unsafe completion decisions, and no critical confusion between local, candidate and deployed revisions. A small usability pilot does not establish market demand or superior incident resolution.
+
+Next sequence: prototype the attention list and one linked review workspace, validate against the existing Kanban experience, then implement the smallest supported change. Defer a replacement observability platform, proprietary coding harness and broad multi-agent scheduler. No UI, model or runtime changes are made by this research update.
+
 ## Software factory follow-up — 10 November 2026
 
 ### Operator clarification: model for existing coding agents

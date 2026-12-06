@@ -1,4 +1,4 @@
-import { overviewPage, projectManagementPage, productPages } from "./product-pages";
+import { overviewPage, workPage, productPages } from "./product-pages";
 import {
   GitBranch,
   Layers,
@@ -83,7 +83,7 @@ export const modelPages: PageSection[] = [
 
 export const pages: PageSection[] = [
   overviewPage,
-  projectManagementPage,
+  workPage,
   ...modelPages,
   ...productPages,
 ];
@@ -96,6 +96,7 @@ export const sidebarPages = pages;
 
 // Preserve shared links to views now consolidated into one page.
 export const consolidatedPages: Record<string, string> = Object.fromEntries([
+  ...["Project management", "Maintenance"].map((name) => [name, "Work"]),
   ...["Specification documents", "Requirements", "Acceptance criteria", "Testing", "Coverage & mappings", "Model findings"].map((name) => [name, "Testing & validation"]),
   ...["Verification evidence", "Test execution"].map((name) => [name, "Test results"]),
   ...["Active decisions", "Superseded decisions"].map((name) => [name, "Decisions"]),

@@ -112,12 +112,13 @@ test("public Forge commands resolve an incident with an authored test script", a
       )
       .toBeGreaterThan(0);
     await page.goto(`${dashboard!.url}/?page=Deployments`);
-    await page.getByRole("button", { name: "Toggle Deployments subpages", exact: true }).click();
-    await page.getByRole("button", { name: "Maintenance", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Maintenance", level: 1 })).toBeVisible();
-    const panel = page.getByRole("region", { name: "Incident maintenance" });
-    await expect(panel).toContainText("Runner: running");
-    await expect(panel).toContainText("No incident episodes recorded");
+    await page.getByRole("button", { name: "Work", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Work", level: 1 })).toBeVisible();
+    const panel = page.getByRole("region", { name: "Work", exact: true });
+    await page.getByRole("button", { name: "Maintenance settings", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Maintenance settings", exact: true })).toContainText("Runner: running");
+    await page.getByRole("button", { name: "Maintenance settings", exact: true }).click();
+    await expect(panel).toContainText("No work yet");
     expect(
       (await request.post(`http://127.0.0.1:${setup.port}/fault`)).ok(),
     ).toBe(true);
@@ -186,8 +187,7 @@ test("public Forge commands resolve an incident with an authored test script", a
       expect(inspected.result.artifact_sha256).toHaveProperty(["journey.json"]);
     }
     await page.reload();
-    await panel.getByText("Incident episodes (1)", { exact: true }).click();
-    await panel.locator("summary").filter({ hasText: incident.id }).click();
+    await panel.getByRole("tab", { name: "Evidence", exact: true }).click();
     await expect(panel).toContainText(incident.review.candidate);
     await expect(panel).toContainText(
       "awaiting_maintainer_and_architecture_review",
@@ -198,6 +198,8 @@ test("public Forge commands resolve an incident with an authored test script", a
       .getByRole("button", { name: "Review proposal", exact: true })
       .click();
     const review = page.getByRole("dialog", { name: "Proposal review" });
+    await expect(review.getByRole("tab", { name: "Tests & evidence" })).toHaveAttribute("aria-selected", "true");
+    await review.getByRole("tab", { name: /^Changes/ }).click();
     await expect(review.getByLabel("Candidate code diff")).toContainText(
       "-DEFAULT_STATUS = 'draft'",
     );

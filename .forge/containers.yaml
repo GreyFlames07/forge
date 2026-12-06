@@ -15,12 +15,15 @@ containers:
   name: Forge CLI and Local Server
   system: system:forge_model
   kind: console_application
-  technology: Python, Bash, JSON files
+  technology: Python, Bash, JSON files, Docker, OpenSSH
   responsibilities:
   - Initialize project integrations and compile agent context from the shared model engine.
   - Execute project-owned scripts with durable run identity, target policy and evidence validation.
   - Connect to configured dashboard and commercial services without uploading project data for licensing.
   - Host the live local dashboard API; reuse the shared model library for model compilation.
+  - Package portable cloud workers and connect through project-owned deployment authorities and pinned SSH.
+  - Safely fast-forward idle clean cloud checkouts from Git and expose source and sync status.
+  - Supervise native GitHub device authorization on the worker and expose only public progress.
   - Manage local tickets and hand explicit requests to installed coding agents with one checkout writer.
   source_roots:
   - packages/cli/src/forge_cli

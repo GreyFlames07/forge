@@ -2,7 +2,7 @@
 
 > **Local MVP:** Cloud dashboard and remote connector functionality are deferred in `future-updates/cloud-dashboard`; the cloud sections below are historical design context.
 
-Forge adds one **Project management** page around the architecture model and the
+Forge provides one **Work** page around the architecture model and the
 user's installed Codex or Claude Code CLI. Overview links to it. Tickets have
 stable acceptance IDs, model references, test commands, branches and optional PR
 links. Testing & validation also displays ticket evidence. No coding provider is
@@ -44,9 +44,46 @@ branch-scoped storage. It retains the original cloud files and refuses migration
 active sessions or differing tickets. Drain old connector outboxes before changing to
 an explicit branch. Different branches have independent runtime histories.
 
-## Board and completion review
+## Work workspace and completion review
 
-Project management defaults to a board with Backlog, Ready, In progress, In review,
+Work defaults to a shared queue for requested tickets, maintenance incidents and retained proposals.
+Filters prioritize Needs attention, Working, Ready for review and Watching recovery, with Backlog
+and Completed also available. Failed/unknown agents and declared-done tickets with incomplete
+verification remain actionable. An incident and its retained proposal share one queue entry;
+imported reviews remain labelled separately. Selection and detail tabs are shareable URL state.
+
+Select work to inspect Activity, Changes, Evidence and Impact. Ticket details preserve the existing
+editor, acceptance criteria, native agent launch and session reconciliation. Incident activity uses
+its own diagnostic events; retained proposal review preserves exact diffs, reports and architecture
+obligations. Maintenance settings retains runner status and compare-and-swap verification mode
+controls. Errors in maintenance loading do not hide tickets. Runner liveness and observation
+recovery never imply production recovery or authorise a release.
+
+Deployments remains separate. Old Project management, Maintenance and deployment-maintenance
+proposal links resolve to Work. This consolidation adds no cloud worker connection or new
+merge/deployment controls. Work is intended to become cloud-only. Its current local adapter
+is transitional implementation and validation support, not a permanent local/cloud mode.
+
+## Cloud launch
+
+The entry point is `forge launch cloud`. It resolves the
+project's configured client-cloud worker, provisions it when absent, otherwise reuses
+it, establishes a secure connection and opens Work in the browser. Initial setup must
+establish the cloud account, region, resource scope and authentication before provisioning;
+the deployment authority implements provider-specific lifecycle, image transport and authentication.
+
+An existing stopped worker should be started and reused. An unreachable worker, denied
+access or uncertain provisioning result must be reconciled rather than treated as proof
+that the worker is absent. Repeated launches must not create duplicate workers. Closing
+the CLI/browser connection leaves the persistent worker and maintenance running.
+
+The cloud worker hosts Work and its execution state. A local browser connection does not
+make Work a local execution mode. The portable Docker/SSH implementation delegates provisioning to the project-owned authority;
+client cloud-provider acceptance remains separate from isolated local Docker acceptance.
+
+## Optional planning views
+
+The optional ticket Board view retains Backlog, Ready, In progress, In review,
 Done, Blocked and Cancelled columns. Search and status filters also apply to its
 list view. Change a ticket's Status and save to move it between columns. Agent
 completion never moves a ticket automatically.

@@ -16,7 +16,7 @@ export const overviewPage: PageSection = {
   children: [],
 };
 
-export const projectManagementPage: PageSection = {name: "Project management", icon: ListTodo, points: ["Model-linked tickets, existing coding-agent sessions and GitHub delivery."], children: []};
+export const workPage: PageSection = {name: "Work", icon: ListTodo, points: ["Requested tickets, detected incidents, native coding-agent sessions and revision-bound review evidence."], children: []};
 
 export const productPages: PageSection[] = [
   {
@@ -42,7 +42,7 @@ export const productPages: PageSection[] = [
       "Documented deployment arrangements distinguished from observed deployment status.",
       "Missing, stale, or disconnected observations identified explicitly.",
     ],
-    children: [{ name: "Maintenance", points: ["Persistent observation, incident proposals and retained code/test evidence for maintainer review."] }],
+    children: [],
   },
 ];
 

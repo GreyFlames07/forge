@@ -1,7 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { MaintenancePanel } from "./maintenance-panel";
+import { MaintenanceSettings } from "./maintenance-panel";
+
+import { useMaintenance } from './maintenance-state';
+function MaintenancePanel() { const state=useMaintenance(); return <>{state.error && <p role="alert">{state.error}</p>}{state.data && <MaintenanceSettings data={state.data} busy={state.busy} toggle={state.toggle}/>}</>; }
 
 afterEach(() => vi.unstubAllGlobals());
 

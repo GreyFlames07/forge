@@ -7,6 +7,7 @@ test('AC1 surrounding whitespace preserves ticket results, input, status and bot
   const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim();
   await info.attach('local-source', { body: JSON.stringify({ revision, dirty, environment: 'isolated-local', dependencies: 'Vite, Python Forge API, repository ticket files', substitutes: [] }), contentType: 'application/json' });
   await page.goto('/?page=Project%20management');
+  await page.getByRole('button',{name:'Board',exact:true}).click();
   const list = page.getByRole('region', { name: 'Ticket list', exact: true });
   const search = page.getByRole('searchbox', { name: 'Search tickets' });
   await expect(list.locator('li button').first()).toBeVisible();

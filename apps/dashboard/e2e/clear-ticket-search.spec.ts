@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 // Uses the real local dashboard API and existing ticket files without modifying them.
 test('AC1 clear search restores local tickets with mouse and keyboard', async ({ page }, info) => {
   await page.goto('/?page=Project%20management');
+  await page.getByRole('button',{name:'Board',exact:true}).click();
   const list = page.getByRole('region', { name: 'Ticket list', exact: true });
   const search = page.getByRole('searchbox', { name: 'Search tickets' });
   const clear = page.getByRole('button', { name: 'Clear search', exact: true });

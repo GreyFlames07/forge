@@ -5,6 +5,14 @@ applies_to:
 - container:workbench_cli
 - container:dashboard_browser
 requirements:
+- id: unified_work_workspace
+  name: Unified Work workspace
+  statement: Present requested tickets and maintenance incidents in one Work page while retaining Deployments as a separate environment view.
+  acceptance_criteria:
+  - id: unified_work_attention
+    description: Work combines tickets, incidents and retained proposals without duplicating an incident's proposal; attention, active work, review, recovery, backlog and completed filters preserve execution and verification distinctions.
+  - id: unified_work_navigation
+    description: Work replaces Project management and Maintenance in navigation; old page and proposal links resolve to Work, while Deployments stays separate and existing ticket editing, native agent controls and proposal evidence remain accessible.
 - id: model_linked_tickets
   name: Model-linked tickets
   statement: Keep ticket intent and acceptance criteria separate from the architecture and execution evidence.

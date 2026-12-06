@@ -55,7 +55,7 @@ ignored for account-only commands. `forge --version` prints the installed versio
 | `license status` | Shows signed cached lease validity/grace |
 | `license refresh` | `--headless`, `--token-stdin` |
 | `init [path]` | `--agent codex\|claude` (repeatable), `--dry-run` |
-| `launch` | `--port <number>`, `--no-browser` |
+| `launch [cloud]` | `--port <number>`, `--no-browser`; cloud also supports `--build-only`, `--platform linux/amd64\|linux/arm64` |
 | `doctor` | Checks local configuration and prerequisites |
 | `status` | `--watch` |
 | `check` | `--base <trusted-policy-revision>`; runs `.forge/checks.yaml`, retaining native logs and source identity; native command success alone does not establish connected infrastructure E2E |
@@ -101,7 +101,68 @@ operation success: use `forge runs inspect <id> --wait` in automation.
 
 ## Local dashboard
 
-`forge launch` opens `http://<project-folder>.forge.localhost:<port>` and serves the current working files, including uncommitted changes, on loopback. Folder names are normalized to a lowercase DNS label. The server also accepts `127.0.0.1` and `localhost`; readiness checks use the loopback IP. Hosted dashboard launch is not supported.
+`forge launch` opens `http://<project-folder>.forge.localhost:<port>` and serves the current working files, including uncommitted changes, on loopback. Folder names are normalized to a lowercase DNS label. The server also accepts `127.0.0.1` and `localhost`; readiness checks use the loopback IP. The retired hosted viewer/`--remote` interface remains unsupported. Use `forge launch cloud` for client-owned remote Work.
+
+## Cloud Work
+
+`forge launch cloud` locates the configured client-owned worker, packages a portable Docker
+image and provisions only when absent, starts an existing stopped worker, then opens
+`http://127.0.0.1:<available-port>/?page=Work` through pinned SSH. The browser transport is
+local; the project, agent and persistent execution state are on the worker. Existing
+uncommitted remote work is preserved on reconnect. Closing the connection does not stop it.
+
+Configure nonsecret `.forge/cloud.yaml` once:
+
+```yaml
+version: 1
+worker: acme-forge
+scope: client-docker-context
+branch: main # branch to track on the worker
+platform: linux/amd64
+authority: .forge/scripts/cloud/worker.sh
+```
+
+For a private GitHub origin, launch requests a device code inside the worker and shows
+GitHub's URL and code in your terminal. Authorize it in your normal browser; interactive
+launch waits for verified repository access, then opens Work. `--no-browser` prints the
+instructions without opening tabs. Noninteractive/JSON launch returns public pending
+progress so automation does not wait for a person. Work shows the same code and offers
+**Reconnect GitHub** when authentication expires or access needs repairing. Network
+failures remain distinct from authentication rejection. Native GitHub credentials persist
+only in the worker home; review GitHub CLI's consent permissions when authorizing.
+
+The project-owned authority uses the client's native deployment tools and credentials.
+For an existing authenticated Docker context, its Bash script can delegate to the bundled
+reference implementation:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+exec "${FORGE_PYTHON:-python3}" -m forge_cli.cloud_docker
+```
+
+Commit the project before its first onboarding. Ignored/untracked files and local agent
+credentials are not transferred. Native agent/Git credentials and application dependencies
+remain customer runtime configuration. The image includes Codex and Claude CLIs, not their
+login state. Its HTTP server stays private; the authority supplies persistent storage and
+reachable authenticated SSH. The reference Docker context authority provisions containers,
+not cloud VMs or firewall rules. Other platforms implement the same authority contract.
+
+The worker polls `origin` every 60 seconds using its own native Git credentials and
+fast-forwards a clean idle checkout on the configured `branch` (default `main`). Work
+shows the worker branch, commit, sync status and last check, with **Check for updates**
+for an immediate check. Dirty files (including versioned tickets), active/unresolved
+sessions, worker commits and divergent history pause updates with an explanation.
+Forge never resets, stashes or discards work. Cloud ticket agents retain separate
+`forge/work-<session>` worktrees; their branch is named in session details. Existing
+worker images require a deliberate runtime replacement retaining the data volume.
+
+`forge launch cloud --build-only --platform linux/arm64` packages the installed runtime
+without deployment or project upload. Authority scripts receive the immutable local image
+identity and own pushing/loading it on their target. Worker config changes, lost creation
+replies, pending/unknown state, ownership conflicts and foreign ports fail without blindly
+creating a replacement. Private identity, request state and SSH keys live in `FORGE_HOME/cloud/`.
+See `contracts/execution/cloud-worker.md` in the Forge repository for recovery and limits.
 
 ## Project and dashboard behavior
 

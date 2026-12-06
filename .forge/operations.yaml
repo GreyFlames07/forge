@@ -1,5 +1,10 @@
 schema_version: 1.0.0
 operations:
+  test/cloud:
+    description: Provision and reconnect an isolated Docker worker through real SSH and Work persistence.
+    environment: local
+    timeout: 30m
+    requires: [docker, ssh, ssh-keygen, npm, git]
   test/context:
     description: Verify shared agent context and blockers through real local Forge CLI commands.
     environment: local

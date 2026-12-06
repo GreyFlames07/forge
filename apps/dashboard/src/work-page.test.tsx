@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ProjectPage } from './project-page';
+import { WorkPage } from './work-page';
 import { criterionOutcome, type TicketEvidence } from './ticket-verification';
 afterEach(()=>vi.unstubAllGlobals());
 // @forge:test_case
@@ -17,7 +17,8 @@ afterEach(()=>vi.unstubAllGlobals());
 it('creates a ticket with stable acceptance identifiers through the API',async()=>{
   const fetcher=vi.fn().mockResolvedValue({ok:true,json:async()=>({tickets:[],launches:[],connectors:[]})});
   vi.stubGlobal('fetch',fetcher);
-  render(<ProjectPage/>);
+  render(<WorkPage/>);
+  await userEvent.click(screen.getByRole('button',{name:'Board'}));
   await screen.findByText(/No tickets yet/);
   const user=userEvent.setup();
   await user.click(screen.getByRole('button',{name:'New ticket'}));
@@ -55,7 +56,8 @@ it('AC1 AC2 AC3 AC4 preserves edits until discard and guards navigation only whi
     return {ok:true,json:async()=>request.action==='save' ? {ticket:request.ticket,revision:2} : {tickets:[{ticket:saved,revision:1}],launches:[],connectors:[]}};
   }));
   function Navigation(){const [,setPage]=useURLValue('page');return <button onClick={()=>setPage('Overview')}>Navigate</button>;}
-  render(<><ProjectPage/><Navigation/></>);
+  render(<><WorkPage/><Navigation/></>);
+  await userEvent.click(screen.getByRole('button',{name:'Board'}));
   const user=userEvent.setup();
   await user.click(await screen.findByText('Saved ticket'));
   await user.click(screen.getByRole('button',{name:/^Close$/}));
@@ -100,7 +102,8 @@ it('AC1 clears ticket search and restores tickets in both views while preserving
     {id:'WORK-draft',title:'Draft ticket',status:'draft'},
   ].map(ticket=>({ticket:{version:1,type:'feature',priority:'normal',description:'',model_refs:[],acceptance:[],verification:{},delivery:{base_branch:'main'},...ticket},revision:1}));
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({tickets,launches:[],connectors:[]})}));
-  render(<ProjectPage/>);
+  render(<WorkPage/>);
+  await userEvent.click(screen.getByRole('button',{name:'Board'}));
   const user=userEvent.setup();
   await screen.findByText('Alpha ticket');
   const search=screen.getByRole('searchbox',{name:'Search tickets'});
@@ -132,7 +135,8 @@ it('AC1 ignores surrounding search whitespace in board and list without changing
     {id:'WORK-draft',title:'Alpha draft',status:'draft'},
   ].map(ticket=>({ticket:{version:1,type:'feature',priority:'normal',description:'',model_refs:[],acceptance:[],verification:{},delivery:{base_branch:'main'},...ticket},revision:1}));
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({tickets,launches:[],connectors:[]})}));
-  render(<ProjectPage/>);
+  render(<WorkPage/>);
+  await userEvent.click(screen.getByRole('button',{name:'Board'}));
   const user=userEvent.setup();
   await screen.findByText('Alpha ticket');
   const search=screen.getByRole('searchbox',{name:'Search tickets'});
@@ -165,7 +169,8 @@ it('loads the current model revision before assessing linked ticket evidence on 
     if(String(url).includes('forge-model.json')) return {ok:true,json:async()=>({schema_version:'1.1.0',model:{},links:[],findings:[],locations:{},sources:{},source_errors:{},freshness:{},source:{revision:'sha',tree_state:'clean'}})};
     return {ok:true,json:async()=>({tickets:[{ticket:saved,revision:1,digest:'intent'}],launches:[],connectors:[],evidence:[proof]})};
   }));
-  render(<ProjectPage/>);
+  render(<WorkPage/>);
+  await userEvent.click(screen.getByRole('button',{name:'Board'}));
   const user=userEvent.setup();
   await user.click(await screen.findByText('Direct entry'));
   await waitFor(()=>expect(screen.getByRole('region',{name:'Ticket details'})).toHaveTextContent('Verification incomplete · 1/2 acceptance checks'));
@@ -174,7 +179,8 @@ it('loads the current model revision before assessing linked ticket evidence on 
 
 it('opens a new ticket in the selected board column', async()=>{
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({tickets:[],launches:[],connectors:[]})}));
-  render(<ProjectPage/>);
+  render(<WorkPage/>);
+  await userEvent.click(screen.getByRole('button',{name:'Board'}));
   await screen.findByRole('region',{name:'Ticket board'});
   const user=userEvent.setup();
   await user.click(screen.getByRole('button',{name:'Add ticket to In progress'}));
@@ -186,11 +192,26 @@ it('places project actions in the shared page header', async()=>{
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({tickets:[],launches:[],connectors:[]})}));
   const header=document.createElement('header');
   document.body.appendChild(header);
-  const {unmount}=render(<ProjectPage headerActions={header}/>);
-  await screen.findByRole('region',{name:'Ticket board'});
+  const {unmount}=render(<WorkPage headerActions={header}/>);
+  await screen.findByRole('region',{name:'Unified work'});
   expect(within(header).getByRole('button',{name:'Refresh'})).toBeInTheDocument();
   await userEvent.setup().click(within(header).getByRole('button',{name:'New ticket'}));
   expect(screen.getByRole('region',{name:'Ticket details'})).toBeInTheDocument();
   unmount();
   header.remove();
+});
+
+it('starts GitHub reconnect through the protected Work API and shows pending instructions',async()=>{
+  let github={state:'auth_required',reason:'GitHub sign-in required',user_code:''};
+  const checkout={mode:'cloud',branch:'main',commit:'1234567890abcdef',tracking_branch:'main',remote_commit:null,state:'auth_required',reason:'GitHub sign-in required',dirty:false,last_checked:null};
+  const fetcher=vi.fn(async(_url,options)=>{
+    const action=options?.body ? JSON.parse(options.body).action : null;
+    if(action==='github_login'){github={state:'pending',reason:'Authorize this worker in GitHub',user_code:'ABCD-1234'};return {ok:true,json:async()=>({github})};}
+    return {ok:true,json:async()=>({tickets:[],launches:[],connectors:[],checkout:{...checkout,github}})};
+  });
+  vi.stubGlobal('fetch',fetcher);render(<WorkPage/>);
+  await userEvent.click(await screen.findByRole('button',{name:'Reconnect GitHub'}));
+  expect(await screen.findByLabelText('GitHub device code')).toHaveTextContent('ABCD-1234');
+  const call=fetcher.mock.calls.find(([,options])=>options?.body&&JSON.parse(options.body).action==='github_login');
+  expect(call?.[1].headers['X-Forge-Observe']).toBe('1');
 });

@@ -11,6 +11,7 @@ import time
 import urllib.parse
 import webbrowser
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -93,6 +94,16 @@ def launch(root: Path, port: int, no_browser: bool) -> dict[str, Any]:
     }
 
 
+def allowed_host(root: Path, port: int, host: str | None) -> bool:
+    """Accept only local dashboard hosts, including the cloud tunnel's local port."""
+    if host in {f"127.0.0.1:{port}", f"localhost:{port}", f"{project_hostname(root)}:{port}"}:
+        return True
+    if os.environ.get("FORGE_CLOUD_WORKER_ID") and host:
+        match = re.fullmatch(r"(?:127\.0\.0\.1|localhost):([0-9]{1,5})", host)
+        return bool(match and 1 <= int(match[1]) <= 65535)
+    return False
+
+
 def serve(root: Path, port: int, watch_parent: bool = False) -> None:
     """Serve a fixed project and explicit same-origin observation requests."""
     asset_root = None if watch_parent else assets()
@@ -100,6 +111,9 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
 
     observer = ObservationService(root)
     tester = TestService(root)
+    from .github_auth import GitHubAuth
+
+    github = GitHubAuth(root)
     model_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="forge-model")
     model_lock = threading.Lock()
     pending_model: Future[dict[str, Any]] | None = None
@@ -134,12 +148,7 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
         def do_POST(self) -> None:
             host = self.headers.get("Host")
             if (
-                host
-                not in {
-                    f"127.0.0.1:{port}",
-                    f"localhost:{port}",
-                    f"{project_hostname(root)}:{port}",
-                }
+                not allowed_host(root, port, host)
                 or self.headers.get("Origin") != f"http://{host}"
                 or self.headers.get("X-Forge-Observe") != "1"
                 or self.headers.get("Content-Type") != "application/json"
@@ -161,13 +170,40 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                         "list",
                         "activity",
                         "reconcile",
+                        "sync",
+                        "github_check",
+                        "github_login",
                     }:
                         raise ValueError("Unknown work request")
                     if value.get("action") == "activity":
                         from .agent_activity import activity
 
                         return self.reply(200, activity(root, value["id"]))
-                    result = dispatch(local_store(root), value)
+                    from .cloud_sync import status, synchronize
+
+                    if value.get("action") in {"github_check", "github_login"}:
+                        if set(value) != {"action"}:
+                            raise ValueError("Unexpected GitHub sign-in fields")
+                        result = (
+                            github.check() if value["action"] == "github_check" else github.start()
+                        )
+                        return self.reply(200, {"github": result})
+                    if value.get("action") == "sync":
+                        return self.reply(200, {"checkout": synchronize(root)})
+                    from .checkout import checkout_guard
+
+                    guard = (
+                        checkout_guard(root, blocking=True)
+                        if (
+                            os.environ.get("FORGE_CLOUD_WORKER_ID")
+                            and value.get("action") in {"save", "launch"}
+                        )
+                        else nullcontext()
+                    )
+                    with guard:
+                        result = dispatch(local_store(root), value)
+                    if value.get("action") == "list":
+                        result["checkout"] = status(root)
                     if value.get("action") == "launch":
                         start_local(root)
                     return self.reply(200, result)
@@ -236,11 +272,7 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                 self.reply(503, {"error": "Could not run checks. Inspect the CLI run history."})
 
         def do_GET(self) -> None:
-            if self.headers.get("Host") not in {
-                f"127.0.0.1:{port}",
-                f"localhost:{port}",
-                f"{project_hostname(root)}:{port}",
-            }:
+            if not allowed_host(root, port, self.headers.get("Host")):
                 self.send_error(403)
                 return
             path = urllib.parse.urlsplit(self.path).path
@@ -248,6 +280,8 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                 content = json.dumps(
                     {
                         "service": "forge-local",
+                        "worker_id": os.environ.get("FORGE_CLOUD_WORKER_ID"),
+                        "capabilities": ["github_device_login"],
                         "status": "ok",
                         "repository_id": repository_id,
                         "pid": os.getpid(),
@@ -255,9 +289,10 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                 ).encode()
                 kind = "application/json"
             elif path == "/api/forge/work":
+                from .cloud_sync import status
                 from .work import local_store
 
-                return self.reply(200, local_store(root).listing())
+                return self.reply(200, {**local_store(root).listing(), "checkout": status(root)})
             elif path in {"/api/forge/test-artifact", "/api/forge/maintenance-artifact"}:
                 from .test_reports import artifact
 
@@ -391,6 +426,7 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
     try:
         server.serve_forever()
     finally:
+        github.close()
         observer.close()
         server.server_close()
         model_pool.shutdown(wait=True, cancel_futures=True)

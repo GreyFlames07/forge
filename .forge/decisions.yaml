@@ -91,3 +91,44 @@ decisions:
     coverage and unresolved reviews remain acceptance blockers so agents can author remedies.
     Candidate proposals refresh the context against actual candidate source. Model freshness,
     declarations and packet completeness never authenticate maintainer approval or prove E2E execution.
+- id: unified_work_workspace
+  from: requirement:unified_work_workspace
+  to: component:dashboard_workbench
+  description: Combine authored tickets, detected incidents and retained proposals in the Work
+    workspace using existing local services and storage contracts. Deduplicate incident proposals,
+    prioritize uncertainty and review, retain optional planning views and protected ticket editing,
+    and redirect old page/review links. Deployments remains the environment view. Execution state,
+    acceptance evidence and observed recovery remain distinct; this UI change adds no cloud
+    dispatch, agent pause, merge or production approval authority. Work is intended to become
+    cloud-only; the current local implementation is transitional validation support, not a
+    permanent local/cloud execution choice. The entry point is forge launch cloud;
+    provision the configured client-cloud worker when absent, otherwise connect to the existing
+    worker and open Work. Reuse stopped resources and reconcile uncertain/unreachable state
+    rather than provisioning duplicates. Closing the connection does not stop maintenance.
+    Provider-specific deployment stays with a project-owned authority. The CLI packages a portable
+    Docker runtime and the authority locates/provisions/starts owned resources and returns pinned
+    SSH endpoint identity. Projects are onboarded once from committed Git history onto persistent
+    storage; no provider credentials or customer working files enter the image. The reference
+    authority targets an explicit Docker context. This does not revive the retired hosted viewer
+    or claim acceptance on an unconfigured client cloud account.
+- id: cloud_checkout_safe_updates
+  from: criterion:cloud_checkout_safe_sync
+  to: code:synchronize_cloud_checkout
+  description: The private SSH worker polls origin every sixty seconds using native Git credentials
+    and supports an explicit same-origin check. Native Git fast-forward is the sole automatic
+    source mutation; no reset, stash or divergent merge is permitted. A shared main-checkout
+    lease protects updates against ticket and maintenance agents across linked worktrees.
+    Queued and unresolved ticket sessions remain blocking until reconciled. Cloud ticket tasks
+    retain their own forge/work branches; maintenance already uses isolated candidates.
+    Uncommitted versioned tickets also pause updates and require deliberate commit or reconciliation.
+    Push webhooks are not required because the worker exposes no public HTTP listener.
+- id: worker_native_github_device_login
+  from: criterion:cloud_github_device_login
+  to: code:connect_worker_github
+  description: Native GitHub CLI owns OAuth device authorization and credentials in the worker's
+    persistent home. Forge transports only a fixed github.com verification URL, an expiring public
+    code and progress over the authenticated SSH tunnel. Cloud launch and Work reconnect share
+    the same deduplicated attempt; repository access, not account login alone, gates success.
+    Interactive terminals wait while automation receives pending JSON without hanging. GitHub's
+    native permission consent remains with the user; this is not a repository-scoped read-only
+    credential or Forge-operated account login. Non-GitHub remotes retain native authentication.

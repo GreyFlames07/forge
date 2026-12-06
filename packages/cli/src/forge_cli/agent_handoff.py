@@ -1,6 +1,5 @@
 """Small existing-CLI handoff; no agent loop, provider credentials or remote shell."""
 
-import fcntl
 import json
 import os
 import shutil
@@ -12,6 +11,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .agent_context import candidate_context, load_packet, require_dispatch
+from .checkout import checkout_guard
 from .common import CliError, safe
 from .project import resources
 from .views import context
@@ -39,6 +39,20 @@ def invoke_native(
     directory: Path,
     timeout: int,
     heartbeat: Callable[[], Any],
+) -> None:
+    """Protect the shared checkout while a native agent owns an isolated candidate."""
+    with checkout_guard(root, blocking=True) as lock_fd:
+        _invoke_native(root, agent, prompt, directory, timeout, heartbeat, lock_fd)
+
+
+def _invoke_native(
+    root: Path,
+    agent: str,
+    prompt: str,
+    directory: Path,
+    timeout: int,
+    heartbeat: Callable[[], Any],
+    lock_fd: int,
 ) -> None:
     """Supervise a bounded native CLI and retain its private prompt and raw output."""
     from .execution import stop
@@ -72,6 +86,7 @@ def invoke_native(
             stdout=log,
             stderr=subprocess.STDOUT,
             start_new_session=True,
+            pass_fds=(lock_fd,),
         )
         deadline = time.monotonic() + timeout
         try:
@@ -89,23 +104,66 @@ def invoke_native(
 
 def run_agent(root: Path, launch: dict[str, Any], report: Callable[[str, str], Any]) -> None:
     """Run the user's installed CLI and retain native session output locally."""
-    lock_path = safe(root, ".forge/local/agent-checkout.lock")
-    lock_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    with lock_path.open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            report("failed", "Another coding agent already owns this checkout")
-            return
-        _run_agent(root, launch, report, lock.fileno())
+    try:
+        with checkout_guard(root) as lock_fd:
+            if os.environ.get("FORGE_CLOUD_WORKER_ID"):
+                candidate = safe(root, ".forge/local/agent-worktrees/" + launch["id"])
+                branch = "forge/work-" + launch["id"]
+                candidate.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                try:
+                    subprocess.run(
+                        [
+                            "git",
+                            "-C",
+                            str(root),
+                            "worktree",
+                            "add",
+                            "-b",
+                            branch,
+                            str(candidate),
+                            "HEAD",
+                        ],
+                        check=True,
+                        capture_output=True,
+                        timeout=60,
+                    )
+                    store = local_store(candidate)
+                    row = next(
+                        (
+                            r
+                            for r in store.listing()["tickets"]
+                            if r["ticket"]["id"] == launch["ticket_data"]["id"]
+                        ),
+                        None,
+                    )
+                    store.save(launch["ticket_data"], row["revision"] if row else 0)
+                except (ValueError, OSError, subprocess.SubprocessError):
+                    report(
+                        "failed",
+                        "Could not create the isolated task worktree; existing work is retained",
+                    )
+                    return
+
+                def task_report(state: str, detail: str) -> Any:
+                    return report(state, detail + "; task branch " + branch)
+
+                _run_agent(candidate, launch, task_report, lock_fd, owner=root)
+            else:
+                _run_agent(root, launch, report, lock_fd)
+    except BlockingIOError:
+        report("failed", "Another coding agent already owns this checkout")
 
 
 def _run_agent(
-    root: Path, launch: dict[str, Any], report: Callable[[str, str], Any], lock_fd: int
+    root: Path,
+    launch: dict[str, Any],
+    report: Callable[[str, str], Any],
+    lock_fd: int,
+    owner: Path | None = None,
 ) -> None:
     """Keep the checkout lock open in both supervisor and native agent process."""
     ticket = launch["ticket_data"]
-    store = local_store(root)
+    store = local_store(owner or root)
     existing = next(
         (row for row in store.listing()["tickets"] if row["ticket"]["id"] == ticket["id"]), None
     )
@@ -117,7 +175,7 @@ def _run_agent(
     if executable is None:
         report("failed", "Selected coding-agent CLI is not installed")
         return
-    directory = safe(root, ".forge/local/agent-sessions/" + launch["id"])
+    directory = safe(owner or root, ".forge/local/agent-sessions/" + launch["id"])
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     process = None
     try:
@@ -218,6 +276,7 @@ def start_local(root: Path) -> None:
 # @forge:code
 # id: connect_ticket_agent
 # name: Connect Ticket Agent
-# description: Hand authenticated repository tickets to an existing local coding CLI.
+# description: Hand repository tickets to native coding CLIs under a shared checkout lease;
+#   cloud sessions retain separate task branches/worktrees and logs on the worker.
 # component: component:project_work
 # @forge:end

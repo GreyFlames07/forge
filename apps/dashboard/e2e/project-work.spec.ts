@@ -12,7 +12,8 @@ import { expect, test } from '@playwright/test';
 // Real local dashboard API and file persistence; no intercepted requests or coding-provider simulation.
 test('AC1 AC2 AC3 AC4 AC5 ticket persists through a browser reload and exposes acceptance details', async ({page}, info)=>{
   await page.goto('/?page=Project%20management');
-  await expect(page.getByRole('heading',{name:'Project management'})).toBeVisible();
+  await page.getByRole('button',{name:'Board',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Work'})).toBeVisible();
   await page.getByRole('button',{name:'New ticket'}).click();
   const title=`Browser acceptance ${info.project.name} ${Date.now()}`;
   try {
@@ -50,6 +51,7 @@ test('AC1 AC2 AC3 AC4 AC5 ticket persists through a browser reload and exposes a
   await page.getByRole('button',{name:'Save ticket'}).click();
   await expect(page.getByRole('button',{name:'Save ticket'})).toBeEnabled();
   await page.reload();
+  await page.getByRole('button',{name:'Board',exact:true}).click();
   await page.getByRole('region',{name:'Ticket list'}).getByText(title,{exact:true}).click();
   await expect(page.getByRole('textbox',{name:'Description',exact:true})).toHaveValue('Kept after cancel and save');
   await expect(page.getByLabel('AC1',{exact:true})).toHaveValue('Ticket survives a page reload');

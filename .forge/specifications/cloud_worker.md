@@ -1,0 +1,34 @@
+---
+id: cloud_worker_contract
+name: Portable cloud worker launch
+applies_to:
+- container:workbench_cli
+- container:dashboard_browser
+requirements:
+- id: cloud_worker_launch
+  name: Launch a client-owned portable cloud worker
+  statement: Forge launch cloud packages a Docker runtime and uses the project's deployment authority to provision or reuse its worker, then opens Work over authenticated SSH.
+  acceptance_criteria:
+  - id: cloud_worker_reuse
+    description: Explicit authority observations distinguish absent, running, stopped, pending and unknown resources. Creation intent is durable before provision; repeated launch reuses immutable owned resources, starts stopped resources, rejects ownership changes and never blindly replays uncertain creation.
+  - id: cloud_worker_private_access
+    description: SSH pins the authority-provided host key, uses a private per-worker client key without agent forwarding, binds only a local loopback port and verifies repository and worker identity before opening Work. The dashboard is not publicly published and cross-origin or foreign Host requests remain rejected.
+  - id: cloud_worker_portable_image
+    description: Docker image packaging uses installed Forge modules, canonical resources and native agent tools without customer checkout or credential files in the build context. Linux amd64 and arm64 are explicit build targets; provider credentials and image transport belong to the deployment authority.
+  - id: cloud_worker_persistent_journey
+    description: A connected browser, SSH and deployment-authority journey provisions an owned container, imports only committed project history onto a persistent volume, reads and writes real Work tickets, reconnects and restarts without replacing project changes or identity, and leaves maintenance running after the client connection closes. Local Docker acceptance is labelled separately from a client cloud deployment.
+  - id: cloud_checkout_safe_sync
+    description: The persistent worker polls the configured origin branch and fast-forwards only a clean idle matching checkout. Dirty files, queued/running/unresolved sessions, held agent leases, worker-only commits, divergence, detached branches and failed fetches never cause reset, stash, forced checkout or lost work. Ticket agents use retained isolated Git worktrees and the shared mutation lease.
+  - id: cloud_checkout_visibility
+    description: Work identifies the actual served branch and commit and last-fetched sync state, displays pending/failure reasons, supports an explicit same-origin update check and refreshes model context when the worker commit changes. Local dashboards report local checkout and cannot auto-update.
+  - id: cloud_github_device_login
+    description: Cloud launch checks the worker's access to its configured GitHub repository. Missing authentication starts a worker-owned native GitHub CLI device flow and displays the fixed GitHub URL and expiring public code in the client terminal. Interactive clients wait for verified repository access; noninteractive clients return public pending state with clean JSON stdout. Credentials never cross to the client or enter project/image files. Network failures do not silently become authentication failures.
+  - id: cloud_github_reconnect
+    description: Cloud Work displays sign-in-required and expiring device progress and provides Reconnect GitHub through the same-origin protected API. Concurrent requests reuse one native attempt. Denial, timeout, changed remotes and insufficient repository access remain explicit failures; successful authorization configures native Git and resumes guarded synchronization without overwriting worker changes. Local and non-GitHub remotes cannot start the GitHub flow.
+---
+
+Worker allocation, local connection records and native authority request IDs are execution
+state, not new core architecture record kinds. Authorities own their account/context,
+registry transfer, private networking, firewall rules, persistent storage, resource limits,
+secret mounts and atomic worker-ID deduplication across client machines. Forge does not
+invent provider credentials or quietly fall back to a workstation execution target.

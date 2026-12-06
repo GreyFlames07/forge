@@ -8,7 +8,7 @@ Active examples demonstrate Forge workflows with disposable data. The root
 | `examples/forge_workspace/` | JSON knowledge reads, review policy, context selection, verification retries | Real local Python and JSON; planned adapters explicitly labelled |
 | `examples/model_evolution/` | Architecture identity changes, history, impact and review reconciliation | Actual model APIs and disposable Git |
 | `packages/cli/tests/fixtures/maintenance/` | Ready Forge ticket, native CLI/JSON readback, session ownership and replay reservations | Real installed Forge commands; HTTP is owned fault-injection infrastructure |
-| Dashboard Maintenance | Retained Forge ticket-readiness proposal | Imported controlled-agent example; no automatic merge or deployment |
+| Dashboard Work | Retained Forge ticket-readiness proposal | Imported controlled-agent example; no automatic merge or deployment |
 | Marketing previews | Forge Workbench with real source paths; reduced Forge workspace reference for model teaching | Illustrative previews, separate from runtime evidence |
 | Bundled agent references | Generated Forge workspace model and schema examples | Canonical schemas and source examples; never hand-edit generated copies |
 | CLI execution contract | Local observed/isolated Forge verification instances | Customers supply their own real environment adapters |

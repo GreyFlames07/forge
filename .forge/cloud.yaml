@@ -1,0 +1,1 @@
+{"version": 1, "worker": "forge-repository", "scope": "desktop-linux", "branch": "main", "platform": "linux/arm64", "authority": ".forge/scripts/cloud/worker.sh"}

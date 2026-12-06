@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -59,9 +60,18 @@ def parser() -> argparse.ArgumentParser:
     init.add_argument("--dry-run", action="store_true")
     init.add_argument("--offline", action="store_true", help=argparse.SUPPRESS)
 
-    launch = child(sub, "launch", "Open the local project dashboard")
+    launch = child(sub, "launch", "Open the project dashboard or client-owned cloud Work")
+    launch.add_argument("target", nargs="?", choices=["cloud"])
+    launch.add_argument(
+        "--build-only", action="store_true", help="Package the cloud worker image without deploying"
+    )
+    launch.add_argument("--platform", choices=["linux/amd64", "linux/arm64"])
     launch.add_argument("--local", action="store_true", help=argparse.SUPPRESS)
-    launch.add_argument("--port", type=int, default=4174)
+    launch.add_argument(
+        "--port",
+        type=int,
+        help="Local dashboard port; cloud defaults to an available loopback port",
+    )
     launch.add_argument("--no-browser", action="store_true")
     child(sub, "doctor", "Diagnose configuration, binaries, model and connectivity")
     status = child(sub, "status", "Show observed project and run state")
@@ -315,9 +325,21 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "launch":
             from .dashboard import launch
 
-            if not 1 <= args.port <= 65535:
+            if args.port is not None and not 1 <= args.port <= 65535:
                 raise CliError("Port must be between 1 and 65535")
-            emit(launch(root, args.port, args.no_browser), args.json)
+            if args.target == "cloud":
+                from .cloud import launch_cloud
+
+                if args.local:
+                    raise CliError("Choose local launch or cloud, not both")
+                emit(
+                    launch_cloud(root, args.port, args.no_browser, args.build_only, args.platform),
+                    args.json,
+                )
+            else:
+                if args.build_only or args.platform:
+                    raise CliError("Image options require forge launch cloud")
+                emit(launch(root, args.port or 4174, args.no_browser), args.json)
             return 0
         if args.command == "work":
             from .work import local_store
@@ -418,7 +440,7 @@ def main(argv: list[str] | None = None) -> int:
         raise CliError("Unsupported command")
     except KeyboardInterrupt:
         return 130
-    except (ValueError, OSError, KeyError, TypeError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         emit({"error": str(exc)}, args.json)
         return 2
 
@@ -448,6 +470,8 @@ _forge_complete() {
       [[ -e "$file" && ! -L "$file" ]] || continue
       file="${file##*/}"; options="$options ${file%.sh}"
     done
+  elif [[ "${COMP_WORDS[1]}" == launch ]]; then
+    options="$options cloud --port --no-browser --build-only --platform"
   elif [[ "$COMP_CWORD" == 1 ]]; then
     options="login logout activate deactivate license init launch doctor status update"
     options="$options run test deploy runs evidence agent work model check maintenance"

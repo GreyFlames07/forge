@@ -19,6 +19,7 @@ def bundle(destination: Path) -> None:
         "contracts": ROOT / "contracts",
         "dashboard": ROOT / "apps/dashboard/dist",
         "templates": ROOT / "packages/cli/templates",
+        "worker": ROOT / "deploy/worker",
     }
     for name, source in sources.items():
         if not source.is_dir() or (name == "dashboard" and not (source / "index.html").exists()):

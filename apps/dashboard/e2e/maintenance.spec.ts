@@ -96,11 +96,11 @@ test("deployment mode persists through the real CLI API", async ({ page }) => {
       child.once("error", reject);
     });
     await page.goto(`http://127.0.0.1:${port}/?page=Deployments`);
-    await page.getByRole("button", { name: "Toggle Deployments subpages", exact: true }).click();
-    await page.getByRole("button", { name: "Maintenance", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Maintenance", level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Work", exact: true }).click();
+    await page.getByRole("button", { name: "Maintenance settings", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Work", level: 1 })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Maintenance", exact: true })).toHaveCount(0);
-    const panel = page.getByRole("region", { name: "Incident maintenance" });
+    const panel = page.getByRole("region", { name: "Work", exact: true });
     await expect(panel).toContainText("Runner: stopped");
     const toggle = panel.getByRole("combobox", { name: "dev deployment" });
     await expect(toggle).toContainText("Isolated candidate");
@@ -114,6 +114,7 @@ test("deployment mode persists through the real CLI API", async ({ page }) => {
         .verification.dev.mode,
     ).toBe("shared");
     await page.reload();
+    await page.getByRole("button", { name: "Maintenance settings", exact: true }).click();
     await expect(
       page.getByRole("combobox", { name: "dev deployment" }),
     ).toContainText("Shared environment");

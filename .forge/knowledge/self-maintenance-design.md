@@ -18,6 +18,10 @@ Status: implemented locally, 30 November 2026. Project activation and native rep
 controls remain configuration obligations. Native check counts alone do not establish
 connected user-flow acceptance.
 
+Navigation update, 5 December 2026: the unified Work page now owns tickets, incidents,
+proposal review and maintenance settings. Deployments remains separate. Dated acceptance
+notes below preserve the navigation used at the time.
+
 ## Settled decisions
 
 | Concern | Direction |

@@ -84,10 +84,10 @@ describe("minimal dashboard outline", () => {
   });
   it("shows only the agreed MVP pages with no extra subpages", () => {
     expect(sidebarPages.map((page) => page.name)).toEqual([
-      "Overview", "Project management", "Architecture", "Data", "Decisions", "Supporting documents", "Testing & validation", "Deployments",
+      "Overview", "Work", "Architecture", "Data", "Decisions", "Supporting documents", "Testing & validation", "Deployments",
     ]);
     expect(sidebarPages.find(page => page.name === "Testing & validation")?.children.map(page => page.name)).toEqual(["Test results"]);
-    expect(sidebarPages.find(page => page.name === "Deployments")?.children.map(page => page.name)).toEqual(["Maintenance"]);
+    expect(sidebarPages.find(page => page.name === "Deployments")?.children.map(page => page.name)).toEqual([]);
     expect(sidebarPages.filter(page => !["Architecture", "Testing & validation", "Deployments"].includes(page.name)).every(page => page.children.length === 0)).toBe(true);
   });
   it("opens consolidated specifications from existing links", () => {
@@ -170,12 +170,13 @@ it("opens test results as a separate nested page and accepts older results links
   expect(screen.queryByRole("tab", { name: "Results" })).not.toBeInTheDocument();
 });
 
-it.each(["deploymentView=maintenance", "review=IMP-example"])("opens older maintenance links as a separate sidebar page: %s", async (query) => {
+it.each(["deploymentView=maintenance", "review=IMP-example"])("redirects older maintenance links to unified Work: %s", async (query) => {
   window.history.replaceState({}, "", `/?page=Deployments&${query}`);
   render(<App />);
-  expect(await screen.findByRole("heading", { level: 1, name: "Maintenance" })).toBeVisible();
-  expect(await screen.findByRole("button", { name: "Maintenance" })).toHaveAttribute("aria-current", "page");
-  expect(new URLSearchParams(location.search).get("page")).toBe("Maintenance");
+  expect(await screen.findByRole("heading", { level: 1, name: "Work" })).toBeVisible();
+  if (query.includes("review=")) await userEvent.keyboard("{Escape}");
+  expect(await screen.findByRole("button", { name: "Work" })).toHaveAttribute("aria-current", "page");
+  expect(new URLSearchParams(location.search).get("page")).toBe("Work");
   expect(new URLSearchParams(location.search).has("deploymentView")).toBe(false);
   expect(screen.queryByRole("tab", { name: "Maintenance" })).not.toBeInTheDocument();
 });

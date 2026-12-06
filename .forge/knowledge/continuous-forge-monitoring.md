@@ -48,8 +48,7 @@ and migrations are protected. Model reviews and production/recovery acceptance r
 separate obligations; local evidence never grants merge or deployment authority.
 
 State and evidence remain in `.forge/local/self-monitor/`; proposals and incidents use
-normal `.forge/local/maintenance/` JSON records and appear on Dashboard → Deployments →
-Maintenance. Raw native-agent sessions remain private. Dispatch reservations are written
+normal `.forge/local/maintenance/` JSON records and appear on Dashboard → Work. Raw native-agent sessions remain private. Dispatch reservations are written
 before agent startup. An uncertain interrupted attempt blocks replay until a maintainer
 inspects it; restarting the service is not approval to rerun it. Retention/disk limits
 stop new audits rather than deleting unresolved source or evidence.

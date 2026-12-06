@@ -72,8 +72,10 @@ def main() -> None:
             text=True,
             check=False,
         )
-        assert hosted.returncode != 0
-        assert "--remote" in hosted.stdout + hosted.stderr
+        # With the optional cloud target, argparse can reject the URL as an invalid
+        # target before reporting the retired flag. Both forms must remain rejected.
+        assert hosted.returncode == 2
+        assert "error:" in hosted.stderr
         assert not (project / ".forge/publishing.json").exists()
         smoke = (repository / "packages/cli/tests/smoke/operation.sh").read_text()
         for relative in ("health/dev.sh", "test/dev.sh", "deploy/staging.sh"):
@@ -126,6 +128,20 @@ def main() -> None:
             check=True,
         )
         assert "site-packages" in result.stdout
+        subprocess.run(
+            [
+                str(python),
+                "-c",
+                (
+                    "from forge_cli.cloud_image import worker_assets; "
+                    "from forge_cli.project import resources; "
+                    "assert (worker_assets() / 'Dockerfile').is_file(); "
+                    "assert (resources() / 'contracts/execution/cloud-worker.schema.json').is_file()"
+                ),
+            ],
+            cwd=root,
+            check=True,
+        )
         # Exercise installed packages and the initialized customer script, with no source imports.
         subprocess.run(
             [

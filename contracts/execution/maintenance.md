@@ -2,7 +2,7 @@
 
 ## Dashboard proposal review
 
-The Deployments → Maintenance workspace retains read-only proposal reviews: exact committed diffs,
+The Work workspace retains read-only proposal reviews: exact committed diffs,
 bounded changed-file previews and hash-checked native reports. **Review proposal**
 opens Changes, Tests & evidence and Architecture tabs. Reports can be read inline
 or downloaded. Code/report text is displayed as text, never executed by the browser.

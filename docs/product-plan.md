@@ -16,7 +16,7 @@ are implemented and exercised locally. Activation still requires project-owned
 adapters, a committed checkout and verified native repository controls; the
 historical sections below do not establish production recovery.
 
-The dashboard currently includes local ticket and coding-agent handoff functionality. Whether this belongs in the MVP still needs a product decision; its presence should not be read as completion of the broader M6 / D3 delivery-management scope. Model browsing, testing, deployments and local operations remain in scope.
+The dashboard includes a unified Work workspace for local tickets, coding-agent handoffs and maintenance incidents, approved on 5 December 2026. Work replaces the separate Project management and Maintenance pages; Deployments remains separate. This does not establish completion of the broader M6 / D3 delivery-management scope or add remote dispatch. Work is intended to become cloud-only; its current local implementation is transitional validation support. Model browsing, testing, deployments and local operations remain in scope.
 
 ## Repository layout
 

@@ -88,7 +88,10 @@ test('shows dated runtime evidence without claiming an observed deployed revisio
 
 
 test('renders the intended Forge environments without requiring runtime evidence', async ({page},info) => {
+  // Wait for the real self-model crawl before checking the rendered controls.
+  const modelReady=page.waitForResponse(response=>response.url().endsWith('/forge-model.json')&&response.ok());
   await page.goto('/?page=Deployments');
+  await modelReady;
   await expect(page.getByRole('combobox',{name:'Environment',exact:true})).toHaveText('local');
   await expect(page.getByRole('button',{name:'Inspect Dashboard Browser in local'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Inspect Forge CLI and Local Server in local'})).toBeVisible();

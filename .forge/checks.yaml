@@ -116,6 +116,19 @@
         "--cloud"
       ],
       "timeout_seconds": 1800
+    },
+    "cloud-cold-recovery": {
+      "kind": "integration",
+      "command": [
+        "env",
+        "FORGE_COLD_RECOVERY_E2E=1",
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "packages/cli/tests/test_cold_recovery_e2e.py",
+        "-q"
+      ],
+      "timeout_seconds": 600
     }
   },
   "protected_paths": [

@@ -215,6 +215,7 @@ def supervise() -> None:
         "FORGE_BOOT_ID": uuid.uuid4().hex,
     }
     started = False
+    background_started = False
     try:
         while not stopping:
             if any(child.poll() is not None for child in children):
@@ -252,11 +253,7 @@ def supervise() -> None:
                     check=True,
                 )
                 write_private(DATA / "runtime-format.json", {"version": 2})
-                for arguments in (
-                    ["-m", "forge_cli.dashboard", str(PROJECT), "4174"],
-                    ["-m", "forge_cli", "--project", str(PROJECT), "maintenance", "run"],
-                    ["-m", "forge_cli.cloud_sync", str(PROJECT)],
-                ):
+                for arguments in (["-m", "forge_cli.dashboard", str(PROJECT), "4174"],):
                     children.append(
                         subprocess.Popen(
                             ["runuser", "-u", "forge", "--", sys.executable, "-I", *arguments],
@@ -272,6 +269,19 @@ def supervise() -> None:
                         env=env,
                     )
                 )
+            if started and not background_started and not (DATA / "maintenance.json").exists():
+                for arguments in (
+                    ["-m", "forge_cli", "--project", str(PROJECT), "maintenance", "run"],
+                    ["-m", "forge_cli.cloud_sync", str(PROJECT)],
+                ):
+                    children.append(
+                        subprocess.Popen(
+                            ["runuser", "-u", "forge", "--", sys.executable, "-I", *arguments],
+                            cwd=PROJECT,
+                            env=env,
+                        )
+                    )
+                background_started = True
             time.sleep(0.25)
     finally:
         for child in children:

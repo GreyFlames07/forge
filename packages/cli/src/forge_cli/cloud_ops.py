@@ -6,7 +6,6 @@ import secrets
 import struct
 import subprocess
 import tarfile
-import tempfile
 import uuid
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -307,6 +306,7 @@ def validate_archive(path: Path) -> None:
     """Reject traversal and entries through archive links before root-owned extraction."""
     with tarfile.open(path) as archive:
         links: set[str] = set()
+        regular: set[str] = set()
         for member in archive:
             name = PurePosixPath(member.name)
             if (
@@ -317,74 +317,29 @@ def validate_archive(path: Path) -> None:
                 raise CliError("Unsafe archive member path")
             if member.islnk():
                 target = PurePosixPath(member.linkname)
-                if target.is_absolute() or ".." in target.parts:
+                if (
+                    target.is_absolute()
+                    or ".." in target.parts
+                    or str(target) not in regular
+                    or any(str(p) in links for p in target.parents)
+                ):
                     raise CliError("Unsafe archive hardlink")
+            if not (member.isfile() or member.isdir() or member.islnk() or member.issym()):
+                raise CliError("Unsafe archive special file")
+            regular.discard(str(name))
+            if member.isfile():
+                regular.add(str(name))
             if member.issym():
                 links.add(str(name))
 
 
-def restore(root: Path, source: Path, key_file: Path) -> dict[str, Any]:
-    """Restore only into a new labelled volume; never overwrite or activate a running worker."""
-    cfg, directory, _, resource = binding(root)
-    with (
-        locked(directory),
-        tempfile.TemporaryDirectory(prefix="restore-", dir=directory) as temporary,
-    ):
-        archive = Path(temporary) / "volume.tar"
-        metadata = decrypt(source, archive, key(key_file))
-        labels = resource["Config"]["Labels"]
-        if (metadata.get("worker_id"), metadata.get("repository_id")) != (
-            cfg["worker"],
-            labels["com.forge.repository"],
-        ):
-            raise CliError("Backup belongs to another worker or repository")
-        validate_archive(archive)
-        name = "forge-" + cfg["worker"] + "-restore-" + uuid.uuid4().hex[:12]
-        docker(
-            cfg["scope"],
-            "volume",
-            "create",
-            "--label",
-            "com.forge.worker=" + cfg["worker"],
-            "--label",
-            "com.forge.repository=" + metadata["repository_id"],
-            name,
-        )
-        with archive.open("rb") as stream:
-            result = subprocess.run(
-                [
-                    "docker",
-                    "--context",
-                    cfg["scope"],
-                    "run",
-                    "--rm",
-                    "--interactive",
-                    "--network",
-                    "none",
-                    "--entrypoint",
-                    "tar",
-                    "--mount",
-                    f"type=volume,src={name},dst=/restore",
-                    resource["Image"],
-                    "-C",
-                    "/restore",
-                    "-xzf",
-                    "-",
-                ],
-                stdin=stream,
-                capture_output=True,
-                timeout=900,
-                check=False,
-            )
-        if result.returncode:
-            raise CliError("Restore failed; new volume retained for inspection: " + name)
-        return {
-            "restored_volume": name,
-            "worker_id": cfg["worker"],
-            "activated": False,
-            "image": metadata["image"],
-            "current_resource_unchanged": resource["Id"],
-        }
+def restore(
+    root: Path, source: Path, key_file: Path, activate: bool = False, image: str | None = None
+) -> dict[str, Any]:
+    """Authenticate and restore independently of old worker/client state."""
+    from .cloud_recovery import restore as recover
+
+    return recover(root, source, key_file, activate, image)
 
 
 def replace(root: Path, image: str | None, rollback: bool = False) -> dict[str, Any]:

@@ -169,3 +169,39 @@ def test_upgrade_records_target_image_metadata(
         "reference": "forge-worker:" + target_runtime[:24],
     }
     assert saved["previous_runtime"]["image"] == resource["Image"]
+
+
+@pytest.mark.parametrize("unsafe", ["symlink", "replaced", "safe"])
+def test_archive_hardlinks_only_reference_prior_regular_files(tmp_path: Path, unsafe: str) -> None:
+    """Hardlinks may preserve data, but cannot resolve through archive symlinks."""
+    path = tmp_path / "hardlinks.tar"
+    with tarfile.open(path, "w") as archive:
+        if unsafe == "replaced":
+            archive.addfile(tarfile.TarInfo("target"))
+        target = tarfile.TarInfo("target")
+        target.type = tarfile.SYMTYPE if unsafe != "safe" else tarfile.REGTYPE
+        if unsafe != "safe":
+            target.linkname = "/outside"
+        archive.addfile(target)
+        alias = tarfile.TarInfo("alias")
+        alias.type = tarfile.LNKTYPE
+        alias.linkname = "target"
+        archive.addfile(alias)
+    if unsafe != "safe":
+        with pytest.raises(CliError, match="hardlink"):
+            validate_archive(path)
+    else:
+        validate_archive(path)
+
+
+def test_archive_rejects_special_files(tmp_path: Path) -> None:
+    """Cold recovery never materializes devices or FIFOs from an archive."""
+    path = tmp_path / "device.tar"
+    with tarfile.open(path, "w") as archive:
+        member = tarfile.TarInfo("device")
+        member.type = tarfile.CHRTYPE
+        member.devmajor = 1
+        member.devminor = 3
+        archive.addfile(member)
+    with pytest.raises(CliError, match="special"):
+        validate_archive(path)

@@ -159,3 +159,14 @@ decisions:
     authenticate encrypted archives before fresh-volume extraction and retain exact old runtimes
     for rollback. Infrastructure credentials remain in the authority. Source synchronization never
     upgrades the installed runtime. Missing remote targets or account consent block connected acceptance.
+
+- id: cold_recovery_activation_receipt
+  from: criterion:cloud_worker_recovery
+  to: code:activate_cold_worker_recovery
+  description: Explicit restore --activate recovers through the reference Docker authority without
+    an old worker or private client state. Authenticate all bytes before resource creation and use
+    a fresh operation-labelled volume. Persist extraction/activation intent, reject occupied targets,
+    and resume only a matching recorded volume, image and resource. Startup holds prevent maintenance,
+    source sync and ticket execution until the restored endpoint is verified and binding is durable.
+    Uncertain extraction is retained for reconciliation rather than overwritten. A compatible pinned
+    image must be available; --image supports older backups without silently changing runtime choice.

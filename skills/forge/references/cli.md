@@ -59,7 +59,7 @@ ignored for account-only commands. `forge --version` prints the installed versio
 | `doctor` | Checks local configuration and prerequisites |
 | `cloud doctor` | Inspect the already-bound Docker worker, source/auth state, execution location and resource limits |
 | `cloud backup` | `--output <new-file> --key-file <private-32-byte-key>`; quiesce an idle worker and encrypt its persistent volume |
-| `cloud restore <backup>` | `--key-file <private-32-byte-key>`; authenticate and extract only into a fresh owned volume, without activation |
+| `cloud restore <backup>` | `--key-file <private-32-byte-key>`; restore into a fresh owned volume; `--activate` recovers an absent Docker worker and reconnects Work; `--image <sha256|current>` selects or packages a compatible image |
 | `cloud upgrade` | `--image sha256:<immutable-id>`; replace an idle compatible runtime and retain the previous container/data |
 | `cloud rollback` | Reactivate the exact retained compatible runtime; refuse incompatible storage or uncertain operations |
 | `cloud github-app` | `--app-id <id> --installation-id <id> --private-key <private-PEM>`; configure coordinator-only repository access |

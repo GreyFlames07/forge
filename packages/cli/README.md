@@ -81,7 +81,7 @@ ignored for account-only commands. `forge --version` prints the installed versio
 | `doctor` | Checks local configuration and prerequisites |
 | `cloud doctor` | Inspect the already-bound Docker worker, source/auth state, execution location and resource limits |
 | `cloud backup` | `--output <new-file> --key-file <private-32-byte-key>`; quiesce an idle worker and encrypt its persistent volume |
-| `cloud restore <backup>` | `--key-file <private-32-byte-key>`; authenticate and extract only into a fresh owned volume, without activation |
+| `cloud restore <backup>` | `--key-file <private-32-byte-key>`; restore into a fresh owned volume; `--activate` recovers an absent Docker worker and reconnects Work; `--image <sha256|current>` selects or packages a compatible image |
 | `cloud upgrade` | `--image sha256:<immutable-id>`; replace an idle compatible runtime and retain the previous container/data |
 | `cloud rollback` | Reactivate the exact retained compatible runtime; refuse incompatible storage or uncertain operations |
 | `cloud github-app` | `--app-id <id> --installation-id <id> --private-key <private-PEM>`; configure coordinator-only repository access |
@@ -352,15 +352,27 @@ remains blocked when GitHub cannot expose or enforce required protections; upgra
 the GitHub plan is an account-owner action. Do not make a private repository public
 or bypass the protected-acceptance check to get a passing status.
 
-A restored backup is extracted into a fresh volume and is not activated automatically.
-An operator must validate the restored worker/repository identity and native logins,
-then have the deployment authority mount that volume with the recorded compatible
-image and publish only SSH. Preserve the original data volume until the restored
-worker passes health, source synchronization and retained-ticket checks. The current
-restore command requires an existing worker binding; complete cold-host recovery
-therefore also requires retaining the client's private connection state and native
-authority reconciliation. This is a release limitation, not an automated disaster
-recovery claim.
+Cold-host recovery does not require an old worker or client binding:
+
+```bash
+forge cloud restore worker.enc --key-file /private/recovery.key --activate
+```
+
+Without `--activate`, restore only extracts a fresh, labelled volume. Activation refuses
+an occupied worker name, verifies restored project identity and an idle queue, holds
+background automation until the private SSH/Work endpoint is verified, then writes the
+new client binding and releases the hold. Native login files remain in the encrypted
+volume; expired provider credentials still require reconnect in Work.
+
+The pinned backup image is transported to the configured Docker context when available
+locally. If that image is unavailable on a cold host, add `--image current` to package
+and transport the installed Forge runtime automatically. `--image sha256:...` also
+selects an explicitly available compatible image. Activation requires the recovery
+startup hold; the CLI never silently changes the backup runtime.
+After an SSH interruption, repeat the same restore command to resume the recorded
+activation. A partial/uncertain extraction is retained and refused rather than replayed;
+inspect the private `recovery-operation.json` and retained volume before reconciling it.
+After successful activation, use `forge launch cloud` for ordinary reconnects.
 
 Docker Desktop pauses with host suspension. Keep the host awake for Desktop acceptance
 and use a dedicated remote host for an unattended production maintainer. A successful

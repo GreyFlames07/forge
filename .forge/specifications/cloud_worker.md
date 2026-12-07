@@ -32,7 +32,7 @@ requirements:
   - id: cloud_ticket_publication
     description: Only a saved ticket delivery permission authorizes coordinator publication. Committed task objects cross into a fresh coordinator repository, baseline ancestry is checked, a generated feature branch is pushed without force, and one draft PR is recorded. Main is never pushed or merged automatically; uncertain publication requires reconciliation.
   - id: cloud_worker_recovery
-    description: Operators can inspect actual worker identity, auth and limits; quiesce an owned idle worker for authenticated encrypted backups; restore only to a fresh volume after authentication and path validation; and replace or roll back an immutable runtime while retaining its data and previous container. Real remote-host and GitHub acceptance require explicitly configured targets and account authorization.
+    description: Operators can inspect actual worker identity, auth and limits; quiesce an owned idle worker for authenticated encrypted backups; restore to a fresh volume without an old worker or client binding after authentication, archive-path, project-identity and queue validation; explicitly activate only an absent Docker target, hold automation until SSH/Work health is verified, and resume a recorded activation without duplicate extraction or allocation; and replace or roll back an immutable runtime while retaining its data and previous container. Real remote-host and GitHub acceptance require explicitly configured targets and account authorization.
 ---
 
 Worker allocation, local connection records and native authority request IDs are execution

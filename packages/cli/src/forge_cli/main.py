@@ -82,6 +82,13 @@ def parser() -> argparse.ArgumentParser:
     restore = child(cloud_sub, "restore", "Authenticate and restore a backup into a fresh volume")
     restore.add_argument("file", type=Path)
     restore.add_argument("--key-file", required=True, type=Path)
+    restore.add_argument(
+        "--activate", action="store_true", help="Activate only an absent worker and reconnect Work"
+    )
+    restore.add_argument(
+        "--image",
+        help="Compatible sha256 recovery image, or current to package the installed runtime",
+    )
     upgrade = child(
         cloud_sub, "upgrade", "Replace an idle runtime and retain the previous container"
     )
@@ -337,7 +344,9 @@ def main(argv: list[str] | None = None) -> int:
             elif args.action == "backup":
                 result = cloud_ops.backup(root, args.output, args.key_file)
             elif args.action == "restore":
-                result = cloud_ops.restore(root, args.file, args.key_file)
+                result = cloud_ops.restore(
+                    root, args.file, args.key_file, args.activate, args.image
+                )
             elif args.action == "github-app":
                 result = cloud_ops.configure_github_app(
                     root, args.app_id, args.installation_id, args.private_key

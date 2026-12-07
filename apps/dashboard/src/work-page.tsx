@@ -29,6 +29,7 @@ function fresh(): Ticket {
 // id: manage_project_tickets
 // name: Manage Project Tickets
 // description: Unify requested tickets and maintenance incidents in an attention-first workspace, retaining optional planning views, protected ticket editing and native agent handoffs separately from verification.
+//   Work search supports clearing a query with Escape while preserving focus and active filters.
 // component: component:dashboard_workbench
 // @forge:end
 export function WorkPage({headerActions}: {headerActions?: HTMLElement | null} = {}) {
@@ -125,7 +126,13 @@ export function WorkPage({headerActions}: {headerActions?: HTMLElement | null} =
     {error && !ticket && <p role="alert" className="rounded-sm border border-destructive p-3 text-sm">{error}</p>}
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4" aria-label="Ticket list">
       <div className="flex shrink-0 flex-wrap items-end gap-3 border-b pb-4">
-        <label className={`${label} min-w-48 max-w-sm flex-1`}>{view==='work'?'Search work':'Search tickets'}<div className="relative"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><input className={`${field} pl-9`} type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Title or ID"/></div></label>
+        <label className={`${label} min-w-48 max-w-sm flex-1`}>{view==='work'?'Search work':'Search tickets'}<div className="relative"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><input className={`${field} pl-9`} type="search" value={search} onChange={event=>setSearch(event.target.value)}
+          onKeyDown={event=>{
+            if(event.key==='Escape' && search && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              setSearch('');
+            }
+          }} placeholder="Title or ID"/></div></label>
         {search && <Button type="button" variant="outline" onClick={()=>setSearch('')}>Clear search</Button>}
         {view!=='work' && <div className={label}><span id="ticket-status-filter-label">Status</span><Select value={filter} onValueChange={setFilter}><SelectTrigger aria-labelledby="ticket-status-filter-label" className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All tickets</SelectItem>{statuses.map(s=><SelectItem key={s} value={s}>{s.replaceAll('_',' ')}</SelectItem>)}</SelectContent></Select></div>}
         <div className="ml-auto flex gap-1" aria-label="Work view"><Button variant={view==='work'?'secondary':'outline'} aria-pressed={view==='work'} onClick={()=>setView('work')}>Workspace</Button><Button variant={view==='board'?'secondary':'outline'} aria-pressed={view==='board'} onClick={()=>setView('board')}>Board</Button><Button variant={view==='list'?'secondary':'outline'} aria-pressed={view==='list'} onClick={()=>setView('list')}>List</Button></div>

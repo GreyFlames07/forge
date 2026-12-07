@@ -29,6 +29,8 @@ function setup(failMaintenance=false) {
 //   description: Attention filters select blocked incidents while keeping ticket work independently accessible.
 // - criterion: criterion:unified_work_navigation
 //   description: Ticket editing and incident evidence remain accessible in the shared workspace.
+// - criterion: criterion:unified_work_search
+//   description: Escape retains search focus and both clear actions restore the active view and filter results.
 // @forge:end
 it('combines tickets and incidents, exposes uncertainty, and retains protected ticket editing', async()=>{
   setup();render(<WorkPage/>);const user=userEvent.setup();
@@ -91,4 +93,46 @@ it('acknowledges a persisted ticket while the model refresh is still pending', a
   await user.click(screen.getByRole('button',{name:'Create ticket'}));
   expect(await screen.findByRole('button',{name:'Save ticket'})).toBeEnabled();
   expect(screen.getByText('Checking current model revision…')).toBeVisible();
+});
+
+it.each([
+  {view: 'Workspace', searchName: 'Search work', queueName: 'Work queue'},
+  {view: 'Board', searchName: 'Search tickets', queueName: 'Ticket board'},
+  {view: 'List', searchName: 'Search tickets', queueName: 'Ticket list'},
+])('AC1 clears search with Escape and retains focus in $view', async ({view, searchName, queueName}) => {
+  setup();
+  render(<WorkPage/>);
+  const user = userEvent.setup();
+  const viewButton = screen.getByRole('button', {name: view});
+  await user.click(viewButton);
+  if (view === 'Workspace') {
+    await user.click(screen.getByRole('button', {name: /Backlog/}));
+  } else {
+    await user.click(screen.getByRole('combobox', {name: 'Status'}));
+    await user.click(screen.getByRole('option', {name: 'ready'}));
+  }
+
+  const queue = await screen.findByRole('region', {name: queueName});
+  const search = screen.getByRole('searchbox', {name: searchName});
+  const item = within(queue);
+  expect(await item.findByText(ticket.title, {exact: true})).toBeVisible();
+
+  await user.type(search, 'no matching work');
+  expect(item.queryByText(ticket.title, {exact: true})).not.toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  expect(search).toHaveValue('');
+  expect(search).toHaveFocus();
+  expect(item.getByText(ticket.title, {exact: true})).toBeVisible();
+  expect(viewButton).toHaveAttribute('aria-pressed', 'true');
+  if (view === 'Workspace') {
+    expect(screen.getByRole('button', {name: /Backlog/})).toHaveAttribute('aria-pressed', 'true');
+    expect(item.queryByText('INC-1')).not.toBeInTheDocument();
+  } else {
+    expect(screen.getByRole('combobox', {name: 'Status'})).toHaveTextContent('ready');
+  }
+
+  await user.type(search, 'no matching work');
+  await user.click(screen.getByRole('button', {name: 'Clear search'}));
+  expect(search).toHaveValue('');
+  expect(item.getByText(ticket.title, {exact: true})).toBeVisible();
 });

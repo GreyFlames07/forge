@@ -15,8 +15,10 @@ import { createInterface } from 'node:readline';
 //   description: The real browser combines persisted tickets and incidents and exposes unknown execution separately from recovery.
 // - criterion: criterion:unified_work_navigation
 //   description: Legacy links resolve to Work; editing persists through the actual API and Deployments remains independent.
+// - criterion: criterion:unified_work_search
+//   description: Escape retains search focus and restores results from persisted tickets in all three views.
 // @forge:end
-test('unified Work combines requested and detected work through the real local API', async ({page}, info) => {
+test('AC1 unified Work combines requested and detected work through the real local API', async ({page}, info) => {
   const root=mkdtempSync(join(tmpdir(),'forge-unified-work-'));
   const python=resolve('../../packages/cli/.venv/bin/python');
   execFileSync(python,['-m','forge_cli','--project',root,'init','--offline'],{stdio:'pipe'});
@@ -58,6 +60,30 @@ test('unified Work combines requested and detected work through the real local A
     await page.getByRole('button',{name:/Backlog/}).click();
     await expect(queue.getByText('INC-demo',{exact:true})).toHaveCount(0);
     await expect(detail.getByRole('heading',{name:'Export account history',exact:true})).toBeVisible();
+    await test.step('AC1 clears Work search with Escape in each view', async () => {
+      for (const view of ['Workspace', 'Board', 'List']) {
+        const viewButton = page.getByRole('button', {name: view, exact: true});
+        await viewButton.click();
+        const search = page.getByRole('searchbox', {name: view === 'Workspace' ? 'Search work' : 'Search tickets'});
+        const results = view === 'Workspace' ? queue : page.getByRole('region', {name: 'Ticket list', exact: true});
+        const savedTicket = results.getByText('Export account history', {exact: true});
+        await expect(savedTicket).toBeVisible();
+        await search.fill('no matching work');
+        await expect(savedTicket).toHaveCount(0);
+        await search.press('Escape');
+        await expect(search).toHaveValue('');
+        await expect(search).toBeFocused();
+        await expect(savedTicket).toBeVisible();
+        await expect(viewButton).toHaveAttribute('aria-pressed', 'true');
+        await search.fill('no matching work');
+        await page.getByRole('button', {name: 'Clear search', exact: true}).click();
+        await expect(search).toHaveValue('');
+        await expect(savedTicket).toBeVisible();
+      }
+      await page.getByRole('button', {name: 'Workspace', exact: true}).click();
+      await expect(page.getByRole('button', {name: /Backlog/})).toHaveAttribute('aria-pressed', 'true');
+      await expect(queue.getByText('INC-demo', {exact: true})).toHaveCount(0);
+    });
     await page.getByRole('tab',{name:'Impact',exact:true}).click();
     await expect(detail).toContainText('Download persisted account history');
     await page.reload();

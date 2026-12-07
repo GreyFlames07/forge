@@ -132,3 +132,30 @@ decisions:
     Interactive terminals wait while automation receives pending JSON without hanging. GitHub's
     native permission consent remains with the user; this is not a repository-scoped read-only
     credential or Forge-operated account login. Non-GitHub remotes retain native authentication.
+
+- id: cloud_ticket_private_overlay
+  from: criterion:cloud_checkout_safe_sync
+  to: component:project_work
+  description: Cloud edits overlay repository ticket templates in persistent .forge/local/work/tickets.
+    Untracked tickets created by the old runtime migrate under the source writer lease only after
+    durable private preservation. Tracked templates remain unchanged. Operator export/publication
+    is explicit; ordinary ticket bookkeeping cannot pause source synchronization.
+- id: cloud_ticket_executor_boundary
+  from: criterion:cloud_task_isolation
+  to: component:cli_cloud_launcher
+  description: The worker supervisor owns a dedicated unprivileged UID for
+    single-customer ticket execution. Source candidates have independent Git metadata; private
+    coordinator directories protect GitHub credentials and the control socket. Task environments
+    contain only native coding credentials. Processes share the worker kernel and process namespace;
+    native Codex and browser tools require procfs. No additional container capabilities are granted.
+    SSH forwards the private Unix dashboard socket. Coordinator publication imports committed Git
+    objects into fresh metadata and requires an explicit saved delivery permission. Native code
+    still has outbound networking; independent-host, egress and kernel isolation remain deployment
+    responsibilities, and the worker is not a hostile multi-tenant execution service.
+- id: cloud_worker_operational_recovery
+  from: criterion:cloud_worker_recovery
+  to: component:cli_cloud_launcher
+  description: The reference Docker authority bounds overall CPU, memory and PIDs. Operator commands
+    authenticate encrypted archives before fresh-volume extraction and retain exact old runtimes
+    for rollback. Infrastructure credentials remain in the authority. Source synchronization never
+    upgrades the installed runtime. Missing remote targets or account consent block connected acceptance.

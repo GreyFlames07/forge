@@ -245,9 +245,12 @@ test("public Forge commands resolve an incident with an authored test script", a
       .locator("a")
       .filter({ hasText: "journey.json" })
       .first();
-    const trace = await request.get(
-      dashboard!.url + (await evidence.getAttribute("href")),
-    );
+    // Chromium resolves *.localhost itself; Node HTTP clients use OS DNS.
+    // Preserve the authorized Host while reaching the same loopback server.
+    const artifact = new URL((await evidence.getAttribute("href"))!, dashboard!.url);
+    const authority = artifact.host;
+    artifact.hostname = "127.0.0.1";
+    const trace = await request.get(artifact.href, {headers: {Host: authority}});
     expect(trace.ok()).toBe(true);
     expect(JSON.stringify(await trace.json())).toContain("draft");
     // Stop the actual dashboard, not just its page, and prove observations continue.

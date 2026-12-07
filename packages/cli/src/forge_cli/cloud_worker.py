@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,27 @@ from .file_records import locked
 
 DATA = Path("/var/lib/forge")
 PROJECT = DATA / "work/project"
+
+
+# @forge:code
+# id: worker_executor_readiness
+# name: Worker Executor Readiness
+# description: Gate private worker readiness on this boot's completed task-runtime initialization,
+#   so a client cannot mistake the HTTP listener alone for a usable execution worker.
+# component: component:cli_cloud_launcher
+# symbol: executor_ready
+# @forge:end
+def executor_ready() -> bool:
+    """Keep private worker readiness false until this boot has prepared its task runtime."""
+    if not os.environ.get("FORGE_DASHBOARD_SOCKET"):
+        return True
+    try:
+        value = read_object(DATA / "executor-ready.json")
+        return value.get("boot_id") == os.environ.get("FORGE_BOOT_ID") and bool(
+            value.get("runtime")
+        )
+    except (ValueError, OSError):
+        return False
 
 
 def identity() -> dict[str, Any]:
@@ -35,7 +57,16 @@ def probe() -> dict[str, Any]:
     seeded = (PROJECT / ".forge/settings.json").is_file()
     if seeded and project_record(Repository(PROJECT))["repository_id"] != value["repository_id"]:
         raise CliError("Worker checkout belongs to another repository")
-    return {**value, "seeded": seeded, "capabilities": ["github_device_login"]}
+    return {
+        **value,
+        "seeded": seeded,
+        "capabilities": [
+            "github_device_login",
+            "codex_device_login",
+            "private_dashboard_socket",
+            "isolated_tasks",
+        ],
+    }
 
 
 # @forge:code
@@ -159,7 +190,11 @@ def supervise() -> None:
         f"HostKey {key}\nAuthorizedKeysFile {authorized}\n"
         "PasswordAuthentication no\nKbdInteractiveAuthentication no\nUsePAM no\n"
         "PermitRootLogin no\nAllowUsers forge\nAllowAgentForwarding no\n"
-        "AllowTcpForwarding local\nPermitOpen 127.0.0.1:4174\nX11Forwarding no\n"
+        # Brackets keep OpenSSH's host parser from treating a leading slash as
+        # an empty host. The permission still matches only this exact socket path.
+        "AllowTcpForwarding local\n"
+        "PermitOpen 127.0.0.1:4174 [/var/lib/forge/home/dashboard.sock]:*\nX11Forwarding no\n"
+        "AllowStreamLocalForwarding local\n"
         "PidFile /run/sshd/forge.pid\nLogLevel ERROR\n"
     )
     children = [subprocess.Popen(["/usr/sbin/sshd", "-D", "-e", "-f", str(config)])]
@@ -176,6 +211,8 @@ def supervise() -> None:
         "HOME": str(DATA / "home"),
         "CODEX_HOME": str(DATA / "home/.codex"),
         "FORGE_CLOUD_WORKER_ID": worker,
+        "FORGE_DASHBOARD_SOCKET": "/var/lib/forge/home/dashboard.sock",
+        "FORGE_BOOT_ID": uuid.uuid4().hex,
     }
     started = False
     try:
@@ -183,6 +220,38 @@ def supervise() -> None:
             if any(child.poll() is not None for child in children):
                 raise CliError("Worker service exited; inspect deployment logs before restarting")
             if not started and (PROJECT / ".forge/settings.json").is_file():
+                subprocess.run(
+                    [
+                        "runuser",
+                        "-u",
+                        "forge",
+                        "--",
+                        sys.executable,
+                        "-I",
+                        "-c",
+                        "from pathlib import Path; from forge_cli.github_app import configure; "
+                        "configure(Path('/var/lib/forge/work/project'))",
+                    ],
+                    env=env,
+                    check=True,
+                )
+                subprocess.run(
+                    [
+                        "runuser",
+                        "-u",
+                        "forge",
+                        "--",
+                        sys.executable,
+                        "-I",
+                        "-c",
+                        "from pathlib import Path; "
+                        "from forge_cli.work import migrate_cloud_tickets; "
+                        "migrate_cloud_tickets(Path('/var/lib/forge/work/project'))",
+                    ],
+                    env=env,
+                    check=True,
+                )
+                write_private(DATA / "runtime-format.json", {"version": 2})
                 for arguments in (
                     ["-m", "forge_cli.dashboard", str(PROJECT), "4174"],
                     ["-m", "forge_cli", "--project", str(PROJECT), "maintenance", "run"],
@@ -190,12 +259,19 @@ def supervise() -> None:
                 ):
                     children.append(
                         subprocess.Popen(
-                            ["runuser", "-u", "forge", "--", sys.executable, *arguments],
+                            ["runuser", "-u", "forge", "--", sys.executable, "-I", *arguments],
                             cwd=PROJECT,
                             env=env,
                         )
                     )
                 started = True
+                children.append(
+                    subprocess.Popen(
+                        [sys.executable, "-I", "-m", "forge_cli.cloud_executor"],
+                        cwd=PROJECT,
+                        env=env,
+                    )
+                )
             time.sleep(0.25)
     finally:
         for child in children:
@@ -225,7 +301,9 @@ def main() -> None:
                 )
             )
         elif not sys.argv[1:]:
-            supervise()
+            # A shared volume has one supervisor even when a custom authority overlaps starts.
+            with locked(DATA / "supervisor"):
+                supervise()
         else:
             raise CliError("Unknown worker operation")
     except (ValueError, OSError, subprocess.SubprocessError) as error:

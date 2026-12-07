@@ -14,7 +14,7 @@
     "model_refs": {"type": "array", "maxItems": 100, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z_]+:[a-z][a-z0-9_]*(/step:[a-z][a-z0-9_]*)?$"}},
     "acceptance": {"type": "array", "maxItems": 100, "items": {"type": "object", "additionalProperties": false, "required": ["id", "description"], "properties": {"id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"}, "description": {"type": "string", "minLength": 1, "maxLength": 2000}}}},
     "verification": {"type": "object", "additionalProperties": false, "properties": {"unit": {"$ref": "#/$defs/check"}, "e2e": {"$ref": "#/$defs/check"}}},
-    "delivery": {"type": "object", "additionalProperties": false, "required": ["base_branch"], "properties": {"base_branch": {"type": "string", "minLength": 1, "maxLength": 255}, "working_branch": {"type": ["string", "null"], "maxLength": 255}, "pull_request": {"type": ["string", "null"], "pattern": "^https://github.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[0-9]+$"}}}
+    "delivery": {"type": "object", "additionalProperties": false, "required": ["base_branch"], "properties": {"open_pull_request": {"type": "boolean"}, "base_branch": {"type": "string", "minLength": 1, "maxLength": 255}, "working_branch": {"type": ["string", "null"], "maxLength": 255}, "pull_request": {"type": ["string", "null"], "pattern": "^https://github.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[0-9]+$"}}}
   },
   "$defs": {"check": {"type": "object", "additionalProperties": false, "required": ["command"], "properties": {"command": {"type": "string", "minLength": 1, "maxLength": 1000}, "environment": {"type": "string", "maxLength": 128}, "flows": {"type": "array", "maxItems": 100, "items": {"type": "string", "pattern": "^flow:[a-z][a-z0-9_]*$"}}}}}
 }

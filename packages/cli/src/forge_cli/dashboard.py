@@ -4,6 +4,7 @@ import json
 import os
 import re
 import signal
+import socketserver
 import subprocess
 import sys
 import threading
@@ -11,7 +12,6 @@ import time
 import urllib.parse
 import webbrowser
 from concurrent.futures import Future, ThreadPoolExecutor
-from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -114,6 +114,9 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
     from .github_auth import GitHubAuth
 
     github = GitHubAuth(root)
+    from .codex_auth import CodexAuth
+
+    codex = CodexAuth(root)
     model_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="forge-model")
     model_lock = threading.Lock()
     pending_model: Future[dict[str, Any]] | None = None
@@ -128,6 +131,13 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
         return pending.result()
 
     class Handler(BaseHTTPRequestHandler):
+        def address_string(self) -> str:
+            return (
+                "local-ssh"
+                if os.environ.get("FORGE_DASHBOARD_SOCKET")
+                else super().address_string()
+            )
+
         def end_headers(self) -> None:
             # Prevent another site framing the local UI and tricking users into
             # clicking controls that execute repository operations.
@@ -170,9 +180,12 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                         "list",
                         "activity",
                         "reconcile",
+                        "cancel",
                         "sync",
                         "github_check",
                         "github_login",
+                        "codex_check",
+                        "codex_login",
                     }:
                         raise ValueError("Unknown work request")
                     if value.get("action") == "activity":
@@ -181,6 +194,24 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                         return self.reply(200, activity(root, value["id"]))
                     from .cloud_sync import status, synchronize
 
+                    if value.get("action") in {"codex_check", "codex_login"}:
+                        if set(value) != {"action"}:
+                            raise ValueError("Unexpected Codex sign-in fields")
+                        result = (
+                            codex.check(force=True)
+                            if value["action"] == "codex_check"
+                            else codex.start()
+                        )
+                        return self.reply(200, {"codex": result})
+                    if (
+                        value.get("action") == "launch"
+                        and value.get("agent") == "codex"
+                        and os.environ.get("FORGE_CLOUD_WORKER_ID")
+                        and codex.check(force=True)["state"] != "authenticated"
+                    ):
+                        raise ValueError(
+                            "Sign in to Codex on this worker before starting a ticket."
+                        )
                     if value.get("action") in {"github_check", "github_login"}:
                         if set(value) != {"action"}:
                             raise ValueError("Unexpected GitHub sign-in fields")
@@ -190,20 +221,12 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                         return self.reply(200, {"github": result})
                     if value.get("action") == "sync":
                         return self.reply(200, {"checkout": synchronize(root)})
-                    from .checkout import checkout_guard
-
-                    guard = (
-                        checkout_guard(root, blocking=True)
-                        if (
-                            os.environ.get("FORGE_CLOUD_WORKER_ID")
-                            and value.get("action") in {"save", "launch"}
-                        )
-                        else nullcontext()
-                    )
-                    with guard:
-                        result = dispatch(local_store(root), value)
+                    # Cloud ticket edits and queue reservations mutate only private records.
+                    # They must remain responsive while the executor owns its source lease.
+                    result = dispatch(local_store(root), value)
                     if value.get("action") == "list":
                         result["checkout"] = status(root)
+                        result["agents"] = {"codex": codex.check()}
                     if value.get("action") == "launch":
                         start_local(root)
                     return self.reply(200, result)
@@ -277,12 +300,14 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                 return
             path = urllib.parse.urlsplit(self.path).path
             if path == "/api/health":
+                from .cloud_worker import executor_ready
+
                 content = json.dumps(
                     {
                         "service": "forge-local",
                         "worker_id": os.environ.get("FORGE_CLOUD_WORKER_ID"),
-                        "capabilities": ["github_device_login"],
-                        "status": "ok",
+                        "capabilities": ["github_device_login", "codex_device_login"],
+                        "status": "ok" if executor_ready() else "starting",
                         "repository_id": repository_id,
                         "pid": os.getpid(),
                     }
@@ -292,7 +317,14 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                 from .cloud_sync import status
                 from .work import local_store
 
-                return self.reply(200, {**local_store(root).listing(), "checkout": status(root)})
+                return self.reply(
+                    200,
+                    {
+                        **local_store(root).listing(),
+                        "checkout": status(root),
+                        "agents": {"codex": codex.check()},
+                    },
+                )
             elif path in {"/api/forge/test-artifact", "/api/forge/maintenance-artifact"}:
                 from .test_reports import artifact
 
@@ -404,9 +436,21 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
             self.end_headers()
             self.wfile.write(content)
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    port = server.server_port
+    socket_path = os.environ.get("FORGE_DASHBOARD_SOCKET")
+    if socket_path and os.environ.get("FORGE_CLOUD_WORKER_ID"):
+        path = Path(socket_path)
+        if path != Path("/var/lib/forge/home/dashboard.sock") or path.is_symlink():
+            raise CliError("Invalid private worker dashboard socket")
+        path.unlink(missing_ok=True)
+        server: Any = socketserver.ThreadingUnixStreamServer(str(path), Handler)
+        path.chmod(0o600)
+    else:
+        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        port = server.server_port
     observer.start()
+    from .agent_handoff import start_local
+
+    start_local(root)
     print(json.dumps({"port": port}), flush=True)
 
     def shutdown() -> None:
@@ -427,6 +471,7 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
         server.serve_forever()
     finally:
         github.close()
+        codex.close()
         observer.close()
         server.server_close()
         model_pool.shutdown(wait=True, cancel_futures=True)

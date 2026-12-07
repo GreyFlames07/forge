@@ -79,6 +79,12 @@ ignored for account-only commands. `forge --version` prints the installed versio
 | `init [path]` | `--agent codex\|claude` (repeatable), `--dry-run` |
 | `launch [cloud]` | `--port <number>`, `--no-browser`; cloud also supports `--build-only`, `--platform linux/amd64\|linux/arm64` |
 | `doctor` | Checks local configuration and prerequisites |
+| `cloud doctor` | Inspect the already-bound Docker worker, source/auth state, execution location and resource limits |
+| `cloud backup` | `--output <new-file> --key-file <private-32-byte-key>`; quiesce an idle worker and encrypt its persistent volume |
+| `cloud restore <backup>` | `--key-file <private-32-byte-key>`; authenticate and extract only into a fresh owned volume, without activation |
+| `cloud upgrade` | `--image sha256:<immutable-id>`; replace an idle compatible runtime and retain the previous container/data |
+| `cloud rollback` | Reactivate the exact retained compatible runtime; refuse incompatible storage or uncertain operations |
+| `cloud github-app` | `--app-id <id> --installation-id <id> --private-key <private-PEM>`; configure coordinator-only repository access |
 | `status` | `--watch` |
 | `check` | `--base <trusted-policy-revision>`; runs `.forge/checks.yaml`, retaining native logs and source identity; native command success alone does not establish connected infrastructure E2E |
 | `maintenance status` | Runner heartbeat, incident episodes, captured configuration and review packets |
@@ -185,6 +191,25 @@ identity and own pushing/loading it on their target. Worker config changes, lost
 replies, pending/unknown state, ownership conflicts and foreign ports fail without blindly
 creating a replacement. Private identity, request state and SSH keys live in `FORGE_HOME/cloud/`.
 See `contracts/execution/cloud-worker.md` in the Forge repository for recovery and limits.
+
+Cloud Work stores ticket edits in durable `.forge/local/work/tickets`, overlaying read-only repository
+`.forge/tickets` templates. Saving a ticket does not dirty the model/source checkout. The worker
+migrates pre-existing untracked tickets after durable preservation; tracked templates remain intact.
+Codex connection/reconnect is available in cloud launch and Work. Credentials remain worker-native.
+Cloud ticket execution currently supports Codex in a dedicated unprivileged UID with private coordinator directories, with a 30-minute
+wall deadline, bounded output and cancellation. The coordinator imports only committed candidate
+objects into fresh Git metadata before publishing. A saved **Allow this cloud task to push a feature
+branch and open a draft PR** permission is required; completion never merges/deploys or proves tests.
+Source sync and runtime upgrades remain separate operations.
+
+The Docker authority defaults to 2 CPUs, 4 GiB memory and 512 PIDs. These are overall single-customer
+worker limits, not hostile multi-tenant isolation. Task processes have outbound network access;
+provider firewalls and egress policy remain deployment responsibilities. The private Work API uses
+an owner-only Unix socket forwarded over SSH so task code cannot invoke coordinator controls.
+Encrypted recovery archives include credentials: keep the external random recovery key separately,
+restrict backup access and rehearse restoration on an isolated host. Restore does not replace a live
+volume. Pending runtime-operation receipts require native reconciliation before another replacement.
+
 
 ## Scripts, evidence and local execution
 
@@ -310,3 +335,33 @@ Each handoff retains private `context.json`; incident/audit proposals refresh ca
 context and expose its blockers in retained dashboard reviews. Incomplete mappings keep
 proposals unverified; architecture review obligations remain open for maintainer review.
 Real E2E execution against the exact configured candidate remains separate evidence.
+
+### Production release gates
+
+The reference deployment is a single-customer worker. GitHub OAuth is supported for
+an operator-owned Desktop pilot; repository-scoped GitHub App credentials are the
+production option when separating operator and worker permissions. Install an App
+only after the repository owner has authorized it. App credentials remain outside
+task source and task environments.
+
+Before a remote release, run the connected cloud journey against the actual remote
+authority, rehearse encrypted recovery and runtime rollback there, and verify native
+GitHub branch protections and a maintainer review for the exact candidate. A local
+Docker run does not satisfy remote-host acceptance. `forge maintenance controls`
+remains blocked when GitHub cannot expose or enforce required protections; upgrading
+the GitHub plan is an account-owner action. Do not make a private repository public
+or bypass the protected-acceptance check to get a passing status.
+
+A restored backup is extracted into a fresh volume and is not activated automatically.
+An operator must validate the restored worker/repository identity and native logins,
+then have the deployment authority mount that volume with the recorded compatible
+image and publish only SSH. Preserve the original data volume until the restored
+worker passes health, source synchronization and retained-ticket checks. The current
+restore command requires an existing worker binding; complete cold-host recovery
+therefore also requires retaining the client's private connection state and native
+authority reconciliation. This is a release limitation, not an automated disaster
+recovery claim.
+
+Docker Desktop pauses with host suspension. Keep the host awake for Desktop acceptance
+and use a dedicated remote host for an unattended production maintainer. A successful
+Desktop journey is not evidence that work continues while the laptop is asleep.

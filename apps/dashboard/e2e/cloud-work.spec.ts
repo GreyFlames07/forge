@@ -20,9 +20,11 @@ test.skip(process.env.FORGE_CLOUD_E2E !== '1', 'Run forge test --cloud for the i
 // - criterion: criterion:cloud_worker_portable_image
 //   description: The public CLI builds the installed portable runtime for the actual Docker target architecture without including an ignored customer credential file.
 // - criterion: criterion:cloud_checkout_safe_sync
-//   description: A real Git daemon serves local pushes; polling fast-forwards clean source and preserves dirty tickets when a later push waits.
+//   description: A real Git daemon serves pushes; polling updates source independently of private ticket edits and preserves unrelated dirty source.
 // - criterion: criterion:cloud_checkout_visibility
 //   description: Work displays the actual branch and updated commit, pending reasons and explicit checks over SSH.
+// - criterion: criterion:cloud_task_isolation
+//   description: Native Codex starts under the dedicated task UID with escalation disabled, while coordinator data and API paths deny access without extra container capabilities.
 // @forge:end
 test('portable worker provisions, reconnects, restarts and retains real Work state', async ({page,request}, info)=>{
   test.setTimeout(1_200_000);
@@ -72,6 +74,34 @@ test('portable worker provisions, reconnects, restarts and retains real Work sta
     expect(inspect.Config.Labels['com.forge.worker']).toBe(worker);
     expect(docker('exec','--user','forge',resource,'codex','--version')).toContain('0.174.0');
     expect(docker('exec','--user','forge',resource,'claude','--version')).toContain('2.1.337');
+    expect(inspect.HostConfig.Privileged).toBe(false);
+    expect(inspect.HostConfig.CapAdd ?? []).toEqual([]);
+    const boundary = docker('exec',resource,'python','-I','-c',`
+import os,subprocess
+from forge_cli.cloud_executor import JAIL,command
+p=JAIL/'work/boundary-acceptance';p.mkdir();os.chown(p,1001,1001)
+h=JAIL/'home/agent';h.mkdir(exist_ok=True,mode=0o700);os.chown(h,1001,1001)
+probe='''import os,pathlib
+assert os.getuid()==1001 and os.getgroups()==[]
+assert "NoNewPrivs:\\t1" in pathlib.Path("/proc/self/status").read_text()
+assert os.readlink("/proc/self/exe")
+for path in ("/var/lib/forge/home","/var/lib/forge/work"):
+ try: os.listdir(path)
+ except PermissionError: pass
+ else: raise AssertionError("Task accessed private coordinator directory")
+assert not pathlib.Path("/var/run/docker.sock").exists()
+print("Task boundary passed")'''
+subprocess.run(command(p,['python','-c',probe]),check=True)
+subprocess.run(command(p,['codex','--version']),check=True)
+`);
+    expect(boundary).toContain('Task boundary passed');
+    expect(boundary).toContain('codex-cli 0.174.0');
+    // A browser can orphan helper processes. PID 1 must reap them so repeated tasks
+    // do not exhaust the worker's bounded PID allowance.
+    const orphan = docker('exec',resource,'python','-I','-c',
+      "import os,time;p=os.fork();exec('time.sleep(0.2);os._exit(0)' if p==0 else 'print(p,flush=True)')");
+    await expect.poll(()=>docker('exec',resource,'python','-I','-c',
+      `from pathlib import Path;print(Path('/proc/${orphan}').exists())`)).toBe('False');
     expect(JSON.parse(await (await request.get(new URL('/api/health',first.url).href)).text()).worker_id).toBe(worker);
     const snapshot=await (await request.get(new URL('/forge-model.json',first.url).href)).json();
     expect(snapshot.source.revision).toBe(revision);
@@ -108,15 +138,17 @@ test('portable worker provisions, reconnects, restarts and retains real Work sta
     await expect(page.getByRole('button',{name:'Save ticket',exact:true})).toBeEnabled();
     await page.getByRole('button',{name:'Close',exact:true}).click();
     await expect(page.getByRole('region',{name:'Work queue'})).toContainText('Cloud worker persists this ticket');
-    // Versionable tickets are real worker edits: a subsequent push must remain pending.
+    // Cloud tickets are private durable state: a subsequent source push must still synchronize.
     writeFileSync(join(root,'README.md'),'Second published update must wait\n');
     execFileSync('git',['-C',root,'add','README.md'],{stdio:'pipe'});
     execFileSync('git',['-C',root,'commit','-m','test: preserve dirty worker'],{stdio:'pipe'});
     execFileSync('git',['-C',root,'push','origin','main'],{stdio:'pipe'});
     await page.getByRole('button',{name:'Check for updates',exact:true}).click();
-    await expect(page.getByRole('region',{name:'Checkout status'})).toContainText('Update pending');
-    await expect(page.getByRole('region',{name:'Checkout status'})).toContainText('Uncommitted worker changes');
-    expect(docker('exec','--user','forge',resource,'git','-C','/var/lib/forge/work/project','rev-parse','HEAD')).toBe(published);
+    const secondPublished=execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+    await expect(page.getByRole('region',{name:'Checkout status'})).toContainText(secondPublished.slice(0,8));
+    await expect(page.getByRole('region',{name:'Checkout status'})).toContainText('Up to date');
+    expect(docker('exec','--user','forge',resource,'git','-C','/var/lib/forge/work/project','rev-parse','HEAD')).toBe(secondPublished);
+    expect(docker('exec','--user','forge',resource,'git','-C','/var/lib/forge/work/project','status','--porcelain')).toBe('');
     await page.screenshot({path:info.outputPath('cloud-work.png'),fullPage:true});
     writeFileSync(join(root,'README.md'),'Local edit must not replace remote work\n');
     const reused=await launch();expect(reused.resource_id).toBe(resource);expect(reused.url).toBe(first.url);
@@ -124,9 +156,9 @@ test('portable worker provisions, reconnects, restarts and retains real Work sta
     const restarted=await launch();expect(restarted.resource_id).toBe(resource);
     await page.goto(restarted.url);
     await expect(page.getByRole('region',{name:'Work queue'})).toContainText('Cloud worker persists this ticket');
-    const remoteTicket=JSON.parse(docker('exec',resource,'python','-c',"import json,pathlib;print(next(p.read_text() for p in pathlib.Path('/var/lib/forge/work/project/.forge/tickets').glob('*.json')))"));
+    const remoteTicket=JSON.parse(docker('exec',resource,'python','-c',"import json,pathlib;print(next(p.read_text() for p in pathlib.Path('/var/lib/forge/work/project/.forge/local/work/tickets').glob('*.json')))"));
     expect(remoteTicket.acceptance).toEqual([{id:'AC1',description:'Survives worker restart'}]);
-    expect(docker('exec',resource,'cat','/var/lib/forge/work/project/README.md')).toBe('Published from local');
+    expect(docker('exec',resource,'cat','/var/lib/forge/work/project/README.md')).toBe('Second published update must wait');
     // Verify wrong client credentials cannot use the same SSH endpoint and trusted host pin.
     const privateDir=join(client,'cloud',readdirSync(join(client,'cloud'))[0]);
     const hostPin=readFileSync(join(privateDir,'known_hosts'),'utf8').split(' ')[0];
@@ -137,7 +169,7 @@ test('portable worker provisions, reconnects, restarts and retains real Work sta
     expect(denied.status).not.toBe(0);expect(denied.stderr).toContain('Permission denied');
     for(const pid of pids){try{process.kill(pid,'SIGTERM')}catch{}}pids.clear();
     await expect.poll(()=>{
-      const value=docker('exec',resource,'python','-c',"import json,urllib.request;print(json.load(urllib.request.urlopen('http://127.0.0.1:4174/api/forge/maintenance'))['runner']['state'])");return value;
+      const value=docker('exec',resource,'python','-c',"import http.client,json,socket;c=http.client.HTTPConnection('127.0.0.1',4174);c.sock=socket.socket(socket.AF_UNIX);c.sock.connect('/var/lib/forge/home/dashboard.sock');c.request('GET','/api/forge/maintenance');print(json.load(c.getresponse())['runner']['state'])");return value;
     },{timeout:15000}).toBe('running');
     expect(JSON.parse(docker('inspect',resource))[0].State.Running).toBe(true);
     await info.attach('cloud-worker-identity.json',{body:JSON.stringify({resource_id:resource,worker_id:worker,revision,platform,target:'isolated local Docker authority',substitutions:['Docker Desktop replaces a client cloud deployment authority; SSH, runtime, browser and persistence are real.']},null,2),contentType:'application/json'});

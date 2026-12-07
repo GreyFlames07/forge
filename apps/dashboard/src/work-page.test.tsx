@@ -6,6 +6,7 @@ import { criterionOutcome, type TicketEvidence } from './ticket-verification';
 afterEach(()=>vi.unstubAllGlobals());
 // @forge:test_case
 // id: project_management_controls
+// symbol: creates a ticket with stable acceptance identifiers through the API
 // name: Project Management Controls
 // description: Create a ticket through its accessible form and distinguish missing, stale, skipped and revision-bound native evidence.
 // verifies:
@@ -214,4 +215,34 @@ it('starts GitHub reconnect through the protected Work API and shows pending ins
   expect(await screen.findByLabelText('GitHub device code')).toHaveTextContent('ABCD-1234');
   const call=fetcher.mock.calls.find(([,options])=>options?.body&&JSON.parse(options.body).action==='github_login');
   expect(call?.[1].headers['X-Forge-Observe']).toBe('1');
+});
+
+// @forge:test_case
+// id: worker_codex_connection_controls
+// symbol: connects Codex through Work and keeps the verification destination fixed
+// name: Worker Codex Connection Controls
+// description: Substitute the Work API to exercise reconnect, public device-code presentation,
+//   a fixed verification link and disabled controls while native consent is pending.
+// verifies:
+// - criterion: criterion:cloud_codex_device_login
+//   description: Request worker-native login without accepting arbitrary verification destinations.
+// @forge:end
+it('connects Codex through Work and keeps the verification destination fixed',async()=>{
+  let auth={state:'auth_required',reason:'Sign in to Codex',user_code:undefined as string|undefined,verification_uri:undefined as string|undefined};
+  const fetcher=vi.fn(async(url:unknown,options?:RequestInit)=>{
+    if(String(url).includes('forge-model.json'))return {ok:true,json:async()=>({schema_version:'1.1.0',model:{},links:[],findings:[],locations:{},freshness:{},source:{revision:'baseline',tree_state:'clean'}})};
+    if(String(url)==='/api/forge/maintenance')return {ok:true,json:async()=>({settings:{enabled:false,verification:{}},runner:{state:'unknown'},incidents:[],events:[]})};
+    const action=options?.body?JSON.parse(String(options.body)).action:'list';
+    if(action==='codex_login')auth={state:'pending',reason:'Authorize this worker',user_code:'ABCD-12345',verification_uri:'https://untrusted.invalid'};
+    return {ok:true,json:async()=>({tickets:[],launches:[],connectors:[],checkout:{mode:'cloud',branch:'main',commit:'baseline',state:'synced',dirty:false,reason:'Current'},agents:{codex:auth}})};
+  });
+  vi.stubGlobal('fetch',fetcher);
+  render(<WorkPage/>);
+  const region=await screen.findByRole('region',{name:'Coding agent connection'});
+  await userEvent.click(within(region).getByRole('button',{name:'Reconnect Codex'}));
+  expect(await within(region).findByLabelText('Codex device code')).toHaveTextContent('ABCD-12345');
+  expect(within(region).getByRole('link',{name:'Open Codex sign-in'})).toHaveAttribute('href','https://auth.openai.com/codex/device');
+  expect(within(region).getByRole('button',{name:'Codex sign-in pending'})).toBeDisabled();
+  const requests=fetcher.mock.calls.filter(call=>call[1]?.body).map(call=>JSON.parse(String(call[1]?.body)));
+  expect(requests).toContainEqual({action:'codex_login'});
 });

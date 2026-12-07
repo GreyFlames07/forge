@@ -222,6 +222,10 @@ class GitHubAuth:
         """Deduplicate concurrent requests and start only a worker-owned github.com login."""
         if not os.environ.get("FORGE_CLOUD_WORKER_ID"):
             raise CliError("GitHub device sign-in is cloud-only.")
+        from .github_app import configuration
+
+        if configuration(self.root):
+            raise CliError("GitHub access is managed by the deployment's repository-scoped App.")
         target = origin(self.root)
         if target is None:
             raise CliError("Device sign-in supports github.com repository origins only.")

@@ -21,10 +21,10 @@ import type { WorkState } from './work-api';
 // component: component:dashboard_workbench
 // symbol: WorkQueue
 // @forge:end
-export function WorkQueue({data, maintenance, revision, sourceDirty, search, busy, onEdit, reconcile}: {
+export function WorkQueue({data, maintenance, revision, sourceDirty, search, busy, onEdit, reconcile, cancel}: {
   data: WorkState; maintenance: MaintenanceState | null; revision: string | null; sourceDirty: boolean;
   search: string; busy: boolean; onEdit: (row: WorkState['tickets'][number]) => void;
-  reconcile: (id: string) => void;
+  reconcile: (id: string) => void; cancel?: (id:string)=>void;
 }) {
   const [group] = useURLValue('workGroup', 'all');
   const [selected, setSelected] = useURLValue('workItem');
@@ -91,7 +91,7 @@ export function WorkQueue({data, maintenance, revision, sourceDirty, search, bus
           <Tabs value={activeTab} onValueChange={value => navigateWork({workItem: item.key, workTab: value === 'activity' ? '' : value})}>
             <TabsList variant="line" className="mb-4 grid h-9 w-full grid-cols-4 gap-0 sm:flex sm:w-fit sm:justify-start sm:gap-4"><TabsTrigger className="px-1 text-xs sm:px-2 sm:text-sm" value="activity">Activity</TabsTrigger><TabsTrigger className="px-1 text-xs sm:px-2 sm:text-sm" value="changes">Changes</TabsTrigger><TabsTrigger className="px-1 text-xs sm:px-2 sm:text-sm" value="evidence">Evidence</TabsTrigger><TabsTrigger className="px-1 text-xs sm:px-2 sm:text-sm" value="impact">Impact</TabsTrigger></TabsList>
             <TabsContent value="activity" className="space-y-4">
-              {row ? <><TicketProgress row={row} data={data} revision={revision} sourceDirty={sourceDirty} detailed/>{runs.length ? <AgentSessions key={row.ticket.id} runs={runs} busy={busy} reconcile={reconcile}/> : <p className="text-sm text-muted-foreground">No agent session yet. Open the ticket to review its acceptance criteria and start an installed coding agent.</p>}</> : <>
+              {row ? <><TicketProgress row={row} data={data} revision={revision} sourceDirty={sourceDirty} detailed/>{runs.length ? <AgentSessions key={row.ticket.id} runs={runs} busy={busy} reconcile={reconcile} cancel={cancel}/> : <p className="text-sm text-muted-foreground">No agent session yet. Open the ticket to review its acceptance criteria and start an installed coding agent.</p>}</> : <>
                 {incident?.created_at && <p className="text-xs text-muted-foreground">Detected {new Date(incident.created_at).toLocaleString()}</p>}
                 {incident?.latest && <p className="text-xs text-muted-foreground">Last observed {new Date(incident.latest.observed_at).toLocaleString()} · {incident.latest.healthy ? 'healthy at that observation' : 'unhealthy at that observation'}</p>}
                 {events.length ? <ol aria-label="Incident timeline" className="divide-y">{events.map(event => <li key={event.id} className="space-y-1 py-3"><p className="text-xs text-muted-foreground">{new Date(event.at).toLocaleString()}</p><h3 className="text-sm font-medium">{event.code.replaceAll('_', ' ')}</h3>{event.detail && <p className="break-words text-sm text-muted-foreground">{event.detail}</p>}<p className="text-xs text-muted-foreground">Observed revision: {event.revision ?? 'Unknown'}</p></li>)}</ol> : <p className="text-sm text-muted-foreground">No diagnostic events retained for this item.</p>}

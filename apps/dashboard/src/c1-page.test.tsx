@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { C1Page } from "./c1-page";
+import { C1Page, FitContext } from "./c1-page";
 import { createContextGraph, createContainerGraph, createComponentGraph } from "./c1-model";
 import type { Snapshot } from "./data";
 
@@ -86,6 +86,16 @@ afterEach(() => { window.history.replaceState({}, "", "/"); vi.unstubAllGlobals(
 const response = (value: unknown) => ({ ok: true, json: async () => value });
 
 describe("C1 model context", () => {
+  it("keeps the centered viewport for oversized diagrams and refits changed geometry", async () => {
+    viewport.ready = true;
+    viewport.size = 800;
+    const onReady = vi.fn();
+    const { rerender } = render(<FitContext bounds={{ x: 0, y: 0, width: 2400, height: 1800 }} frameKey="same-graph" onReady={onReady} />);
+    await waitFor(() => expect(viewport.fitBounds).toHaveBeenCalledTimes(1));
+    expect(viewport.fitBounds.mock.calls[0][0]).toEqual({ x: 0, y: 0, zoom: 0.7 });
+    rerender(<FitContext bounds={{ x: 20, y: 50, width: 2600, height: 1900 }} frameKey="same-graph" onReady={onReady} />);
+    await waitFor(() => expect(viewport.fitBounds).toHaveBeenCalledTimes(2));
+  });
   it("places the initial diagram without animating from the canvas origin", async () => {
     viewport.ready = true;
     viewport.size = 800;

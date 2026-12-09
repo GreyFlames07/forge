@@ -101,11 +101,8 @@ def test_unresolved_session_blocks_clean_checkout(repositories: tuple, state: st
     client, _, worker = repositories
     store = local_store(worker)
     store.save(ticket(), 0)
-    git(worker, "add", ".forge/tickets")
-    git(worker, "commit", "-m", "test: version ticket")
-    # Publish that commit so this test isolates session gating rather than divergence.
-    git(worker, "push", "origin", "main")
-    git(client, "pull", "--ff-only", "origin", "main")
+    # Cloud tickets are private runtime state; only the session gates synchronization.
+    assert git(worker, "status", "--porcelain") == ""
     store.launch("WORK-1", "codex", "session-1", "local", "local")
     if state != "queued":
         store.claim("local", "local")

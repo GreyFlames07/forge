@@ -258,7 +258,7 @@ export function FitContext({ bounds, frameKey, onReady, minZoom = 0.7 }: { bound
   const height = useStore((state) => state.height);
   useEffect(() => {
     if (!ready || !width || !height) return;
-    const frame = JSON.stringify([frameKey, width, height]);
+    const frame = JSON.stringify([frameKey, bounds, minZoom, width, height]);
     if (previousFrame.current === frame) return;
     // Fit after the viewport has applied its new dimensions (including sidebar animation).
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -266,10 +266,6 @@ export function FitContext({ bounds, frameKey, onReady, minZoom = 0.7 }: { bound
       const initial = !fitted.current;
       previousFrame.current = frame;
       const viewport = getViewportForBounds(bounds, width, height, minZoom, 1, 0.06);
-      // When readable zoom needs panning, start at a complete top-left card rather
-      // than clipping both sides of the diagram. Explicit Fit still shows all.
-      if (bounds.width * viewport.zoom > width - 48) viewport.x = 24 - bounds.x * viewport.zoom;
-      if (bounds.height * viewport.zoom > height - 48) viewport.y = 24 - bounds.y * viewport.zoom;
       void setViewport(viewport, { duration: initial || reducedMotion ? 0 : 360 }).then(() => {
         fitted.current = true;
         onReady(true);
@@ -342,6 +338,7 @@ export function ViewControls({ bounds }: { bounds?: DiagramBounds }) {
 // responsibilities:
 // - Display declared system context, containers and code-owned components with scoped flow connections.
 // - Refresh model data with explicit loading, missing-data and stale-snapshot failure states.
+// - Fit and center actual diagram bounds on navigation, geometry changes and canvas resize.
 // @forge:end
 // @forge:code
 // id: render_system_context
@@ -518,9 +515,9 @@ export function C1Page({
       ]),
       ...(graph?.edges.flatMap((edge) => (edge.data?.route as { x: number; y: number }[]) ?? []) ?? []),
     ];
-    const x = Math.min(0, ...points.map((point) => point.x));
-    const y = Math.min(0, ...points.map((point) => point.y));
-    return { x, y, width: Math.max(1, ...points.map((point) => point.x)) - x, height: Math.max(1, ...points.map((point) => point.y)) - y };
+    const x = points.length ? Math.min(...points.map((point) => point.x)) : 0;
+    const y = points.length ? Math.min(...points.map((point) => point.y)) : 0;
+    return { x, y, width: Math.max(1, ...points.map((point) => point.x - x)), height: Math.max(1, ...points.map((point) => point.y - y)) };
   }, [graph]);
   const targetEdges = useMemo(() => graph?.edges ?? [], [graph]);
   const animatedEdges = useFlowTransition(targetEdges, JSON.stringify(bounds));
@@ -673,8 +670,6 @@ export function C1Page({
                     edgeTypes={edgeTypes}
                     colorMode={theme}
                     proOptions={{ hideAttribution: true }}
-                    fitView
-                    fitViewOptions={{ padding: 0.06, minZoom: 0.7, maxZoom: 1 }}
                     minZoom={0.03}
                     maxZoom={1.8}
                     nodesDraggable={false}
@@ -685,7 +680,7 @@ export function C1Page({
                     deleteKeyCode={null}
                     zoomOnDoubleClick={false}
                   >
-                    <FitContext bounds={bounds} frameKey={`${mode}:${mode === "components" ? owner?.id : ""}:${activeFlow?.id ?? ""}:${cameraReset}`} onReady={setLayoutReady} />
+                    <FitContext minZoom={0.03} bounds={bounds} frameKey={`${mode}:${mode === "components" ? owner?.id : ""}:${activeFlow?.id ?? ""}:${cameraReset}`} onReady={setLayoutReady} />
                     <RevealSelection request={focusRequest} />
                     <ViewControls bounds={bounds} />
                     {mode === "components" && localPerformer && <Panel position="top-left"><Badge variant="outline" className="bg-background font-normal text-muted-foreground">{flowSteps.length} {flowSteps.length === 1 ? "step" : "steps"} within {localPerformer.name}</Badge></Panel>}

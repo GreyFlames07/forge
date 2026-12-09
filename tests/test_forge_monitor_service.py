@@ -53,6 +53,7 @@ def test_missing_folder_consent_never_hands_over_runner(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An installer without the retained grant cannot disrupt the authorized-session process."""
+    monkeypatch.setattr(service.sys, "platform", "darwin")
     monkeypatch.setattr(service, "SUPPORT", tmp_path)
     monkeypatch.setattr(service, "prepare", lambda: None)
     monkeypatch.setattr(service, "stop_session_runner", lambda: pytest.fail("Fallback was stopped"))

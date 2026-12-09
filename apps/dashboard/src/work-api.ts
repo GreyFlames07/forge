@@ -4,10 +4,11 @@ export interface Ticket {
   version: 1; id: string; title: string; type: string; status: string; priority: string; description: string;
   model_refs: string[]; acceptance: {id: string; description: string}[];
   verification: {unit?: Check; e2e?: Check};
-  delivery: {base_branch: string; working_branch?: string | null; pull_request?: string | null};
+  delivery: {open_pull_request?: boolean; base_branch: string; working_branch?: string | null; pull_request?: string | null};
 }
 interface Check {command: string; environment?: string; flows?: string[]}
 export interface WorkState {
+  agents?: {codex?: GitHubState};
   checkout?: CheckoutState;
   evidence?: TicketEvidence[];
   tickets: {ticket: Ticket; revision: number; digest?: string}[];

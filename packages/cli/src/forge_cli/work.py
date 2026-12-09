@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import re
 import time
 from datetime import UTC, datetime
@@ -108,7 +109,7 @@ class WorkStore:
         """Return file-backed tickets and caller-owned session metadata."""
         with locked(self.path):
             values = (
-                [self._ticket(path.stem) for path in sorted(self.tickets.directory.glob("*.json"))]
+                [self._ticket(item["id"]) for item in self.tickets.all()]
                 if isinstance(self.tickets, Records)
                 else self.tickets.all()
             )
@@ -170,6 +171,11 @@ class WorkStore:
         ):
             raise ValueError("Choose Codex or Claude and a valid request ID")
         with locked(self.path):
+            if (
+                os.environ.get("FORGE_CLOUD_WORKER_ID")
+                and Path("/var/lib/forge/maintenance.json").exists()
+            ):
+                raise ValueError("Worker maintenance is in progress; new tasks are paused")
             previous = self.requests.get(request_id) or self.launches.get(request_id)
             if previous:
                 if (
@@ -355,7 +361,10 @@ class WorkStore:
 
     def report(self, run_id: str, actor: str, connector: str, state: str, detail: str) -> None:
         """Record native process status without claiming verification success."""
-        if state not in {"running", "completed", "failed", "unknown"} or len(detail) > 4000:
+        if (
+            state not in {"running", "completed", "failed", "unknown", "cancelled"}
+            or len(detail) > 4000
+        ):
             raise ValueError("Invalid session report")
         with locked(self.path):
             row = self.launches.get(run_id)
@@ -371,22 +380,113 @@ class WorkStore:
                 run_id, {**row, "state": state, "detail": detail, "updated": time.time()}
             )
 
+    def cancel(self, run_id: str, actor: str) -> None:
+        """Request supervised cancellation without signalling an unverified process ID."""
+        with locked(self.path):
+            row = self.launches.get(run_id)
+            if not row or row["actor"] != actor:
+                raise ValueError("Session is not owned by this caller")
+            if row["state"] not in {"queued", "running"}:
+                raise ValueError("Only queued or running sessions can be cancelled")
+            self.launches.put(
+                run_id,
+                {
+                    **row,
+                    "cancel_requested": True,
+                    "updated": time.time(),
+                    "state": "cancelled" if row["state"] == "queued" else "running",
+                    "detail": "Cancellation requested; retained changes still need review",
+                },
+            )
+
+
+class CloudTickets(Records):
+    """Overlay worker-owned ticket edits on read-only repository ticket templates."""
+
+    def __init__(self, directory: Path, templates: Path) -> None:
+        super().__init__(directory)
+        self.templates = Records(templates)
+
+    def get(self, key: str) -> Any:
+        """Prefer durable worker edits, falling back to the current source template."""
+        value = super().get(key)
+        return self.templates.get(key) if value is None else value
+
+    def all(self) -> list[Any]:
+        """Include templates and private edits once per stable ticket identity."""
+        rows = {item["id"]: item for item in self.templates.all()}
+        rows.update({item["id"]: item for item in super().all()})
+        return [rows[key] for key in sorted(rows)]
+
 
 def local_store(root: Path) -> WorkStore:
     """Locate private project management state outside the authored model."""
     from .common import safe
 
-    return WorkStore(
+    task_root = os.environ.get("FORGE_TASK_ROOT")
+    private = bool(os.environ.get("FORGE_CLOUD_WORKER_ID")) or bool(
+        task_root and Path(task_root).resolve() == root.resolve()
+    )
+    store = WorkStore(
         safe(root, ".forge/local/work"),
-        tickets=safe(root, ".forge/tickets"),
+        tickets=safe(root, ".forge/local/work/tickets")
+        if private
+        else safe(root, ".forge/tickets"),
         sessions=safe(root, ".forge/local/agent-sessions"),
         legacy=safe(root, ".forge/local/work.sqlite"),
     )
+    if private:
+        store.tickets = CloudTickets(
+            safe(root, ".forge/local/work/tickets"), safe(root, ".forge/tickets")
+        )
+    return store
+
+
+def migrate_cloud_tickets(root: Path) -> None:
+    """Durably relocate pre-overlay untracked tickets without altering tracked templates."""
+    import subprocess
+
+    from .checkout import checkout_guard
+
+    if not os.environ.get("FORGE_CLOUD_WORKER_ID"):
+        raise ValueError("Cloud ticket migration requires a worker")
+    with checkout_guard(root, blocking=True):
+        result = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(root),
+                "ls-files",
+                "--others",
+                "--exclude-standard",
+                "-z",
+                "--",
+                ".forge/tickets/",
+            ],
+            capture_output=True,
+            timeout=10,
+            check=True,
+        )
+        store = local_store(root)
+        with locked(store.path):
+            for relative in result.stdout.decode().split("\0"):
+                if not relative or not relative.endswith(".json"):
+                    continue
+                source = safe(root, relative)
+                value = json.loads(source.read_text())
+                validate_ticket(value)
+                if source.stem != value["id"]:
+                    raise ValueError("Ticket identity does not match its filename")
+                Records(store.tickets.directory).preserve(value["id"], value)
+                source.unlink()  # Durable private preservation succeeded under the writer lease.
 
 
 def dispatch(store: WorkStore, value: dict[str, Any], actor: str = "local") -> dict[str, Any]:
     """Expose the same validated ticket operations locally and in the cloud."""
     action = value.get("action", "list")
+    if action == "cancel":
+        store.cancel(value["id"], actor)
+        return {"recorded": True}
     if action == "reconcile":
         store.reconcile(value["id"], actor)
         return {"recorded": True}

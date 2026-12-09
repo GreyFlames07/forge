@@ -136,7 +136,7 @@ def test_agent_handoff_exposes_the_running_forge_interpreter(
 
     executable = tmp_path / "agent"
     capture = tmp_path / "interpreter"
-    executable.write_text('#!/bin/sh\nprintf "%s" "$FORGE_PYTHON" > "$CAPTURE"\n')
+    executable.write_text(f'#!/bin/sh\nprintf "%s" "$FORGE_PYTHON" > "{capture}"\n')
     executable.chmod(0o755)
     monkeypatch.setenv("CAPTURE", str(capture))
     monkeypatch.setattr(agent_handoff.shutil, "which", lambda _: str(executable))
@@ -154,3 +154,112 @@ def test_agent_handoff_exposes_the_running_forge_interpreter(
     final = initial.with_name("candidate-context.json")
     assert json.loads(initial.read_text())["origin"] == "ticket"
     assert json.loads(final.read_text())["origin"] == "ticket"
+
+
+def test_cloud_ticket_edits_leave_source_templates_untouched(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from forge_cli.work import local_store
+
+    monkeypatch.setenv("FORGE_CLOUD_WORKER_ID", "fixture")
+    templates = root / ".forge/tickets"
+    templates.mkdir(exist_ok=True)
+    import json
+
+    value = ticket()
+    original = json.dumps(value)
+    (templates / "WORK-1.json").write_text(original)
+    store = local_store(root)
+    rev = store.listing()["tickets"][0]["revision"]
+    store.save({**value, "title": "Worker edit"}, rev)
+    assert (templates / "WORK-1.json").read_text() == original
+    assert local_store(root).listing()["tickets"][0]["ticket"]["title"] == "Worker edit"
+    fresh = {**value, "id": "WORK-2"}
+    store.save(fresh, 0)
+    assert not (templates / "WORK-2.json").exists()
+    assert len(store.listing()["tickets"]) == 2
+
+
+def test_cancel_checks_ownership_and_never_replays_a_cancelled_queue(tmp_path: Path) -> None:
+    store = WorkStore(tmp_path / "work")
+    store.save(ticket(), 0)
+    store.launch("WORK-1", "codex", "cancel-queued", "alice", "machine")
+    with pytest.raises(ValueError, match="owned"):
+        store.cancel("cancel-queued", "bob")
+    store.cancel("cancel-queued", "alice")
+    assert store.claim("alice", "machine") is None
+    store.launch("WORK-1", "codex", "cancel-running", "alice", "machine")
+    store.claim("alice", "machine")
+    store.cancel("cancel-running", "alice")
+    assert store.launches.get("cancel-running")["cancel_requested"]
+    store.report("cancel-running", "alice", "machine", "cancelled", "Stopped by supervisor")
+    assert store.listing("alice")["launches"][0]["state"] == "cancelled"
+
+
+def test_owned_agent_cancellation_kills_native_descendants_and_keeps_changes(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+    import time
+
+    from forge_cli import agent_handoff
+    from forge_cli.work import local_store
+
+    private = root / ".forge/local/cancel-test"
+    private.mkdir(parents=True)
+    child_pid = private / "child-pid"
+    changed = root / "retained-change.txt"
+    executable = private / "codex"
+    executable.write_text(f'''#!/bin/sh
+printf retained > "{changed}"
+sleep 300 &
+printf '%s' "$!" > "{child_pid}"
+wait
+''')
+    executable.chmod(0o755)
+    monkeypatch.setattr(agent_handoff.shutil, "which", lambda _: str(executable))
+    store = local_store(root)
+    store.save(ticket(), 0)
+    store.launch("WORK-1", "codex", "cancel-native", "local", "local")
+    launch = store.claim("local", "local")
+    with ThreadPoolExecutor(1) as pool:
+        future = pool.submit(
+            agent_handoff.run_agent,
+            root,
+            launch,
+            lambda state, detail: store.report("cancel-native", "local", "local", state, detail),
+        )
+        deadline = time.monotonic() + 10
+        while not child_pid.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert child_pid.exists()
+        pid = int(child_pid.read_text())
+        store.cancel("cancel-native", "local")
+        future.result(timeout=8)
+    assert store.launches.get("cancel-native")["state"] == "cancelled"
+    assert changed.read_text() == "retained"
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.02)
+    else:
+        pytest.fail("Native descendant survived cancellation")
+
+
+def test_task_private_store_does_not_change_unrelated_test_project_storage(
+    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from forge_cli.work import local_store
+
+    monkeypatch.delenv("FORGE_CLOUD_WORKER_ID", raising=False)
+    monkeypatch.setenv("FORGE_TASK_ROOT", str(root))
+    local_store(root).save(ticket(), 0)
+    assert not (root / ".forge/tickets/WORK-1.json").exists()
+    assert (root / ".forge/local/work/tickets/WORK-1.json").is_file()
+    other = tmp_path / "independent-project"
+    other.mkdir()
+    local_store(other).save(ticket(), 0)
+    assert (other / ".forge/tickets/WORK-1.json").is_file()

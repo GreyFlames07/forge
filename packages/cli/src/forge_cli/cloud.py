@@ -174,6 +174,7 @@ def remote(
                 "env",
                 "PYTHONPATH=/opt/forge/runtime/python",
                 "python",
+                "-sP",
                 "-m",
                 "forge_cli.cloud_worker",
                 *arguments,
@@ -275,7 +276,11 @@ def healthy(port: int, repository: str, worker: str) -> bool:
             return False
     except (ValueError, OSError, urllib.error.URLError):
         return False
-    return (value.get("service"), value.get("repository_id"), value.get("worker_id")) == (
+    return value.get("status", "ok") == "ok" and (
+        value.get("service"),
+        value.get("repository_id"),
+        value.get("worker_id"),
+    ) == (
         "forge-local",
         repository,
         worker,
@@ -290,7 +295,9 @@ def tunnel(directory: Path, worker: dict[str, Any], port: int) -> tuple[int, int
         "-o",
         "ExitOnForwardFailure=yes",
         "-L",
-        f"127.0.0.1:{port}:127.0.0.1:4174",
+        f"127.0.0.1:{port}:/var/lib/forge/home/dashboard.sock"
+        if worker.get("private_dashboard_socket")
+        else f"127.0.0.1:{port}:127.0.0.1:4174",
         f"forge@{worker['ssh']['host']}",
     ]
     log_path = directory / "ssh.log"
@@ -300,7 +307,7 @@ def tunnel(directory: Path, worker: dict[str, Any], port: int) -> tuple[int, int
             arguments, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True
         )
     try:
-        for _ in range(200):
+        for _ in range(900):
             if process.poll() is not None:
                 raise CliError(
                     "SSH forwarding failed; inspect private ssh.log. Worker is retained."
@@ -438,6 +445,9 @@ def launch_cloud(
                     raise
                 time.sleep(1)
         local_port = int(port or state.get("local_port") or 0)
+        worker["private_dashboard_socket"] = "private_dashboard_socket" in observed.get(
+            "capabilities", []
+        )
         pid = state.get("tunnel_pid")
         if not local_port or not healthy(local_port, repository, cfg["worker"]):
             if port is None:
@@ -463,6 +473,10 @@ def launch_cloud(
         from .cloud_github import connect_github
 
         result["github"] = connect_github(local_port, no_browser)
+    if "codex_device_login" in observed.get("capabilities", []):
+        from .cloud_codex import connect_codex
+
+        result["codex"] = connect_codex(local_port, no_browser)
     if not no_browser:
         webbrowser.open(url)
     return result

@@ -73,6 +73,33 @@ def parser() -> argparse.ArgumentParser:
         help="Local dashboard port; cloud defaults to an available loopback port",
     )
     launch.add_argument("--no-browser", action="store_true")
+    cloud = child(sub, "cloud", "Operate an already-bound worker through the Docker authority")
+    cloud_sub = cloud.add_subparsers(dest="action", required=True)
+    child(cloud_sub, "doctor", "Inspect worker health, authentication and resource limits")
+    backup = child(cloud_sub, "backup", "Quiesce an idle worker and encrypt its durable volume")
+    backup.add_argument("--output", required=True, type=Path)
+    backup.add_argument("--key-file", required=True, type=Path)
+    restore = child(cloud_sub, "restore", "Authenticate and restore a backup into a fresh volume")
+    restore.add_argument("file", type=Path)
+    restore.add_argument("--key-file", required=True, type=Path)
+    restore.add_argument(
+        "--activate", action="store_true", help="Activate only an absent worker and reconnect Work"
+    )
+    restore.add_argument(
+        "--image",
+        help="Compatible sha256 recovery image, or current to package the installed runtime",
+    )
+    upgrade = child(
+        cloud_sub, "upgrade", "Replace an idle runtime and retain the previous container"
+    )
+    upgrade.add_argument("--image", required=True)
+    child(cloud_sub, "rollback", "Reactivate the exact retained runtime without replacing data")
+    app = child(
+        cloud_sub, "github-app", "Install a repository-scoped App identity on the coordinator"
+    )
+    app.add_argument("--app-id", required=True)
+    app.add_argument("--installation-id", required=True)
+    app.add_argument("--private-key", required=True, type=Path)
     child(sub, "doctor", "Diagnose configuration, binaries, model and connectivity")
     status = child(sub, "status", "Show observed project and run state")
     status.add_argument("--watch", action="store_true")
@@ -309,6 +336,27 @@ def main(argv: list[str] | None = None) -> int:
             result = project_api.update_skills(root, args.agent, args.dry_run)
             emit(result, args.json)
             return int(bool(result["conflicts"]))
+        if args.command == "cloud":
+            from . import cloud_ops
+
+            if args.action == "doctor":
+                result = cloud_ops.doctor(root)
+            elif args.action == "backup":
+                result = cloud_ops.backup(root, args.output, args.key_file)
+            elif args.action == "restore":
+                result = cloud_ops.restore(
+                    root, args.file, args.key_file, args.activate, args.image
+                )
+            elif args.action == "github-app":
+                result = cloud_ops.configure_github_app(
+                    root, args.app_id, args.installation_id, args.private_key
+                )
+            else:
+                result = cloud_ops.replace(
+                    root, getattr(args, "image", None), args.action == "rollback"
+                )
+            emit(result, args.json)
+            return 0
         if args.command == "doctor":
             result = project_api.doctor(root)
             emit(result, args.json)

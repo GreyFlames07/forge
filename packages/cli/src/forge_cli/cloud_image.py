@@ -94,6 +94,8 @@ def build_image(root: Path, platform: str) -> dict[str, Any]:
                 fingerprint.update(path.relative_to(context).as_posix().encode())
                 fingerprint.update(path.read_bytes())
         content = fingerprint.hexdigest()
+        # Derived from the canonical inputs, excluding this generated marker itself.
+        (context / "task-runtime-id").write_text(content + "\n")
         image = f"forge-worker:{content[:24]}"
         log_path = directory / "image-build.log"
         with log_path.open("wb") as log:

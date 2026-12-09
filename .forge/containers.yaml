@@ -24,7 +24,8 @@ containers:
   - Package portable cloud workers and connect through project-owned deployment authorities and pinned SSH.
   - Safely fast-forward idle clean cloud checkouts from Git and expose source and sync status.
   - Supervise native GitHub device authorization on the worker and expose only public progress.
-  - Manage local tickets and hand explicit requests to installed coding agents with one checkout writer.
+  - Manage durable cloud ticket overlays and supervise bounded native agents behind a dedicated UID/filesystem boundary.
+  - Keep coordinator GitHub publication separate from source execution and expose controls only through private SSH transport.
   source_roots:
   - packages/cli/src/forge_cli
   - packages/model/src/forge_model

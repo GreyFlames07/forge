@@ -13,6 +13,8 @@ requirements:
     description: Work combines tickets, incidents and retained proposals without duplicating an incident's proposal; attention, active work, review, recovery, backlog and completed filters preserve execution and verification distinctions.
   - id: unified_work_navigation
     description: Work replaces Project management and Maintenance in navigation; old page and proposal links resolve to Work, while Deployments stays separate and existing ticket editing, native agent controls and proposal evidence remain accessible.
+  - id: unified_work_search
+    description: Search filters the current Workspace, Board or List results. Escape clears a query while retaining search focus and restoring the current view and filter results. Clear search also restores those results.
 - id: model_linked_tickets
   name: Model-linked tickets
   statement: Keep ticket intent and acceptance criteria separate from the architecture and execution evidence.

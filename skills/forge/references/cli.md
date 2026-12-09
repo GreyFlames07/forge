@@ -57,6 +57,12 @@ ignored for account-only commands. `forge --version` prints the installed versio
 | `init [path]` | `--agent codex\|claude` (repeatable), `--dry-run` |
 | `launch [cloud]` | `--port <number>`, `--no-browser`; cloud also supports `--build-only`, `--platform linux/amd64\|linux/arm64` |
 | `doctor` | Checks local configuration and prerequisites |
+| `cloud doctor` | Inspect the already-bound Docker worker, source/auth state, execution location and resource limits |
+| `cloud backup` | `--output <new-file> --key-file <private-32-byte-key>`; quiesce an idle worker and encrypt its persistent volume |
+| `cloud restore <backup>` | `--key-file <private-32-byte-key>`; restore into a fresh owned volume; `--activate` recovers an absent Docker worker and reconnects Work; `--image <sha256|current>` selects or packages a compatible image |
+| `cloud upgrade` | `--image sha256:<immutable-id>`; replace an idle compatible runtime and retain the previous container/data |
+| `cloud rollback` | Reactivate the exact retained compatible runtime; refuse incompatible storage or uncertain operations |
+| `cloud github-app` | `--app-id <id> --installation-id <id> --private-key <private-PEM>`; configure coordinator-only repository access |
 | `status` | `--watch` |
 | `check` | `--base <trusted-policy-revision>`; runs `.forge/checks.yaml`, retaining native logs and source identity; native command success alone does not establish connected infrastructure E2E |
 | `maintenance status` | Runner heartbeat, incident episodes, captured configuration and review packets |
@@ -163,6 +169,25 @@ identity and own pushing/loading it on their target. Worker config changes, lost
 replies, pending/unknown state, ownership conflicts and foreign ports fail without blindly
 creating a replacement. Private identity, request state and SSH keys live in `FORGE_HOME/cloud/`.
 See `contracts/execution/cloud-worker.md` in the Forge repository for recovery and limits.
+
+Cloud Work stores ticket edits in durable `.forge/local/work/tickets`, overlaying read-only repository
+`.forge/tickets` templates. Saving a ticket does not dirty the model/source checkout. The worker
+migrates pre-existing untracked tickets after durable preservation; tracked templates remain intact.
+Codex connection/reconnect is available in cloud launch and Work. Credentials remain worker-native.
+Cloud ticket execution currently supports Codex in a dedicated unprivileged UID with private coordinator directories, with a 30-minute
+wall deadline, bounded output and cancellation. The coordinator imports only committed candidate
+objects into fresh Git metadata before publishing. A saved **Allow this cloud task to push a feature
+branch and open a draft PR** permission is required; completion never merges/deploys or proves tests.
+Source sync and runtime upgrades remain separate operations.
+
+The Docker authority defaults to 2 CPUs, 4 GiB memory and 512 PIDs. These are overall single-customer
+worker limits, not hostile multi-tenant isolation. Task processes have outbound network access;
+provider firewalls and egress policy remain deployment responsibilities. The private Work API uses
+an owner-only Unix socket forwarded over SSH so task code cannot invoke coordinator controls.
+Encrypted recovery archives include credentials: keep the external random recovery key separately,
+restrict backup access and rehearse restoration on an isolated host. Restore does not replace a live
+volume. Pending runtime-operation receipts require native reconciliation before another replacement.
+
 
 ## Project and dashboard behavior
 

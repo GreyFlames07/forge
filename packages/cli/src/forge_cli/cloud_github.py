@@ -14,8 +14,10 @@ from .github_auth import ACTIVE, DEVICE_URL
 from .services import NoRedirect
 
 
-def worker_request(port: int, action: str) -> dict[str, Any]:
+def worker_request(port: int, action: str, provider: str = "github") -> dict[str, Any]:
     """Use the protected same-origin worker API; never send local credentials."""
+    if provider not in {"github", "codex"}:
+        raise CliError("Unsupported worker login provider")
     base = f"http://127.0.0.1:{port}"
     request = urllib.request.Request(
         base + "/api/forge/work",
@@ -29,7 +31,11 @@ def worker_request(port: int, action: str) -> dict[str, Any]:
         if len(raw) > 65536:
             raise ValueError("Oversized worker response")
         value = json.loads(raw)
-        auth = value["checkout"]["github"] if action == "list" else value["github"]
+        auth = (
+            (value["checkout"]["github"] if provider == "github" else value["agents"]["codex"])
+            if action == "list"
+            else value[provider]
+        )
         if not isinstance(auth, dict) or not isinstance(auth.get("state"), str):
             raise ValueError("Invalid worker response")
         auth = {
@@ -45,10 +51,16 @@ def worker_request(port: int, action: str) -> dict[str, Any]:
             if key in auth
         }
         if auth["state"] == "pending":
-            if auth.get("verification_uri") != DEVICE_URL or not re.fullmatch(
-                r"[A-Z0-9]{4}-[A-Z0-9]{4}", str(auth.get("user_code", ""))
+            from .codex_auth import DEVICE_URL as CODEX_URL
+
+            destination = DEVICE_URL if provider == "github" else CODEX_URL
+            pattern = (
+                r"[A-Z0-9]{4}-[A-Z0-9]{4}" if provider == "github" else r"[A-Z0-9]{4}-[A-Z0-9]{5}"
+            )
+            if auth.get("verification_uri") != destination or not re.fullmatch(
+                pattern, str(auth.get("user_code", ""))
             ):
-                raise ValueError("Invalid GitHub verification destination or code")
+                raise ValueError("Invalid verification destination or code")
         return auth
     except urllib.error.HTTPError as error:
         try:

@@ -150,7 +150,11 @@ def deploy(packet: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(image, dict) or not re.fullmatch(r"sha256:[0-9a-f]{64}", image["id"]):
             raise CliError("Provisioning requires the packaged image identity")
         load_image(scope, image)
-        volume = name + "-data"
+        volume = packet.get("data_volume", name + "-data")
+        if not isinstance(volume, str) or not re.fullmatch(
+            r"[A-Za-z0-9][A-Za-z0-9_.-]{0,159}", volume
+        ):
+            raise CliError("Invalid persistent worker volume identity")
         labels = [
             "--label",
             f"com.forge.worker={worker}",
@@ -181,6 +185,12 @@ def deploy(packet: dict[str, Any]) -> dict[str, Any]:
                 name,
                 "--restart",
                 "unless-stopped",
+                "--cpus",
+                "2",
+                "--memory",
+                "4g",
+                "--pids-limit",
+                "512",
                 *labels,
                 "--mount",
                 f"type=volume,src={volume},dst=/var/lib/forge",

@@ -17,6 +17,15 @@ from .project import resources
 from .views import context
 from .work import local_store
 
+MAX_SESSION_SECONDS = 1800
+MAX_SESSION_BYTES = 32 * 1024 * 1024
+_consumers: dict[Path, threading.Thread] = {}
+_consumer_lock = threading.Lock()
+
+
+class AgentCancelled(CliError):
+    """An operator requested cancellation of this exact owned session."""
+
 
 def native_command(agent: str) -> list[str]:
     """Select only a supported installed coding CLI, preserving native permissions."""
@@ -76,6 +85,7 @@ def _invoke_native(
         "XDG_CACHE_HOME",
     }
     env = {key: value for key, value in os.environ.items() if key in allowed}
+    env["FORGE_PYTHON"] = sys.executable
     with prompt_path.open("rb") as input_stream, (directory / "session.jsonl").open("wb") as log:
         os.chmod(directory / "session.jsonl", 0o600)
         child = subprocess.Popen(
@@ -92,8 +102,14 @@ def _invoke_native(
         try:
             while child.poll() is None:
                 heartbeat()
+                if (directory / "session.jsonl").stat().st_size > MAX_SESSION_BYTES:
+                    raise CliError(
+                        "Coding agent exceeded its output limit; retained log needs review"
+                    )
                 if time.monotonic() >= deadline:
-                    raise ValueError("Coding agent exceeded its configured deadline")
+                    raise CliError(
+                        "Coding agent exceeded its configured deadline; changes retained"
+                    )
                 time.sleep(0.2)
             if child.returncode:
                 raise ValueError("Coding agent failed; inspect its private native session")
@@ -199,43 +215,28 @@ def _run_agent(
         prompt = skill.read_text() + "\n\nTicket data:\n" + json.dumps(ticket) + "\n\n" + scoped
         (directory / "prompt.md").write_text(prompt)
         (directory / "prompt.md").chmod(0o600)
-        args = native_command(launch["agent"])
-        with (directory / "session.jsonl").open("wb") as log:
-            (directory / "session.jsonl").chmod(0o600)
-            process = subprocess.Popen(
-                args,
-                cwd=root,
-                env={**os.environ, "FORGE_PYTHON": sys.executable},
-                stdin=subprocess.PIPE,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                pass_fds=(lock_fd,),
-            )
-            assert process.stdin is not None
-            process.stdin.write(prompt.encode())
-            process.stdin.close()
-            while process.poll() is None:
-                report("running", "Agent running; native output is stored locally")
-                time.sleep(5)
-        detail = (
-            "Agent exited; review its changes and verification evidence"
-            if process.returncode == 0
-            else f"Agent exited with status {process.returncode}; inspect its local session log"
+
+        def heartbeat() -> None:
+            row = store.launches.get(launch["id"])
+            if row and row.get("cancel_requested"):
+                raise AgentCancelled("Cancelled by operator; task changes and logs retained")
+            report("running", "Agent running; native output is stored locally")
+
+        _invoke_native(
+            root, launch["agent"], prompt, directory, MAX_SESSION_SECONDS, heartbeat, lock_fd
         )
-        if process.returncode == 0:
-            final_context = candidate_context(
-                root,
-                ticket["model_refs"],
-                flows,
-                "ticket",
-                directory / "candidate-context.json",
+        detail = "Agent exited; review its changes and verification evidence"
+        final_context = candidate_context(
+            root, ticket["model_refs"], flows, "ticket", directory / "candidate-context.json"
+        )
+        if final_context["blockers"]:
+            detail += (
+                f"; {len(final_context['blockers'])} unresolved context obligations; "
+                "acceptance remains blocked"
             )
-            if final_context["blockers"]:
-                detail += (
-                    f"; {len(final_context['blockers'])} unresolved context obligations; "
-                    "acceptance remains blocked"
-                )
-        report("completed" if process.returncode == 0 else "failed", detail)
+        report("completed", detail)
+    except AgentCancelled as exc:
+        report("cancelled", str(exc))
     except CliError as exc:
         report("failed", str(exc))
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -253,24 +254,26 @@ def _run_agent(
 
 
 def start_local(root: Path) -> None:
-    """Consume one explicit local request in a background supervisor thread."""
-    store = local_store(root)
-    launch = store.claim("local", "local")
-    if not launch:
+    """Start one consumer per project; queued requests survive a dashboard restart."""
+    if os.environ.get("FORGE_CLOUD_WORKER_ID"):
+        # The root-owned executor consumes cloud jobs across its UID/filesystem boundary.
         return
+    with _consumer_lock:
+        if root in _consumers and _consumers[root].is_alive():
+            return
+        store = local_store(root)
 
-    def consume(first: dict[str, Any]) -> None:
-        current: dict[str, Any] | None = first
-        while current:
-            item = current
-            run_agent(
-                root,
-                item,
-                lambda state, detail: store.report(item["id"], "local", "local", state, detail),
-            )
-            current = store.claim("local", "local")
+        def consume() -> None:
+            while item := store.claim("local", "local"):
+                run_agent(
+                    root,
+                    item,
+                    lambda state, detail: store.report(item["id"], "local", "local", state, detail),
+                )
 
-    threading.Thread(target=consume, args=(launch,), daemon=True).start()
+        thread = threading.Thread(target=consume, daemon=True)
+        _consumers[root] = thread
+        thread.start()
 
 
 # @forge:code

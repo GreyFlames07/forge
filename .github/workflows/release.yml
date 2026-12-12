@@ -17,6 +17,7 @@ jobs:
   verify-macos:
     runs-on: macos-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ['3.11', '3.14']
     steps:
@@ -35,6 +36,24 @@ jobs:
       - run: make cli-install
       - run: npm --prefix apps/dashboard ci
       - run: make cli-check
+      - name: Retain failed maintenance fixture evidence
+        if: failure()
+        run: |
+          python - <<'PY'
+          import shutil, tempfile
+          from pathlib import Path
+          root = Path(tempfile.gettempdir()) / 'pytest-of-runner'
+          for case in root.glob('pytest-*/test_*'):
+              if any(name in case.name for name in ['public_command_recovers', 'connected_candidate_journey']):
+                  shutil.copytree(case, Path('maintenance-failures') / case.parent.name / case.name, symlinks=True, dirs_exist_ok=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: maintenance-failures-${{ matrix.python-version }}
+          path: maintenance-failures/
+          include-hidden-files: true
+          if-no-files-found: ignore
   verify-and-package:
     needs: verify-macos
     runs-on: ubuntu-latest

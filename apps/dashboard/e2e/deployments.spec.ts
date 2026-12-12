@@ -45,6 +45,10 @@ test('filters targets by environment, preserves unknown health and opens archite
   await expect(page).toHaveURL(/record=container%3Aapi/);
 });
 test('retains deployment data after a refresh failure and recovers', async ({page}) => {
+  // This snapshot fixture controls manual refresh; isolate the unrelated live observer.
+  await page.route('**/api/forge/monitoring', route => route.fulfill({
+    json: { running: false, completed_at: 0, error: '' },
+  }));
   let fail=false;
   await page.route('**/forge-model.json', route => fail ? route.fulfill({status:503,body:'Unavailable'}) : route.fulfill({json:snapshot}));
   await page.goto('/?page=Deployments');
@@ -79,7 +83,7 @@ test('shows dated runtime evidence without claiming an observed deployed revisio
 // @forge:test_case
 // id: deployment_dashboard_evidence_tests
 // name: Deployment Dashboard Evidence Verification
-// description: Exercise environment filtering, dated observations with unknown revision, navigation and refresh recovery in Chromium.
+// description: Exercise environment filtering, dated observations with unknown revision, navigation and manual refresh recovery with an idle monitor fixture in Chromium.
 // component: component:dashboard_deployments_view
 // verifies:
 // - criterion: criterion:deployment_dashboard_evidence

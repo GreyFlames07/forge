@@ -1,20 +1,7 @@
+import { SITE_PATHS, siteAsset } from "./site-routes";
 import { HeroTitle } from "@/components/hero-title";
 import { ModelDiagram } from "@/components/model-diagram";
 import { ProductToolkit } from "@/components/product-toolkit";
-import { CliAuthorizePage } from "@/components/cli-authorization";
-import {
-  loadPlans,
-  formatPrice,
-  type Plan,
-  type BillingCycle,
-} from "@/lib/accounts";
-import {
-  IdentityProvider,
-  useIdentity,
-  AuthPage,
-  AuthCallback,
-  AccountPage,
-} from "@/components/accounts";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ModelGuide } from "@/components/model-guide";
 import {
@@ -24,15 +11,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  Route,
-  Outlet,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from "react-router-dom";
+import { Route, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Link, NavLink } from "@/components/navigation";
-import { ArrowRight, Check, Copy, Menu, X, ArrowUpRight } from "lucide-react";
+import { ArrowRight, Copy, Menu, X, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,7 +31,7 @@ const primaryLinks = [
   ["Product", "/product"],
   ["Model", "/model"],
   ["Ownership", "/ownership"],
-  ["Pricing", "/pricing"],
+  ["Open Source", "/open-source"],
 ];
 function CTA({
   to = "/get-started",
@@ -128,7 +109,6 @@ function Logo() {
 }
 function Header() {
   const [open, setOpen] = useState(false);
-  const { session } = useIdentity();
   const { pathname } = useLocation();
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => setOpen(false), [pathname]);
@@ -166,13 +146,6 @@ function Header() {
       </nav>
       <div className="header-actions">
         <ThemeToggle />
-        <Link
-          viewTransition
-          className="signin-link"
-          to={session ? "/account" : "/sign-in"}
-        >
-          {session ? "Your Account" : "Sign In"}
-        </Link>
         <CTA />
         <Button
           variant="ghost"
@@ -191,18 +164,13 @@ function Header() {
           className="mobile-nav"
           aria-label="Mobile navigation"
         >
-          {[
-            ...primaryLinks,
-            ["Get Started", "/get-started"],
-            [
-              session ? "Your Account" : "Sign In",
-              session ? "/account" : "/sign-in",
-            ],
-          ].map(([label, to]) => (
-            <Link viewTransition key={to} to={to}>
-              {label}
-            </Link>
-          ))}
+          {[...primaryLinks, ["Get Started", "/get-started"]].map(
+            ([label, to]) => (
+              <Link viewTransition key={to} to={to}>
+                {label}
+              </Link>
+            ),
+          )}
         </nav>
       )}
     </header>
@@ -258,12 +226,17 @@ function Footer() {
         </div>
         <div className="footer-column">
           <p>Your project</p>
-          <Link viewTransition to="/sign-up">
-            Create an Account
+          <Link viewTransition to="/open-source">
+            Open Source
           </Link>
-          <Link viewTransition to="/sign-in">
-            Sign In
-          </Link>
+          <a
+            href={
+              import.meta.env.VITE_FORGE_SOURCE_URL ||
+              "https://github.com/GreyFlames07/forge"
+            }
+          >
+            Source Code
+          </a>
           <Link viewTransition to="/privacy">
             Privacy
           </Link>
@@ -412,8 +385,8 @@ function Ownership() {
         second=""
       >
         Your repository stores the model. Your infrastructure stores run history
-        and test results. Forge’s account service manages your subscription and
-        licence.
+        and test results. Forge runs without an account, activation or
+        subscription.
       </PageHero>
       <section className="wrap first-section">
         <div className="two-columns boundary-tables">
@@ -431,11 +404,11 @@ function Ownership() {
               ],
             },
             {
-              title: "At Forge",
+              title: "Your choices",
               rows: [
-                ["Account", "Identity, subscription and CLI access"],
-                ["Subscription", "Plan, billing and renewal status"],
-                ["Installation", "Licence and product-version identifiers"],
+                ["Installation", "No account or activation required"],
+                ["Updates", "Download only when you choose to upgrade"],
+                ["Providers", "Your agent and infrastructure remain separate"],
                 ["Support", "Information you choose to share"],
               ],
             },
@@ -469,15 +442,15 @@ function Ownership() {
           items={[
             [
               "Does Forge receive my source code?",
-              "Account & billing does not require your source code, model snapshots, operational logs or deployment credentials for ordinary licence checks. Your chosen agent and infrastructure providers have their own data terms.",
+              "The local workbench reads your repository on your infrastructure. Forge has no account service or licence checks. Your chosen agent and infrastructure providers have their own data terms.",
             ],
             [
-              "Does the subscription require connectivity?",
-              "Paid features use your account licence. Connect periodically to refresh access and manage your subscription from your account.",
+              "Does Forge need an internet connection?",
+              "Installation and upgrades download release bundles. Local modeling and the dashboard do not require a Forge service. Your chosen agents and integrations may require connectivity.",
             ],
             [
               "What happens if I leave?",
-              "Your repository, scripts and customer-hosted artifacts remain yours. Your subscription governs access to paid Forge operations. Keep your repository and infrastructure available for continued access to your artifacts.",
+              "Your repository, scripts and customer-hosted artifacts remain yours. The installed software continues to run without a subscription. Keep your repository and infrastructure available for access to your artifacts.",
             ],
             [
               "Is the product certified or guaranteed secure?",
@@ -501,12 +474,26 @@ function FAQ({ items }: { items: string[][] }) {
     </Accordion>
   );
 }
-const commands: Record<string, string> = {
-  cli: "# Set up your project\n# From the folder containing both preview wheels\npython3 -m venv .venv\nsource .venv/bin/activate\npython -m pip install ./forge_product_model-*.whl ./forge_workbench_cli-*.whl\n\n# Move into your repository, then run\ncd /path/to/your/repository\nforge init\nforge doctor\nforge launch",
-  agent:
-    "# Set up your coding agent\n# First install the preview wheels using the CLI tab\n# In your repository, choose codex or claude\nforge init --agent codex\nforge doctor\nforge launch\n# Ask your agent to help build or hydrate the model",
-};
-function InstallCode({ mode }: { mode: string }) {
+function installationCommands(): Record<string, string> {
+  const installer = siteAsset("install.sh");
+  const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
+  const url = /^[A-Za-z0-9:/._%\[\]-]+$/.test(installer)
+    ? installer
+    : quote(installer);
+  return {
+    cli: `bash -o pipefail -c ${quote(`curl -fsSL ${url} | sh`)}`,
+    agent:
+      "# Set up your coding agent\n# After installing Forge, run in your repository\nforge init --agent codex\nforge doctor\nforge launch\n# Or choose --agent claude",
+  };
+}
+function InstallCode({
+  mode,
+  available,
+}: {
+  mode: string;
+  available: boolean;
+}) {
+  const commands = installationCommands();
   const [message, setMessage] = useState("");
   async function copy() {
     try {
@@ -524,6 +511,7 @@ function InstallCode({ mode }: { mode: string }) {
           variant="ghost"
           onClick={copy}
           aria-label="Copy Installation Steps"
+          disabled={mode === "cli" && !available}
         >
           <Copy size={14} />
           {message === "Copied" ? "Copied" : "Copy"}
@@ -537,6 +525,24 @@ function InstallCode({ mode }: { mode: string }) {
   );
 }
 function GetStarted() {
+  const [available, setAvailable] = useState(false);
+  const [checking, setChecking] = useState(true);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch(siteAsset("distribution.json"), {
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((value) => {
+        if (!controller.signal.aborted) setAvailable(value?.available === true);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setChecking(false);
+      });
+    return () => controller.abort();
+  }, []);
   const [method, setMethod] = useState("cli");
   return (
     <>
@@ -548,10 +554,10 @@ function GetStarted() {
           <div>
             <h3>What you’ll need</h3>
             <p>
-              Use macOS or Linux with Python 3.11 or newer, Bash and an internet
-              connection for Python dependencies. For this private preview, ask
-              the Forge maintainer for both the model and CLI wheel files and
-              place them in the same folder.
+              Use macOS or Linux with an internet connection and the standard
+              Bash, curl and archive tools. Forge includes its runtime,
+              dashboard and skills; you do not need to install Python or manage
+              package files.
             </p>
           </div>
           <Tabs value={method} onValueChange={setMethod}>
@@ -560,7 +566,7 @@ function GetStarted() {
               <TabsTrigger value="agent">Coding Agent</TabsTrigger>
             </TabsList>
             <div className="installation-panels">
-              {Object.keys(commands).map((mode) => (
+              {Object.keys(installationCommands()).map((mode) => (
                 <TabsContent
                   key={mode}
                   value={mode}
@@ -568,11 +574,39 @@ function GetStarted() {
                   inert={method !== mode}
                   aria-hidden={method !== mode}
                 >
-                  <InstallCode mode={mode} />
+                  <InstallCode mode={mode} available={available} />
                 </TabsContent>
               ))}
             </div>
           </Tabs>
+          {!available && (
+            <p role="status">
+              {checking
+                ? "Checking installer availability…"
+                : "The customer installer has not been published on this website yet."}
+            </p>
+          )}
+        </div>
+      </section>
+      <section className="wrap section setup-grid">
+        <div>
+          <Heading first="Keep Forge up to date." />
+        </div>
+        <div>
+          <p>
+            Run <code>forge upgrade</code> to install the latest verified
+            release. A failed download or runtime check leaves your working
+            version in place.
+          </p>
+          <p>
+            In each project, <code>forge update skills</code> refreshes its
+            agent guidance with conflict detection.
+          </p>
+          <p>
+            Run <code>forge uninstall</code> to remove the application. Your
+            projects, agent skills, credentials and remote workers stay in
+            place.
+          </p>
         </div>
       </section>
       <section className="wrap section setup-grid">
@@ -581,8 +615,9 @@ function GetStarted() {
         </div>
         <div>
           <p>
-            Replace the example repository path with your own and keep the
-            virtual environment active. Forge creates a <code>.forge/</code>{" "}
+            After installing, open a new terminal and enter your repository. Run{" "}
+            <code>forge init</code>, <code>forge doctor</code> and{" "}
+            <code>forge launch</code>. Forge creates a <code>.forge/</code>{" "}
             model without overwriting existing records. The dashboard opens
             locally in your browser.
           </p>
@@ -598,18 +633,6 @@ function GetStarted() {
             mappings and deployment declarations are not execution results; the
             dashboard labels missing or stale evidence.
           </p>
-        </div>
-      </section>
-      <section className="wrap section setup-grid">
-        <div>
-          <Heading first="Connect your account." />
-        </div>
-        <div>
-          <p>
-            An account and subscription are separate from setting up the local
-            workbench. The current billing integration is still being developed.
-          </p>
-          <CTA to="/sign-up">Create an Account</CTA>
         </div>
       </section>
       <section className="wrap section">
@@ -633,116 +656,29 @@ function GetStarted() {
     </>
   );
 }
-function Pricing() {
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [pricingState, setPricingState] = useState<
-    "loading" | "ready" | "error"
-  >("loading");
-  useEffect(() => {
-    let active = true;
-    loadPlans()
-      .then((value) => {
-        if (active) {
-          setPlans(value);
-          setPricingState("ready");
-        }
-      })
-      .catch(() => {
-        if (active) setPricingState("error");
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-  const [cycle, setCycle] = useState<BillingCycle>("monthly");
-  const selectedPlan = plans.find((p) => p.cycle === cycle);
+function OpenSource() {
   return (
     <>
-      <h1 className="sr-only">Pricing</h1>
-      <section className="wrap first-section pricing-layout pricing-start">
-        <div className="price-panel">
-          <Tabs
-            value={cycle}
-            onValueChange={(v) => setCycle(v as BillingCycle)}
-          >
-            <TabsList aria-label="Billing cycle">
-              <TabsTrigger value="monthly">Monthly</TabsTrigger>
-              <TabsTrigger value="annual">Annually</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <div
-            className={selectedPlan ? "price" : "price price-status"}
-            aria-live="polite"
-            aria-busy={pricingState === "loading"}
-          >
-            {selectedPlan
-              ? formatPrice(selectedPlan)
-              : pricingState === "loading"
-                ? "Loading pricing…"
-                : "Pricing unavailable"}
-            {selectedPlan && (
-              <span> / {cycle === "monthly" ? "month" : "year"}</span>
-            )}
-          </div>
+      <PageHero first="Open source." second="Run it on your terms.">
+        Forge is free to use under the MIT licence. Install the CLI, agent
+        skills and dashboard without an account, activation or subscription.
+      </PageHero>
+      <section className="wrap section first-section two-columns">
+        <div>
+          <Heading first="Your repository. Your infrastructure." />
           <p>
-            {cycle === "monthly" ? "Billed monthly." : "Billed annually."}
-            <br />
-            Final taxes and total are shown at checkout.
+            Keep your model, evidence and execution history with your project.
+            Local use does not depend on a Forge account service.
           </p>
-          <CTA to={`/sign-up?cycle=${cycle}`}>Get Started</CTA>
+          <CTA />
         </div>
-        <div className="price-includes">
-          <h3>Included with your account</h3>
-          {[
-            "Agent-maintained architecture and decisions",
-            "CLI and agent workflow guidance",
-            "Local project workbench",
-            "Revision-linked verification evidence",
-            "Project environments and delivery history",
-          ].map((x) => (
-            <p key={x}>
-              <Check size={16} />
-              {x}
-            </p>
-          ))}
+        <div>
+          <h3>Your operating costs</h3>
+          <p>
+            Your coding agent, CI and hosting providers have their own terms and
+            costs. Forge does not bill you for projects or installations.
+          </p>
         </div>
-      </section>
-      <section className="wrap section">
-        <Heading first="What’s included" />
-        <div className="two-columns">
-          <div>
-            <h3>The Forge subscription</h3>
-            <p>
-              A subscription to Forge for your account. Your code, models and
-              execution stay on your own infrastructure.
-            </p>
-          </div>
-          <div>
-            <h3>Your operating costs</h3>
-            <p>
-              Your agent, CI and hosting are billed separately by your
-              providers.
-            </p>
-          </div>
-        </div>
-      </section>
-      <section className="wrap section">
-        <FAQ
-          items={[
-            [
-              "How do I subscribe?",
-              "Create an account, choose monthly or annual billing, and complete checkout. Manage your subscription from your account.",
-            ],
-            [
-              "What about an agency or several projects?",
-              "Use Forge across your projects with one account subscription. The price does not depend on how many projects you work on.",
-            ],
-            [
-              "What happens on cancellation?",
-              "Cancellation stops renewal. Your code and customer-hosted artifacts remain yours; access to paid operations follows your subscription term.",
-            ],
-          ]}
-        />
       </section>
     </>
   );
@@ -867,7 +803,7 @@ function ScrollAndTitle() {
 }
 export default function App() {
   return (
-    <IdentityProvider>
+    <>
       <ScrollAndTitle />
       <a className="skip-link" href="#main">
         Skip to Content
@@ -877,28 +813,22 @@ export default function App() {
         <Outlet />
       </main>
       <Footer />
-    </IdentityProvider>
+    </>
   );
 }
 
 export const pageRoutes = (
   <>
-    <Route path="/" element={<Home />} />
-    <Route path="/product" element={<Product />} />
-    <Route path="/model" element={<Model />} />
-    <Route path="/ownership" element={<Ownership />} />
-    <Route path="/get-started" element={<GetStarted />} />
-    <Route path="/pricing" element={<Pricing />} />
-    <Route path="/sign-up" element={<AuthPage key="signup" />} />
-    <Route path="/auth/callback" element={<AuthCallback />} />
-    <Route path="/sign-in" element={<AuthPage key="signin" signIn />} />
-    <Route path="/account" element={<AccountPage />} />
-    <Route path="/workspaces" element={<AccountPage />} />
-    <Route path="/cli/authorize" element={<CliAuthorizePage />} />
+    <Route path={SITE_PATHS.home} element={<Home />} />
+    <Route path={SITE_PATHS.product} element={<Product />} />
+    <Route path={SITE_PATHS.model} element={<Model />} />
+    <Route path={SITE_PATHS.ownership} element={<Ownership />} />
+    <Route path={SITE_PATHS.install} element={<GetStarted />} />
+    <Route path={SITE_PATHS.source} element={<OpenSource />} />
     {Object.keys(info).map((kind) => (
       <Route key={kind} path={`/${kind}`} element={<Info kind={kind} />} />
     ))}
-    <Route path="/support" element={<Support />} />
+    <Route path={SITE_PATHS.support} element={<Support />} />
     <Route
       path="*"
       element={
@@ -918,18 +848,18 @@ export const pageRoutes = (
 // @forge:component
 // id: commercial_site
 // name: Commercial Site
-// description: Route public product, pricing, installation and account pages; the support form remains
+// description: Route public product, open-source and installation pages; the support form remains
 //   a local prototype.
 // container: container:commercial_browser
 // responsibilities:
-// - Route public product, pricing, installation and account pages; the support form remains a local
+// - Route public product, open-source and installation pages; the support form remains a local
 //   prototype.
 // @forge:end
 
 // @forge:code
 // id: route_commercial_site
 // name: Route Commercial Site
-// description: Render public product, pricing and installation routes plus account navigation; support
+// description: Render public product, open-source and installation routes without accounts; support
 //   submissions use a local mock.
 // component: component:commercial_site
 // @forge:end

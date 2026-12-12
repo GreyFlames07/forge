@@ -11,7 +11,8 @@ const labels: Record<string,string> = {
 // @forge:code
 // id: show_worker_checkout_status
 // name: Show Worker Checkout Status
-// description: Identify the actual served checkout and its last fetched remote state, explaining
+// description: Identify the actual served checkout in the shared header's connection popover,
+//   showing its last fetched remote state and explaining
 //   pending updates without conflating agent task branches with the worker's model checkout.
 // component: component:dashboard_workbench
 // @forge:end

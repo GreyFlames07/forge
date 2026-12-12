@@ -9,7 +9,6 @@
     "test": "vitest run",
     "preview": "vite preview --host 127.0.0.1",
     "format:check": "prettier --check src vite.config.ts",
-    "server": "tsx server/index.ts",
     "db:migrate": "tsx server/migrate.ts",
     "typecheck": "tsc --noEmit",
     "test:integration": "node server/test-integration.mjs",
@@ -17,7 +16,9 @@
     "dev:local": "node scripts/dev-local.mjs",
     "check:ready": "tsx server/preflight.ts",
     "dev:webhooks": "node scripts/dev-webhooks.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "build:pages": "npm run build",
+    "test:static": "node scripts/check-static-site.mjs"
   },
   "dependencies": {
     "@stripe/react-stripe-js": "^7.0.1",
@@ -62,5 +63,6 @@
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "license": "MIT"
 }

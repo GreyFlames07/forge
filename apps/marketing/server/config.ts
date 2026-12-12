@@ -86,6 +86,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv) {
     }
   }
   return {
+    releaseDirectory: env.FORGE_RELEASE_DIRECTORY?.trim() || undefined,
     entitlementPrivateKey: env.ENTITLEMENT_PRIVATE_KEY,
     entitlementKeyId: env.ENTITLEMENT_KEY_ID,
     origin: origin.origin,
@@ -104,8 +105,8 @@ export function configFromEnv(env: NodeJS.ProcessEnv) {
 }
 export type Config = Omit<
   ReturnType<typeof configFromEnv>,
-  "entitlementPrivateKey" | "entitlementKeyId"
-> & { entitlementPrivateKey?: string; entitlementKeyId?: string };
+  "entitlementPrivateKey" | "entitlementKeyId" | "releaseDirectory"
+> & { entitlementPrivateKey?: string; entitlementKeyId?: string; releaseDirectory?: string };
 
 // @forge:code
 // id: validate_commercial_configuration

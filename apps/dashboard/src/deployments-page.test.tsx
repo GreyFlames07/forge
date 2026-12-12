@@ -5,7 +5,7 @@ import { rememberModel } from './model-cache';
 import { deploymentModel } from './deployment-model';
 import { loadSnapshot } from './snapshot-provider';
 import type { Snapshot } from './data';
-vi.mock('./deployment-graph',()=>({DeploymentGraph:()=>null,deploymentGraph:(snapshot:Snapshot)=>({targets:deploymentModel(snapshot).targets})}));
+vi.mock('./deployment-graph',async importOriginal=>({...await importOriginal<typeof import('./deployment-graph')>(),DeploymentGraph:()=>null,deploymentGraph:(snapshot:Snapshot)=>({targets:deploymentModel(snapshot).targets})}));
 vi.mock('./snapshot-provider',()=>({loadSnapshot:vi.fn()}));
 function fixture():Snapshot {
  const check={id:'readiness',kind:'http',path:'/readyz',stale_after_seconds:2};
@@ -21,7 +21,8 @@ it('updates individual results to stale without refreshing the snapshot',async()
  expect(screen.getByText('Healthy')).toBeVisible();
  await act(async()=>{vi.advanceTimersByTime(3000);});
  expect(screen.getByText('Healthy · Stale')).toBeVisible();
- expect(screen.getByText(/Last checked 3s ago/)).toBeVisible();
+ expect(screen.getAllByText(/Last checked 3s ago/)).toHaveLength(2);
+ for(const time of screen.getAllByText(/Last checked 3s ago/)) expect(time).toBeVisible();
 });
 it('runs local checks then reloads evidence',async()=>{
  rememberModel(fixture());

@@ -876,6 +876,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       );
     });
 
+    // @forge:test_case
+    // id: commercial_cli_rotation_and_replay
+    // symbol: pairs the website identity, rotates refresh credentials, blocks replay and revokes sessions
+    // name: CLI credential rotation and replay rejection
+    // description: Approve a device through the real API and disposable PostgreSQL,
+    //   rotate its credentials, reject reused refresh tokens and deny revoked access.
+    //   The external identity provider is substituted.
+    // verifies:
+    // - criterion: criterion:flow_authorize_cli_07_behavior
+    //   description: Assert device approval, refresh rotation, replay rejection and
+    //     session revocation through HTTP with durable database state.
+    // @forge:end
     it("pairs the website identity, rotates refresh credentials, blocks replay and revokes sessions", async () => {
       const device = (
         await request(app)

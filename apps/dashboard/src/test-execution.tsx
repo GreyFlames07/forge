@@ -32,11 +32,11 @@ export function TestExecution({snapshot, testCase}: {snapshot:Snapshot;testCase:
   </section>;
 }
 
-export function ExecutionSummary({snapshot, ids, inspect}: {snapshot:Snapshot;ids?:string[];inspect:(id:string)=>void}) {
+export function ExecutionSummary({snapshot, ids, inspect, label='Latest linked results'}: {snapshot:Snapshot;ids?:string[];inspect:(id:string)=>void;label?:string}) {
   const counts = executionCounts(snapshot, ids);
   const failed = [...new Map(counts.records.filter(record=>['failed','error'].includes(record.status)).map(record=>[record.test_case,record])).values()];
   if (!counts.records.length) return <p className="text-xs text-muted-foreground">No execution results</p>;
-  return <details className="shrink-0 rounded border px-3 py-2 text-xs"><summary className="cursor-pointer">Latest linked results · {counts.passed} passed · {counts.failed} failed · {counts.skipped} skipped{counts.groups > 0 && ` · ${counts.groups} failing groups`}{counts.stale && ' · Source changed'}</summary>
+  return <details className="shrink-0 rounded border px-3 py-2 text-xs"><summary className="cursor-pointer">{label} · {counts.passed} passed · {counts.failed} failed · {counts.skipped} skipped{counts.groups > 0 && ` · ${counts.groups} failing groups`}{counts.stale && ' · Source changed'}</summary>
     <p className="my-2 text-muted-foreground">Latest result per test group. Saved results remain visible while tests run. {new Date(counts.records[0].completed_at).toLocaleString()}</p>
     {failed.map(record=><button key={record.test_case} className="mr-3 block py-1 text-left text-destructive underline" onClick={()=>inspect(record.test_case)}>{record.test_case.replace('test_case:','')} · inspect failures</button>)}
   </details>;

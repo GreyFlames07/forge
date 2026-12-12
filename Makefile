@@ -86,8 +86,8 @@ cli-lint:
 	$(CLI_PYTHON) scripts/sync_skill_model_reference.py --check
 	$(CLI_BIN)/ruff check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/sync_skill_model_reference.py
 	$(CLI_BIN)/ruff format --check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/sync_skill_model_reference.py
-	$(CLI_BIN)/ruff check --config packages/cli/pyproject.toml scripts/prepare_release.py
-	$(CLI_BIN)/ruff format --check --config packages/cli/pyproject.toml scripts/prepare_release.py
+	$(CLI_BIN)/ruff check --config packages/cli/pyproject.toml scripts/prepare_release.py scripts/build_customer_release.py scripts/fetch_pages_release.py
+	$(CLI_BIN)/ruff format --check --config packages/cli/pyproject.toml scripts/prepare_release.py scripts/build_customer_release.py scripts/fetch_pages_release.py
 cli-typecheck:
 	MYPYPATH=packages/model/src $(CLI_BIN)/mypy --config-file packages/cli/pyproject.toml packages/cli/src
 cli-assets:

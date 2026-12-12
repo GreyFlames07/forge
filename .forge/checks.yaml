@@ -37,8 +37,7 @@
         "npm",
         "--prefix",
         "apps/marketing",
-        "run",
-        "test:integration"
+        "test"
       ]
     },
     "marketing-build": {
@@ -127,6 +126,26 @@
         "pytest",
         "packages/cli/tests/test_cold_recovery_e2e.py",
         "-q"
+      ],
+      "timeout_seconds": 600
+    },
+    "customer-install-e2e": {
+      "kind": "integration",
+      "command": [
+        "packages/cli/.venv/bin/forge",
+        "test",
+        "--install"
+      ],
+      "timeout_seconds": 1800
+    },
+    "marketing-static": {
+      "kind": "integration",
+      "command": [
+        "npm",
+        "--prefix",
+        "apps/marketing",
+        "run",
+        "test:static"
       ],
       "timeout_seconds": 600
     }

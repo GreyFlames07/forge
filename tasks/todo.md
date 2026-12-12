@@ -1,5 +1,13 @@
 # Forge repository layout
 
+## Ostire onboarding readiness — 9 December 2026
+
+The current gates are in `.forge/knowledge/onboarding-readiness.md`; dated evidence
+is recorded there by reference to the readiness report and private native logs.
+Local onboarding, private remote-worker acceptance and public commercial launch are
+separate gates. Historical scaffold and verification notes below retain their dates
+and must not be read as current product status.
+
 ## Self-maintenance remedies — 30 November 2026
 
 - [x] Record agreed scope, customer-owned CLI-agent runner, environment deployment-mode toggle, real verification and maintainer approval boundaries in `.forge/specifications/self_maintenance.md`.

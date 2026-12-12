@@ -9,11 +9,9 @@ def render(repository: Path) -> str:
     source = (repository / "packages/cli/README.md").read_text()
     usage = source.split("## Named scripts\n", 1)[1].split("## Scripts, evidence", 1)[0]
     boundary = source.split("## Project and dashboard behavior\n", 1)[1].split(
-        "## Commercial integration boundary", 1
+        "## Open-source operation and project identity", 1
     )[0]
-    accounts = source.split("## Website accounts and project identity\n", 1)[1].split(
-        " See [licensing contract]", 1
-    )[0]
+    accounts = source.split("## Open-source operation and project identity\n", 1)[1]
     return (
         "# Forge CLI reference\n\n"
         "Generated from packages/cli/README.md by scripts/sync_skill_cli_reference.py. "
@@ -23,7 +21,7 @@ def render(repository: Path) -> str:
         + usage
         + "## Project and dashboard behavior\n"
         + boundary
-        + "## Website accounts and project identity\n"
+        + "## Open-source operation and project identity\n"
         + accounts.rstrip()
         + "\n"
     )

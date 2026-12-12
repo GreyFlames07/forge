@@ -3,6 +3,7 @@ import { WorkPage } from "./work-page";
 import { OverviewPage } from "./overview-page";
 import { useHeaderTransition } from "./use-header-transition";
 import { HeaderActions } from "./header-actions";
+import { GitHubConnection } from "./github-connection";
 import { OutlineModelInformation } from "./model-evidence";
 import { useURLValue } from "./url-state";
 import { lazy, Suspense, useDeferredValue, useEffect, useState } from "react";
@@ -92,7 +93,8 @@ function OutlineNavigation({
 // @forge:code
 // id: render_workbench
 // name: Render Workbench
-// description: Route model views and explicit product outlines, preserve URL selections and manage appearance.
+// description: Route model views and explicit product outlines, preserve URL selections,
+//   manage appearance and retain shared GitHub/checkout controls across pages.
 // component: component:dashboard_workbench
 // symbol: App
 // @forge:end
@@ -257,16 +259,17 @@ export default function App() {
         <SidebarRail />
       </Sidebar>
       <SidebarInset className="min-w-0">
-        <header data-tools-exiting={headerTransition.exiting || undefined} className="dashboard-header sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b bg-background px-4">
+        <header data-tools-exiting={headerTransition.exiting || undefined} className="dashboard-header sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-3 lg:gap-3 lg:px-4">
           <SidebarTrigger />
           <Separator
             orientation="vertical"
             className="data-[orientation=vertical]:h-4"
           />
-          <h1 className="shrink-0 text-lg font-medium">{page.name}</h1>
+          <h1 title={page.name} className="min-w-0 truncate text-lg font-medium">{page.name}</h1>
           <HeaderActions onHost={setHeaderActions} requestedPage={pageName}>
             {!["Work", "Overview", "Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Testing & validation", "Test results", "Deployments"].includes(page.name) && <OutlineModelInformation  />}
           </HeaderActions>
+          <GitHubConnection />
         </header>
         <main ref={pageRoot}
           className={`min-w-0 ${page.name === "Supporting documents" ? "documents-page" : "p-4 md:p-6"} ${["Work", "Overview", "Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Testing & validation", "Test results", "Deployments"].includes(page.name) ? "context-page" : ""}`}

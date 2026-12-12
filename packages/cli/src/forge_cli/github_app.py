@@ -15,7 +15,7 @@ import jwt
 from .common import CliError
 from .file_records import locked, read, write
 from .github_auth import origin
-from .services import NoRedirect
+from .http import NoRedirect
 
 CONFIG = Path("/var/lib/forge/config/github-app.json")
 KEY = Path("/var/lib/forge/config/github-app.pem")

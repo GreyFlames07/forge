@@ -7,9 +7,10 @@ import {
 } from "react-router-dom";
 import App, { pageRoutes } from "./App";
 import "./index.css";
-const router = createBrowserRouter([
-  { element: <App />, children: createRoutesFromElements(pageRoutes) },
-]);
+const router = createBrowserRouter(
+  [{ element: <App />, children: createRoutesFromElements(pageRoutes) }],
+  { basename: import.meta.env.BASE_URL },
+);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

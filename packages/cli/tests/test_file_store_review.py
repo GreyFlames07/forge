@@ -13,12 +13,16 @@ from forge_cli.work import WorkStore
 
 # @forge:test_case
 # id: independent_raw_record_migration
+# symbol: test_session_retry_repairs_tombstone_before_archive
 # name: Independent Raw Record Migration
 # description: Interrupt migration and request reservations, retain legacy bytes, and verify
 #   direct-edit conflicts, replay protection and symlink rejection against real files.
 # verifies:
 # - criterion: criterion:portable_work_records
 #   description: Preserve records and duplicate protection through migration and archival.
+# - criterion: criterion:maintenance_json_authority
+#   description: Repair an interrupted JSON request reservation and retain replay protection
+#     after its session record is archived.
 # @forge:end
 def test_session_retry_repairs_tombstone_before_archive(tmp_path: Path) -> None:
     """A crash after session write must not permit replay following later archival."""
@@ -61,6 +65,16 @@ def test_symlink_record_directory_cannot_read_or_write_outside(tmp_path: Path) -
     assert json.loads(secret.read_text()) == {"private": True}
 
 
+# @forge:test_case
+# id: interrupted_json_migration_preservation
+# symbol: test_interrupted_migration_resumes_without_changing_original
+# name: Interrupted JSON migration preservation
+# description: Interrupt the completion-marker write while migrating a populated SQLite
+#   store, then resume into JSON and verify the original bytes and ticket are preserved.
+# verifies:
+# - criterion: criterion:maintenance_json_authority
+#   description: An interrupted migration retains its original data and resumes safely.
+# @forge:end
 def test_interrupted_migration_resumes_without_changing_original(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -2,9 +2,9 @@ schema_version: 1.0.0
 system:
   id: forge_model
   name: Forge Workbench
-  purpose: Maintain project documentation and operations with individual accounts and subscriptions.
-  boundary: Model engine, CLI, local dashboard and commercial website/API. Supabase identity/Postgres
-    and Stripe are managed dependencies; customer source and runtime evidence remain customer-owned.
+  purpose: Maintain project documentation and operations as an open-source workbench without accounts or subscriptions.
+  boundary: Model engine, CLI, customer-owned dashboard and static public website. GitHub Pages and Releases host
+    public product files; no active Forge account or commercial service is required.
   actors:
   - id: developer
     name: Developer
@@ -25,15 +25,13 @@ system:
   - id: operator
     name: Repository Operator
     kind: person
-    role: Prepare releases, apply commercial migrations and configure local development or GitHub App
-      registration.
+    role: Prepare releases, apply commercial migrations and configure local development or GitHub App registration.
   external_systems:
   - id: supabase
     name: Supabase
     description: Verified user identity and private commercial Postgres storage.
     purpose: Verified user identity and private commercial Postgres storage.
-    interaction: Server-verified HTTPS API calls; private verified-TLS PostgreSQL for durable commercial
-      state.
+    interaction: Server-verified HTTPS API calls; private verified-TLS PostgreSQL for durable commercial state.
   - id: stripe
     name: Stripe
     description: Hosted payment collection and authoritative account subscription state.
@@ -44,3 +42,13 @@ system:
     description: Customer-owned source repositories and pull request delivery.
     purpose: Store and review customer-owned source changes.
     interaction: Developers and coding agents use GitHub for repository delivery.
+  - id: github_pages
+    name: GitHub Pages
+    description: Static public website and installation bootstrap hosting.
+    purpose: Serve public product pages without a Forge application server.
+    interaction: HTTPS requests for prebuilt HTML, scripts, styles and release metadata.
+  - id: github_releases
+    name: GitHub Releases
+    description: Published native installer archives and three-line platform manifests.
+    purpose: Distribute stable versioned Forge runtime bundles without customer accounts.
+    interaction: Public HTTPS downloads through stable latest-release asset links and signed asset redirects.

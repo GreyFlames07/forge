@@ -106,7 +106,8 @@ def symbol_names(text: str) -> set[str]:
 # @forge:code
 # id: extract_model
 # name: Extract Model
-# description: Read central YAML, Markdown and source comment records.
+# description: Read central YAML, Markdown and source comment records, resolving equivalent
+#   relative source roots consistently for discovery and architectural ownership.
 # component: component:model_engine
 # symbol: extract
 # @forge:end
@@ -197,10 +198,13 @@ def extract(repository: Repository, annotation_cache: dict[str, Any] | None = No
     roots: dict[str, list[str]] = {}
     for container in model["container"]:
         for root in container["source_roots"]:
-            roots.setdefault(root.rstrip("/"), []).append(f"container:{container['id']}")
+            owners = roots.setdefault(str(PurePosixPath(root)), [])
+            owner = f"container:{container['id']}"
+            if owner not in owners:
+                owners.append(owner)
     for a in roots:
         for b in roots:
-            if a != b and b.startswith(a + "/"):
+            if a != b and (a == "." or b.startswith(a + "/")):
                 problem("ambiguous_roots", f"Overlapping source roots: {a}, {b}", a)
         if len(roots[a]) > 1:
             problem("ambiguous_roots", f"Several containers own {a}", a)
@@ -235,7 +239,7 @@ def extract(repository: Repository, annotation_cache: dict[str, Any] | None = No
             owners = [
                 owner
                 for root, values in roots.items()
-                if path.startswith(root + "/")
+                if root == "." or path.startswith(root + "/")
                 for owner in values
             ]
             if not blocks:
@@ -312,7 +316,7 @@ def extract(repository: Repository, annotation_cache: dict[str, Any] | None = No
             matching = [
                 container
                 for root, values in roots.items()
-                if path.startswith(root + "/")
+                if root == "." or path.startswith(root + "/")
                 for container in values
             ]
             if owner and owner not in matching:

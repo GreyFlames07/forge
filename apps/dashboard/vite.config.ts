@@ -17,5 +17,7 @@ export default defineConfig(({ mode }) => ({
       allow: [fileURLToPath(new URL(".", import.meta.url))],
     },
   },
-  test: { include: ["src/**/*.test.{ts,tsx}"], environment: "jsdom", setupFiles: ["./src/test-setup.ts"] },
+  // Each jsdom file creates a browser-like environment. Bound local and CI work
+  // rather than spawning one process per host core and timing out typing journeys.
+  test: { maxWorkers: 1, include: ["src/**/*.test.{ts,tsx}"], environment: "jsdom", setupFiles: ["./src/test-setup.ts"] },
 }));

@@ -202,7 +202,7 @@ it('places project actions in the shared page header', async()=>{
   header.remove();
 });
 
-it('starts GitHub reconnect through the protected Work API and shows pending instructions',async()=>{
+it('leaves GitHub and checkout controls to the shared header',async()=>{
   let github={state:'auth_required',reason:'GitHub sign-in required',user_code:''};
   const checkout={mode:'cloud',branch:'main',commit:'1234567890abcdef',tracking_branch:'main',remote_commit:null,state:'auth_required',reason:'GitHub sign-in required',dirty:false,last_checked:null};
   const fetcher=vi.fn(async(_url,options)=>{
@@ -211,10 +211,9 @@ it('starts GitHub reconnect through the protected Work API and shows pending ins
     return {ok:true,json:async()=>({tickets:[],launches:[],connectors:[],checkout:{...checkout,github}})};
   });
   vi.stubGlobal('fetch',fetcher);render(<WorkPage/>);
-  await userEvent.click(await screen.findByRole('button',{name:'Reconnect GitHub'}));
-  expect(await screen.findByLabelText('GitHub device code')).toHaveTextContent('ABCD-1234');
-  const call=fetcher.mock.calls.find(([,options])=>options?.body&&JSON.parse(options.body).action==='github_login');
-  expect(call?.[1].headers['X-Forge-Observe']).toBe('1');
+  await waitFor(()=>expect(screen.queryByText('Loading tickets…')).not.toBeInTheDocument());
+  expect(screen.queryByRole('region',{name:'Checkout status'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Reconnect GitHub'})).not.toBeInTheDocument();
 });
 
 // @forge:test_case

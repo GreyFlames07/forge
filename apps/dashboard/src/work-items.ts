@@ -22,11 +22,12 @@ const label = (state: string) => state.replaceAll('_', ' ');
 // id: assemble_work_queue
 // name: Assemble Work Queue
 // description: Combine authored tickets, detected incidents and retained proposals without duplicate
-//   incident/review cards; keep uncertain agents and unverified completion visible for attention.
+//   incident/review cards; use documented component names, keeping uncertain agents and
+//   unverified completion visible for attention.
 // component: component:dashboard_workbench
 // symbol: workItems
 // @forge:end
-export function workItems(work: WorkState, maintenance: MaintenanceState | null, revision: string | null): WorkItem[] {
+export function workItems(work: WorkState, maintenance: MaintenanceState | null, revision: string | null, recordNames: ReadonlyMap<string,string> = new Map()): WorkItem[] {
   const items: WorkItem[] = work.tickets.map(row => {
     const t = row.ticket;
     const run = work.launches.filter(run => run.ticket === t.id).sort((a, b) => b.updated - a.updated)[0];
@@ -50,7 +51,7 @@ export function workItems(work: WorkState, maintenance: MaintenanceState | null,
     else if (incident.dispatch === 'running' && maintenance?.runner.state === 'running') group = 'working';
     // Observed symptom recovery is separate from a verified production repair.
     if (incident.observed_recovered_at && group === 'attention' && incident.state !== 'blocked') group = 'recovery';
-    items.push({key: `incident:${incident.id}`, id: incident.id, title: proposal?.label ?? incident.review?.finding ?? `${incident.component} · ${label(incident.state)}`,
+    items.push({key: `incident:${incident.id}`, id: incident.id, title: proposal?.label ?? incident.review?.finding ?? `${recordNames.get(incident.component) ?? incident.component} · ${label(incident.state)}`,
       kind: 'incident', group, state: label(incident.state), detail: incident.detail ?? incident.review?.finding ?? 'Inspect observations and verification before taking action.',
       environment: incident.environment, updated: Date.parse(incident.updated_at ?? incident.created_at ?? '') / 1000 || 0,
       priority: 0, incident, proposal});

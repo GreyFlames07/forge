@@ -124,10 +124,13 @@ subprocess.run(command(p,['codex','--version']),check=True)
     execFileSync('git',['-C',root,'commit','-m','test: publish clean cloud update'],{stdio:'pipe'});
     execFileSync('git',['-C',root,'push','origin','main'],{stdio:'pipe'});
     const published=execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+    // The shared connection popover exposes sync from any dashboard page.
+    await page.getByRole('button',{name:'GitHub connection',exact:true}).click();
     // No manual check: prove the supervised worker polls without a client push callback.
     await expect(page.getByRole('region',{name:'Checkout status'})).toContainText(published.slice(0,8),{timeout:90000});
     await expect(page.getByRole('region',{name:'Checkout status'})).toContainText('Up to date');
     await expect(page.getByRole('region',{name:'Checkout status'})).toContainText('Branch main');
+    await page.keyboard.press('Escape');
     expect(docker('exec','--user','forge',resource,'git','-C','/var/lib/forge/work/project','rev-parse','HEAD')).toBe(published);
     expect((await (await request.get(new URL('/forge-model.json',first.url).href)).json()).source.revision).toBe(published);
     await page.getByRole('button',{name:'New ticket',exact:true}).click();
@@ -143,10 +146,12 @@ subprocess.run(command(p,['codex','--version']),check=True)
     execFileSync('git',['-C',root,'add','README.md'],{stdio:'pipe'});
     execFileSync('git',['-C',root,'commit','-m','test: preserve dirty worker'],{stdio:'pipe'});
     execFileSync('git',['-C',root,'push','origin','main'],{stdio:'pipe'});
+    await page.getByRole('button',{name:'GitHub connection',exact:true}).click();
     await page.getByRole('button',{name:'Check for updates',exact:true}).click();
     const secondPublished=execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
     await expect(page.getByRole('region',{name:'Checkout status'})).toContainText(secondPublished.slice(0,8));
     await expect(page.getByRole('region',{name:'Checkout status'})).toContainText('Up to date');
+    await page.keyboard.press('Escape');
     expect(docker('exec','--user','forge',resource,'git','-C','/var/lib/forge/work/project','rev-parse','HEAD')).toBe(secondPublished);
     expect(docker('exec','--user','forge',resource,'git','-C','/var/lib/forge/work/project','status','--porcelain')).toBe('');
     await page.screenshot({path:info.outputPath('cloud-work.png'),fullPage:true});
@@ -248,6 +253,7 @@ test('GitHub device login is shared between cloud launch and Work without creden
     const repeated=await request.post(authUrl,{headers:{Origin:base,'X-Forge-Observe':'1'},data:{action:'github_login'}});
     expect((await repeated.json()).github.user_code).toBe(first.github.user_code);
     await page.goto(first.url);
+    await page.getByRole('button',{name:'GitHub connection',exact:true}).click();
     await expect(page.getByLabel('GitHub device code')).toHaveText(first.github.user_code);
     await expect(page.getByRole('link',{name:'Open GitHub'})).toHaveAttribute('href','https://github.com/login/device');
     await expect(page.getByRole('button',{name:'GitHub sign-in pending'})).toBeDisabled();

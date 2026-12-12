@@ -1,0 +1,65 @@
+#!/bin/sh
+# Forge customer bootstrap. The website renders the trusted release source below.
+set -eu
+source_url=@FORGE_RELEASE_SOURCE@
+root=${FORGE_INSTALL_ROOT:-"$HOME/.local/share/forge/app"}
+bins=${FORGE_BIN_DIR:-"$HOME/.local/bin"}
+fail() { printf '%s\n' "Forge install: $*" >&2; exit 1; }
+[ -n "$HOME" ] && [ -d "$HOME" ] || fail 'HOME must name an existing directory.'
+for tool in curl tar gzip uname mktemp sed grep wc tr rm mkdir; do command -v "$tool" >/dev/null 2>&1 || fail "Required system tool missing: $tool"; done
+case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) fail 'Forge currently supports macOS and Linux.' ;; esac
+case "$(uname -m)" in arm64|aarch64) arch=arm64 ;; x86_64|amd64) arch=x86_64 ;; *) fail 'Unsupported CPU architecture.' ;; esac
+if [ "$os" = linux ] && command -v ldd >/dev/null 2>&1; then
+  case "$(ldd --version 2>&1 || true)" in
+    *musl*) fail 'Forge requires glibc Linux; musl/Alpine is not supported.' ;;
+  esac
+fi
+platform=$os-$arch
+work=$(mktemp -d "${TMPDIR:-/tmp}/forge-install.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT HUP INT TERM
+fetch() {
+  case "$source_url" in
+    https://*) curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 15 --max-time 600 "$1" -o "$2" ;;
+    http://127.0.0.1:*|http://localhost:*)
+      # Development/test redirects must remain on explicit loopback HTTP endpoints.
+      location=$1
+      redirects=0
+      while :; do
+        printf '%s\n' "$location" | LC_ALL=C grep -Eq '^http://(127[.]0[.]0[.]1|localhost):[0-9]+(/[^[:space:]@]*)?$' || fail 'Unsafe loopback release redirect.'
+        redirect=$(curl --proto '=http' -fsS --connect-timeout 15 --max-time 600 --write-out '%{redirect_url}' "$location" -o "$2") || return 1
+        [ -n "$redirect" ] || return 0
+        redirects=$((redirects + 1))
+        [ "$redirects" -lt 5 ] || fail 'Too many release redirects.'
+        location=$redirect
+      done ;;
+    *) fail 'The website must configure an HTTPS release source.' ;;
+  esac
+}
+printf '%s\n' "Installing Forge for $platform..."
+fetch "$source_url/$platform.txt" "$work/release.txt" || fail "No release available for $platform. Your installation has not been changed."
+[ "$(wc -c < "$work/release.txt" | tr -d ' ')" -le 4096 ] || fail 'Invalid release manifest.'
+[ "$(wc -l < "$work/release.txt" | tr -d ' ')" -eq 3 ] || fail 'Invalid release manifest.'
+version=$(sed -n '1p' "$work/release.txt")
+[ "${#version}" -le 64 ] || fail 'Invalid release version.'
+file=$(sed -n '2p' "$work/release.txt")
+sha=$(sed -n '3p' "$work/release.txt")
+printf '%s\n' "$version" | LC_ALL=C grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || fail 'Invalid release version.'
+[ "$file" = "forge-$version-$platform.tar.gz" ] || fail 'Invalid release archive name.'
+[ "${#sha}" -eq 64 ] || fail 'Invalid release checksum.'
+case "$sha" in *[!a-f0-9]*) fail 'Invalid release checksum.' ;; esac
+fetch "$source_url/$file" "$work/bundle.tar.gz" || fail 'Release download failed. Existing Forge is unchanged.'
+if command -v sha256sum >/dev/null 2>&1; then actual=$(sha256sum "$work/bundle.tar.gz");
+elif command -v shasum >/dev/null 2>&1; then actual=$(shasum -a 256 "$work/bundle.tar.gz");
+else fail 'A SHA-256 system tool is required (shasum or sha256sum).'; fi
+actual=${actual%% *}
+[ "$actual" = "$sha" ] || fail 'Release checksum mismatch. Existing Forge is unchanged.'
+# Publisher-controlled archives are checksummed before extraction or code execution.
+tar -tzf "$work/bundle.tar.gz" > "$work/paths"
+if LC_ALL=C grep -Eq '(^/|(^|/)\.\.(/|$))' "$work/paths"; then fail 'Unsafe release archive paths.'; fi
+mkdir "$work/payload"
+tar -xzf "$work/bundle.tar.gz" -C "$work/payload"
+[ -x "$work/payload/runtime/bin/python3" ] || fail 'Release does not contain its runtime.'
+"$work/payload/runtime/bin/python3" -I -c 'from forge_cli.installation import main; main()' \
+  --payload "$work/payload" --root "$root" --bin "$bins" --home "$HOME" \
+  --source "$source_url" --version "$version" --platform "$platform" --sha256 "$sha"
+printf '\n%s\n' 'Next: open a new terminal, enter your project, then run forge init and forge launch.'

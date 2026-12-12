@@ -40,20 +40,6 @@ def parser() -> argparse.ArgumentParser:
     )
     top.add_argument("--version", action="version", version=f"forge {__version__}")
     sub = top.add_subparsers(dest="command", required=True)
-    login = child(sub, "login", "Link your human account through device pairing")
-    login.add_argument("--server", help="Account website origin; remembered after first login")
-    login.add_argument("--no-browser", action="store_true")
-    child(sub, "logout", "Clear human login credentials")
-    for name in ("activate", "deactivate"):
-        activate = child(sub, name, f"{name.title()} this installation")
-        activate.add_argument("--headless", action="store_true")
-        activate.add_argument("--token-stdin", action="store_true")
-    license_parser = child(sub, "license", "Inspect or refresh signed entitlement")
-    license_sub = license_parser.add_subparsers(dest="action", required=True)
-    child(license_sub, "status", "Show cached entitlement status")
-    refresh = child(license_sub, "refresh", "Refresh installation entitlement")
-    refresh.add_argument("--headless", action="store_true")
-    refresh.add_argument("--token-stdin", action="store_true")
     init = child(sub, "init", "Initialize .forge and agent integration without overwriting files")
     init.add_argument("path", nargs="?", type=Path)
     init.add_argument("--agent", action="append", choices=["codex", "claude"])
@@ -101,6 +87,8 @@ def parser() -> argparse.ArgumentParser:
     app.add_argument("--installation-id", required=True)
     app.add_argument("--private-key", required=True, type=Path)
     child(sub, "doctor", "Diagnose configuration, binaries, model and connectivity")
+    child(sub, "upgrade", "Upgrade a website-managed Forge installation")
+    child(sub, "uninstall", "Remove the managed application, preserving customer data")
     status = child(sub, "status", "Show observed project and run state")
     status.add_argument("--watch", action="store_true")
     checks = child(sub, "check", "Run the authoritative project acceptance inventory")
@@ -253,32 +241,14 @@ def main(argv: list[str] | None = None) -> int:
         args.script_args = script_args
         if args.verbose:
             print(f"Forge {__version__}: {args.command}", file=sys.stderr)
-        from . import services
+        if args.command in {"upgrade", "uninstall"}:
+            from . import installation
 
-        if args.command == "login":
-            if args.server:
-                services.configure_server(args.server)
-            emit(services.login(args.no_browser), args.json)
-            return 0
-        if args.command == "logout":
-            emit(services.logout(), args.json)
-            return 0
-        if args.command in {"activate", "deactivate"}:
-            emit(
-                services.activation(args.command, args.headless, args.token_stdin),
-                args.json,
-            )
-            return 0
-        if args.command == "license":
             result = (
-                services.license_status()
-                if args.action == "status"
-                else services.activation(
-                    "refresh", headless=args.headless, token_stdin=args.token_stdin
-                )
+                installation.upgrade() if args.command == "upgrade" else installation.uninstall()
             )
             emit(result, args.json)
-            return 0 if result.get("activated") else 1
+            return 0
         if args.command == "completion":
             print(completion(args.shell))
             return 0
@@ -521,7 +491,7 @@ _forge_complete() {
   elif [[ "${COMP_WORDS[1]}" == launch ]]; then
     options="$options cloud --port --no-browser --build-only --platform"
   elif [[ "$COMP_CWORD" == 1 ]]; then
-    options="login logout activate deactivate license init launch doctor status update"
+    options="init launch doctor status update upgrade uninstall"
     options="$options run test deploy runs evidence agent work model check maintenance"
     options="$options diagnostics completion"
   fi

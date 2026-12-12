@@ -141,3 +141,18 @@ test('fits a short viewport and keeps the entire details sidebar reachable', asy
     return !!bounds && boxes.every(box=>box.x>=bounds.x-1 && box.y>=bounds.y-1 && box.right<=bounds.x+bounds.width+1 && box.bottom<=bounds.y+bounds.height+1);
   }).toBe(true);
 });
+
+test('the service list stays readable beside the diagram and opens the same target details', async({page})=>{
+  await page.route('**/forge-model.json',route=>route.fulfill({json:snapshot}));
+  await page.goto('/?page=Deployments');
+  const services=page.getByRole('navigation',{name:'Services in selected environment'});
+  await expect(services).toContainText('Account API');
+  await expect(services).toContainText('Database');
+  await services.getByRole('button',{name:'Select Account API',exact:true}).click();
+  await expect(services.getByRole('button',{name:'Select Account API',exact:true})).toBeFocused();
+  await expect(page.getByRole('complementary',{name:'Deployment details'}).getByRole('heading',{name:'Account API',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Inspect Account API in production'})).toHaveAttribute('aria-pressed','true');
+  await chooseEnvironment(page,'staging');
+  await expect(services.getByRole('button',{name:'Select Database',exact:true})).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

@@ -32,3 +32,12 @@ it('exposes failure diagnostics and registered downloads',()=>{
   expect(screen.getByText('0 passed · 1 failed · 0 skipped')).toBeInTheDocument();
   expect(screen.getByText('failure.png')).toHaveAttribute('download');
 });
+
+it('keeps current-source outcomes separate from historical failures in the results workspace', async()=>{
+  const {TestResultsPage}=await import('./test-results-page');
+  const record={test_case:'test_case:old',native_id:'old',status:'failed' as const,duration_ms:1,completed_at:'2026-12-09T10:00:00Z',run_id:'old',environment:'local',revision:'old',current:false};
+  const snapshot={schema_version:'1.1.0',model:{test_case:[{id:'old',name:'Old failure'},{id:'current',name:'Current pass'}]},findings:[],links:[],locations:{},sources:{},source_errors:{},freshness:{},source:{},test_evidence:{records:[record,{...record,test_case:'test_case:current',native_id:'new',current:true,status:'passed' as const,run_id:'new',revision:'new',completed_at:'2026-12-10T10:00:00Z'}],rejected:0,unavailable:false}};
+  render(<TestResultsPage snapshot={snapshot} openDesign={()=>{}}/>);
+  expect(screen.getByRole('region',{name:'Current-source outcomes'})).toHaveTextContent('1 passed · 0 failed · 0 skipped');
+  expect(screen.getByText('Historical result · source changed')).toBeVisible();
+});

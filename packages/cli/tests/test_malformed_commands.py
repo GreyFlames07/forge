@@ -101,13 +101,8 @@ def test_invalid_command_has_no_side_effect(root: Path, arguments: list[str]) ->
 
 
 HELP = [
-    "login",
-    "logout",
-    "activate",
-    "deactivate",
-    "license",
-    "license status",
-    "license refresh",
+    "upgrade",
+    "uninstall",
     "init",
     "launch",
     "doctor",

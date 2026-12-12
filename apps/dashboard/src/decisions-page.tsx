@@ -60,7 +60,8 @@ const ready = () => {};
 // @forge:code
 // id: render_decisions_explorer
 // name: Render Decisions Explorer
-// description: Load the model snapshot and inspect decisions through searchable chart and relationship matrix views.
+// description: Inspect a readable selected decision, expand to the full chart or focus an
+//   endpoint, and retain selection through searchable chart and relationship matrix views.
 // component: component:dashboard_decisions_view
 // symbol: DecisionsPage
 // @forge:end
@@ -75,6 +76,7 @@ export function DecisionsPage({ theme, headerActions }: { theme: "light" | "dark
   const [status, setStatus] = useURLValue("decisionStatus", "active");
   const [search, setSearch] = useState("");
   const [focusRef, setFocusRef] = useState<string | null>(null);
+  const [chartScope, setChartScope] = useURLValue('decisionScope','selected');
   const [endpoint, setEndpoint] = useState<Item | null>(null);
   useEffect(() => {
     if (refresh === 0 && cachedModel()) {
@@ -98,7 +100,7 @@ export function DecisionsPage({ theme, headerActions }: { theme: "light" | "dark
   const visible = useMemo(() => filterDecisions(links, status, search), [links, status, search]);
   const selected = visible.find((link) => link.item.id === selection) ?? visible[0];
   const inspect = (link: DecisionLink, record?: Item) => { select(link.item.id); setEndpoint(record ?? null); if (focusRef && link.from !== focusRef && link.to !== focusRef) setFocusRef(null); };
-  const graphLinks = useMemo(() => focusRef ? visible.filter((link) => link.from === focusRef || link.to === focusRef) : visible, [visible, focusRef]);
+  const graphLinks = useMemo(() => focusRef ? visible.filter((link) => link.from === focusRef || link.to === focusRef) : chartScope === 'all' ? visible : selected ? [selected] : [], [visible, focusRef, chartScope, selected]);
   const graph = useMemo(() => layoutDecisions(graphLinks), [graphLinks]);
   const emphasized = new Set(graphLinks.filter((link) => endpoint ? link.from === endpoint.id || link.to === endpoint.id : link.item.id === selected?.item.id).map((link) => link.item.id));
   const connectedIds = new Set(graph.edges.filter((edge) => emphasized.has(edge.id)).flatMap((edge) => [edge.source, edge.target]));
@@ -125,7 +127,7 @@ export function DecisionsPage({ theme, headerActions }: { theme: "light" | "dark
 
       <div className="context-frame grid min-w-0 overflow-hidden rounded-md border lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col">
-          <div className="flex shrink-0 items-center gap-3 border-b p-3"><Input aria-label="Search decisions" placeholder="Search decisions or records…" value={search} onChange={(event) => { setSearch(event.target.value); setEndpoint(null); setFocusRef(null); }} className="max-w-xs" /><Button variant="outline" size="sm" disabled={!focusRef && !endpoint} onClick={() => setFocusRef(focusRef ? null : endpoint?.id ?? null)}>{focusRef ? "Show all" : "Focus record"}</Button><span className="ml-auto text-xs text-muted-foreground">{view === "matrix" ? visible.length : graphLinks.length} of {links.length}</span></div>
+          <div className="flex shrink-0 flex-wrap items-center gap-3 border-b p-3"><Input aria-label="Search decisions" placeholder="Search decisions or records…" value={search} onChange={(event) => { setSearch(event.target.value); setEndpoint(null); setFocusRef(null); }} className="min-w-40 max-w-xs flex-1" />{view !== 'matrix' && <><Button variant="outline" size="sm" onClick={()=>{setChartScope(focusRef || chartScope !== 'all' ? 'all' : 'selected');setFocusRef(null);}}>{focusRef || chartScope !== 'all' ? 'Show all' : 'Selected decision'}</Button><Button variant="outline" size="sm" disabled={!endpoint} onClick={() => {setChartScope('all');setFocusRef(endpoint?.id ?? null);}}>Focus record</Button></>}<span className="ml-auto text-xs text-muted-foreground">{view === "matrix" ? visible.length : graphLinks.length} of {links.length}</span></div>
           <div className="data-view-panel flex min-h-0 flex-1 flex-col" data-phase={phase}>
           {!visible.length ? <p role="status" className="p-6 text-sm text-muted-foreground">{links.length ? "No decisions match these filters." : "No decisions documented in this model."}</p> : view === "matrix" ? <div className="min-h-0 overflow-auto"><Table aria-label="Decision influence matrix">
             <TableHeader><TableRow><TableHead className="sticky left-0 z-10 min-w-44 bg-background">From / To →</TableHead>{toRefs.map((ref) => <TableHead key={ref} className="min-w-48 whitespace-normal" title={ref}>{label(ref)}</TableHead>)}</TableRow></TableHeader>

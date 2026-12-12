@@ -3,7 +3,27 @@ id: cli_contract
 name: Workbench CLI Contract
 applies_to:
 - container:workbench_cli
+- container:commercial_browser
 requirements:
+- id: customer_installation
+  name: Customer installation lifecycle
+  applies_to:
+  - container:workbench_cli
+  - container:commercial_browser
+  - flow:install_open_source_forge
+  - flow:install_open_source_forge/step:website
+  - flow:install_open_source_forge/step:download
+  - flow:install_open_source_forge/step:install
+  - flow:install_open_source_forge/step:dashboard
+  statement: Install Forge from one website command without customer-managed Python or wheel files, and support safe upgrade and uninstall.
+  acceptance_criteria:
+  - id: customer_install_lifecycle
+    description: A native platform bundle includes its interpreter, dependencies, dashboard and skills; a checksum-verified website install creates a user-local command, upgrade verifies a staged runtime before switching, failures retain the working release, and uninstall preserves project files, agent skills, credentials and remote state.
+  - id: github_pages_installation
+    description: The public website is served entirely as static files under a root or repository
+      base path; direct links and refreshes work, pricing and identity pages are absent, and install
+      and upgrade use verified public release assets including signed HTTPS redirects.
+
 - id: named_script_execution
   name: Named Script Execution
   statement: Resolve explicit user selectors to project-owned scripts without shell interpolation or implicit
@@ -47,17 +67,25 @@ requirements:
   - id: real_script_smoke
     description: Installed CLI executes single and grouped scripts, native tests and disposable local
       deployments with identity-bound artifacts and inspectable history.
+- id: cli_open_source_access
+  name: Account-Free Open Source Access
+  statement: Installation, local modeling, project operations and updates require no Forge account,
+    activation, subscription or commercial service.
+  acceptance_criteria:
+  - id: account_free_cli
+    description: The public CLI exposes no account login or licensing commands and local initialization
+      works without account configuration or external account requests.
 - id: cli_signed_identity
-  name: Signed Installation Identity
-  statement: Authenticate commercial account access through configured authorities; local scripts do not
-    require Forge production approvals or per-operation entitlement.
+  name: Historical Signed Installation Identity
+  statement: Retained commercial-client tests document historical behavior only; these clients are not
+    reachable through the open-source CLI or used as operation gates.
   acceptance_criteria:
   - id: lease_verification
-    description: Invalid signatures, wrong audience and expired leases fail while signed bounded grace
-      remains visible.
+    description: Historical client fixtures retain signature and expiry regression coverage; they are
+      not an open-source installation or release requirement.
 ---
 # Workbench CLI
 
 Local Bash execution, model tooling and client integration are covered by CLI tests.
-Hosted commercial services, production provider recipes and shared worker control are
-separate acceptance work; contract fixtures do not prove those deployments exist.
+Commercial accounts and subscriptions are retired. Provider permissions and customer-owned cloud
+control remain separate from Forge installation; fixtures do not prove hosted deployments exist.

@@ -1,9 +1,8 @@
 import { useURLValue } from './url-state';
 import { WorkQueue } from './work-queue';
-import { CheckoutStatus } from './checkout-status';
 import { MaintenanceSettings } from './maintenance-panel';
 import { useMaintenance } from './maintenance-state';
-import { TicketProgress, ticketStages } from './ticket-progress';
+import { TicketProgress, ticketProgress, ticketStages } from './ticket-progress';
 import { AgentSessions } from './agent-sessions';
 import { TicketVerification } from "./ticket-verification";
 import { useEffect, useRef, useState } from 'react';
@@ -12,7 +11,7 @@ import { Dialog } from 'radix-ui';
 import { Plus, RefreshCw, Search, Settings2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { workRequest, type Ticket, type WorkState, type GitHubState } from './work-api';
+import { workRequest, type Ticket, type WorkState } from './work-api';
 import { loadSnapshot } from './snapshot-provider';
 import { rememberModel } from './model-cache';
 import type { Snapshot } from './data';
@@ -41,8 +40,6 @@ export function WorkPage({headerActions}: {headerActions?: HTMLElement | null} =
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const [loading,setLoading] = useState(true);
-  const [syncBusy,setSyncBusy] = useState(false);
-  const [githubBusy,setGithubBusy] = useState(false);
   const [codexBusy,setCodexBusy] = useState(false);
   const checkoutCommit = useRef<string | null>(null);
   const [filter,setFilter] = useState('all');
@@ -65,10 +62,7 @@ export function WorkPage({headerActions}: {headerActions?: HTMLElement | null} =
   useEffect(()=>{void refreshSource();},[]);
   const evidenceRevision = source?.tree_state === 'dirty' ? null : source?.revision ?? null;
   const refresh = async () => { await Promise.all([workRequest<WorkState>().then(setData), refreshSource(), maintenance.refresh()]); };
-  useEffect(() => { let alive=true; const load=async()=>{try { const next=await workRequest<WorkState>(); if(alive) {setData(next);setError(''); if(next.checkout?.commit && next.checkout.commit!==checkoutCommit.current) {checkoutCommit.current=next.checkout.commit;void refreshSource();}} } catch(e) {if(alive)setError((e as Error).message);} finally {if(alive)setLoading(false);} }; void load(); const timer=setInterval(()=>void load(),10000); return()=>{alive=false;clearInterval(timer);}; },[]);
-  const checkUpdates = async () => {setSyncBusy(true);setError('');try {await workRequest({action:'sync'});await refresh();}catch(e){setError((e as Error).message);}finally{setSyncBusy(false);}};
-  const reconnectGithub = async () => {setGithubBusy(true);setError('');try {const result=await workRequest<{github:GitHubState}>({action:'github_login'});setData(current=>({...current,checkout:current.checkout?{...current.checkout,github:result.github}:undefined}));await refresh();}catch(e){setError((e as Error).message);}finally{setGithubBusy(false);}};
-  useEffect(()=>{if(!['starting','pending'].includes(data.checkout?.github?.state??''))return;let alive=true;const timer=setInterval(()=>{void workRequest<WorkState>().then(next=>{if(alive)setData(next);}).catch(()=>{});},2000);return()=>{alive=false;clearInterval(timer);};},[data.checkout?.github?.state]);
+  useEffect(() => { let alive=true; const load=async()=>{try { const next=await workRequest<WorkState>(); if(alive) {setData(next);setError(''); if(next.checkout?.commit && next.checkout.commit!==checkoutCommit.current) {checkoutCommit.current=next.checkout.commit;void refreshSource();}} } catch(e) {if(alive)setError((e as Error).message);} finally {if(alive)setLoading(false);} }; void load(); const timer=setInterval(()=>void load(),10000); window.addEventListener('forge:checkout-updated',load); return()=>{alive=false;clearInterval(timer);window.removeEventListener('forge:checkout-updated',load);}; },[]);
   const reconnectCodex = async () => {setCodexBusy(true);setError('');try {await workRequest({action:'codex_login'});await refresh();}catch(e){setError((e as Error).message);}finally{setCodexBusy(false);}};
   const cancel = (id:string) => void act(async()=>{await workRequest({action:'cancel',id});await refresh();});
   const patch = (change: Partial<Ticket>) => setTicket(current => current ? {...current,...change} : current);
@@ -109,7 +103,7 @@ export function WorkPage({headerActions}: {headerActions?: HTMLElement | null} =
   }, [dirty]);
   const visible = data.tickets.filter(row => (filter==='all'||row.ticket.status===filter) && `${row.ticket.id} ${row.ticket.title}`.toLowerCase().includes(search.trim().toLowerCase()));
   const reconcile = (id:string) => {if(window.confirm('Confirm you have checked the local agent and it is no longer working on this ticket. This does not stop a running agent.'))void act(async()=>{await workRequest({action:'reconcile',id});await refresh();});};
-  const card = (row: WorkState['tickets'][number]) => <li key={row.ticket.id}><button disabled={busy} className={`w-full rounded-md border bg-background p-3 text-left shadow-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring ${ticket?.id===row.ticket.id?'ring-1 ring-ring':''}`} onClick={()=>leave(()=>choose(row.ticket,row.revision))}><span className="block break-words text-sm font-medium leading-5">{row.ticket.title}</span>{view==='list' && <span className="mt-3 inline-flex rounded-full border bg-muted/50 px-2 py-1 text-xs text-muted-foreground">{ticketStages.find(([status])=>status===row.ticket.status)?.[1]}</span>}<TicketProgress row={row} data={data} revision={evidenceRevision} sourceDirty={source?.tree_state === 'dirty'}/></button></li>;
+  const card = (row: WorkState['tickets'][number]) => <li key={row.ticket.id}><button disabled={busy} className={`w-full rounded-md border bg-background p-3 text-left shadow-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring ${ticket?.id===row.ticket.id?'ring-1 ring-ring':''}`} onClick={()=>leave(()=>choose(row.ticket,row.revision))}><span className="block break-words text-sm font-medium leading-5">{row.ticket.title}</span><span className="mt-1 block break-all text-xs text-muted-foreground">{row.ticket.id}</span>{view==='list' && <span className="mt-3 inline-flex rounded-full border bg-muted/50 px-2 py-1 text-xs text-muted-foreground">{ticketStages.find(([status])=>status===row.ticket.status)?.[1]}</span>}<TicketProgress row={row} data={data} revision={evidenceRevision} sourceDirty={source?.tree_state === 'dirty'}/><span className="mt-3 block text-xs text-muted-foreground">Next: {ticketProgress(row,data,evidenceRevision).next}</span></button></li>;
   const toolbar = <div className="flex flex-wrap items-center justify-end gap-2"><Button variant="outline" aria-label="Maintenance settings" onClick={()=>setSettingsOpen(value=>!value)} aria-expanded={settingsOpen}><Settings2/><span className="hidden sm:inline">Maintenance settings</span></Button><Button variant="outline" aria-label="Refresh" disabled={busy} onClick={()=>void act(refresh)}><RefreshCw/><span className="hidden sm:inline">Refresh</span></Button><Button aria-label="New ticket" disabled={busy} onClick={()=>leave(()=>choose(fresh(),0))}><Plus/><span className="hidden sm:inline">New ticket</span></Button></div>;
   return <section className="flex h-full min-h-0 flex-col gap-4 overflow-auto" aria-label="Work">
     <Dialog.Root open={!!pending} onOpenChange={open=>{if(!open)setPending(null);}}>
@@ -122,7 +116,6 @@ export function WorkPage({headerActions}: {headerActions?: HTMLElement | null} =
       </Dialog.Portal>
     </Dialog.Root>
     {headerActions ? createPortal(toolbar, headerActions) : toolbar}
-    {data.checkout && <CheckoutStatus value={data.checkout} busy={syncBusy} check={()=>void checkUpdates()} reconnect={()=>void reconnectGithub()} githubBusy={githubBusy}/>}
     {data.checkout?.mode==='cloud' && data.agents?.codex && <section role="region" aria-label="Coding agent connection" className="flex flex-wrap items-center gap-3 rounded-sm border px-3 py-2 text-xs">
       <span role="status">{data.agents.codex.reason}</span>
       <Button variant="outline" size="sm" disabled={codexBusy||['starting','pending'].includes(data.agents.codex.state)} onClick={()=>void reconnectCodex()}>{['starting','pending'].includes(data.agents.codex.state)?'Codex sign-in pending':'Reconnect Codex'}</Button>

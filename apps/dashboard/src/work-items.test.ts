@@ -49,3 +49,8 @@ it('does not hide a live or uncertain agent behind a cancelled ticket declaratio
   expect(workItems({...work,tickets:[row],launches:[run]},null,null)[0].group).toBe('working');
   expect(workItems({...work,tickets:[row],launches:[{...run,state:'unknown'}]},null,null)[0].group).toBe('attention');
 });
+
+it('uses documented component names for incident summaries while preserving identity and state', () => {
+  const rows=workItems(work,{...maintenance,incidents:[{id:'INC-1',state:'blocked',environment:'local',component:'container:api',revision:null}]},null,new Map([['container:api','Account API']]));
+  expect(rows[0]).toMatchObject({id:'INC-1',title:'Account API · blocked',state:'blocked'});
+});

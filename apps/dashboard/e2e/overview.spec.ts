@@ -10,6 +10,13 @@ const snapshot = {
   findings: [], links: [], locations: {}, source: { revision: "1234567890abcdef" },
   freshness: {}, sources: {}, source_errors: {},
 };
+// These are snapshot-fixture UI cases. Keep the live repository observer from
+// completing a background refresh between selecting failure and clicking Refresh.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/forge/monitoring", route => route.fulfill({
+    json: { running: false, completed_at: 0, error: "" },
+  }));
+});
 test("overview shows condensed model, deployment and testing panels", async ({ page }, info) => {
   await page.route("**/forge-model.json", route => route.fulfill({ json: snapshot }));
   await page.goto("/?page=Overview");
@@ -49,7 +56,8 @@ test("overview handles unavailable and empty models", async ({ page }) => {
 // @forge:test_case
 // id: dashboard_overview_browser
 // name: Overview browser verification
-// description: Verify condensed overview panels, navigation, refresh recovery and empty models.
+// description: With explicit snapshot/monitor fixtures, verify condensed overview panels,
+//   navigation, manual refresh failure/recovery and empty models.
 // component: component:dashboard_overview
 // verifies: []
 // @forge:end

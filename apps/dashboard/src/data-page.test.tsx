@@ -307,3 +307,15 @@ it("focuses business entities and combines field links without hiding technical 
   expect(createDataGraph(model, "", "technical").nodes.map(node => node.id)).toContain("entity:technical");
   expect(focused.nodes[0].position.y).not.toEqual(focused.nodes[1].position.y);
 });
+
+it('distinguishes undocumented entity shapes from explicitly empty field declarations', () => {
+  const data=structuredClone(snapshot);
+  data.model.entity=[{id:'missing',name:'Undocumented shape'},{id:'empty',name:'Known empty shape',shape:{fields:[]}}];
+  data.model.data_structure=[];
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue(response(data)));
+  render(<DataPage theme="light"/>);
+  return waitFor(()=>{
+    expect(screen.getByRole('button',{name:'Inspect Undocumented shape'})).toHaveTextContent('Shape not documented');
+    expect(screen.getByRole('button',{name:'Inspect Known empty shape'})).toHaveTextContent('0 fields declared');
+  });
+});

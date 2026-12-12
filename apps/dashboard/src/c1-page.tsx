@@ -648,6 +648,7 @@ export function C1Page({
         <>
           <div className="context-frame grid min-w-0 overflow-hidden rounded-md border lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
             <div className="flex min-w-0 flex-col">
+              <p className="shrink-0 border-b px-4 py-3 text-xs text-muted-foreground">{mode === "context" ? 'Select a record to inspect it. Open containers or components from its details.' : activeFlow ? 'Select a record or numbered connection to inspect this flow.' : flows.length ? 'Showing structure. Choose a flow in the top bar to follow its steps.' : `No ${mode === "components" ? "component" : "container"} flows documented${mode === "components" && owner ? ` for ${owner.name}` : ''}. Showing structure and ownership; runtime behavior is not inferred.`}</p>
               <div
                 className="c1-canvas h-[clamp(360px,52svh,560px)] min-h-[360px] min-w-0 shrink-0 overflow-hidden"
                 aria-label={
@@ -819,6 +820,11 @@ export function C1Page({
               ) : (
                 <>
                   <p className="text-base font-medium">{item.name}</p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {item.kind === "System" && onOpenContainers && <Button variant="outline" size="sm" onClick={onOpenContainers}>Open containers</Button>}
+                    {item.kind === "Container" && onOpenComponents && <Button variant="outline" size="sm" onClick={()=>onOpenComponents(item.id)}>Open components</Button>}
+                    <ModelEvidence snapshot={snapshot} item={item} relatedRefs={[]} sourceOnly sourceLabel="View source" />
+                  </div>
                   <dl className="space-y-5 text-sm">
                     {Object.entries(
                       item.kind === "Component" ? {

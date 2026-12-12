@@ -11,7 +11,7 @@ from typing import Any
 
 from .common import CliError
 from .github_auth import ACTIVE, DEVICE_URL
-from .services import NoRedirect
+from .http import NoRedirect
 
 
 def worker_request(port: int, action: str, provider: str = "github") -> dict[str, Any]:

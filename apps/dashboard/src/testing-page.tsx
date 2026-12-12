@@ -118,6 +118,7 @@ export function TestingPage({ headerActions, resultsView = false, onNavigate }: 
     {headerActions ? createPortal(toolbar, headerActions) : toolbar}
 
     {resultsView ? <>{snapshot && <><TestResultsPage snapshot={snapshot} openDesign={id => { select(id); setLastTableView("tests"); setView("table"); onNavigate?.("Testing & validation"); }}/></>}{!snapshot && <p role="status">{loading ? "Loading test results…" : error || "No results available."}</p>}{error && snapshot && <p role="alert">{error} Showing saved results.</p>}</> : <VerificationExecutionContext.Provider value={false}>
+    {view === "map" && <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-3 text-xs text-muted-foreground"><p>Authored mappings · inspect execution evidence in Test results.</p><Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={()=>changeView('table')}>Browse requirements in a table</Button></div>}
     {view !== "map" && <div className="flex shrink-0 items-center gap-3 py-2">
       <span id="verification-table-view-label" className="text-sm text-muted-foreground">Table view</span>
       <Select value={view} onValueChange={changeView}>

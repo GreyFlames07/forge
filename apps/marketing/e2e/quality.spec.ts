@@ -8,66 +8,50 @@ async function fitsViewport(page: Page) {
     .toBe(true);
 }
 
-test("pricing loading and failure states remain readable without horizontal overflow", async ({
+test("open-source installation has no price or identity dependency", async ({
   page,
 }) => {
-  let fail!: () => void;
-  const response = new Promise<void>((resolve) => {
-    fail = resolve;
+  const identityRequests: string[] = [];
+  page.on("request", (request) => {
+    if (/supabase|stripe|\/api\/plans|\/api\/account/.test(request.url()))
+      identityRequests.push(request.url());
   });
-  await page.route("**/api/plans", async (route) => {
-    await response;
-    await route.fulfill({ status: 503, json: { error: "Unavailable" } });
-  });
-  await page.goto("/pricing");
-  await expect(page.getByText("Loading pricing…")).toBeVisible();
+  await page.goto("/open-source");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Open source.",
+  );
+  await expect(
+    page.getByRole("link", { name: "Sign In", exact: true }),
+  ).toHaveCount(0);
   await fitsViewport(page);
-  fail();
-  await expect(page.getByText("Pricing unavailable")).toBeVisible();
+  await page.goto("/get-started");
+  await expect(
+    page.getByRole("tab", { name: "CLI", exact: true }),
+  ).toBeVisible();
   await fitsViewport(page);
-  await page.getByRole("tab", { name: "Annually" }).click();
-  await expect(page.getByText("Pricing unavailable")).toBeVisible();
-  await fitsViewport(page);
+  expect(identityRequests).toEqual([]);
 });
 
-for (const payload of [
-  null,
-  [],
-  { plans: [{ cycle: "monthly", amount: -1, currency: "invalid" }] },
-]) {
-  test(`malformed pricing stays actionable: ${JSON.stringify(payload)}`, async ({
-    page,
-  }) => {
-    await page.route("**/api/plans", (route) =>
-      route.fulfill({ json: payload }),
-    );
-    await page.goto("/pricing");
-    await expect(page.getByText("Pricing unavailable")).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Monthly" })).toBeVisible();
-    await fitsViewport(page);
-  });
-}
-
-test("terms and privacy are reachable and describe draft boundaries without clipping", async ({
+test("terms and privacy describe open-source and local data boundaries without clipping", async ({
   page,
 }) => {
   await page.goto("/terms");
   await expect(
-    page.getByRole("heading", { name: "Product Terms", exact: true }),
+    page.getByRole("heading", { name: "Using Forge", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText(/rather than charging for each application/),
+    page.getByText(/without a Forge account or subscription/),
   ).toBeVisible();
   await expect(
-    page.getByText(/Nothing in these terms excludes rights/),
+    page.getByText(/Forge is distributed under the MIT licence/),
   ).toBeVisible();
   await fitsViewport(page);
   await page.getByRole("link", { name: "Privacy", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Privacy Notice", exact: true }),
+    page.getByRole("heading", { name: "Privacy and Local Data", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText(/without a complete automated retention/),
+    page.getByText(/does not store Forge account sessions/),
   ).toBeVisible();
   await fitsViewport(page);
 });

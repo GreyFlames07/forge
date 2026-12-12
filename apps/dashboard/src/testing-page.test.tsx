@@ -129,7 +129,7 @@ it("separates test design from outcomes and links back to the selected definitio
   expect(await screen.findByRole("region", { name: "Test results" })).toBeVisible();
   expect(screen.queryByRole("combobox", { name: "Table view" })).not.toBeInTheDocument();
   expect(screen.getByText("Expected access denial")).toBeVisible();
-  expect(screen.getByText("Source changed")).toBeVisible();
+  expect(screen.getByText("Historical result · source changed")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "View test design" }));
   expect(navigate).toHaveBeenCalledWith("Testing & validation");
   rerender(<TestingPage onNavigate={navigate}/>);

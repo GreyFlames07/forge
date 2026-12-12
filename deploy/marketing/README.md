@@ -1,123 +1,65 @@
-# Marketing website and account API
+# GitHub Pages deployment
 
-The current environment runs on localhost and uses the existing Supabase account backend
-and Stripe test account. No domain, public hosting or live billing was provisioned.
+The public Forge website is a static Vite build. GitHub Pages hosts HTML, JavaScript,
+CSS, `distribution.json` and `install.sh`; GitHub Releases hosts native platform
+manifests and archives. No production Node service, database, account provider or
+payment integration is required. Pricing, sign-in and account routes are removed.
 
-## Local startup
+## First deployment
 
-From `apps/marketing`, with the ignored `.env` already configured:
+1. Push the reviewed source to the intended public GitHub repository.
+2. In repository Settings → Pages → Build and deployment, choose **GitHub Actions**.
+3. Run `.github/workflows/pages.yml`, or push website changes to `main`.
+   `configure-pages` supplies the actual base path, including custom-domain support.
+4. Until a complete native release exists, the website explicitly shows the installer
+   as unpublished and disables copying the installation command. No release URL or
+   installer availability is fabricated.
 
-```sh
-npm ci
-npm run local:prepare
-npm run check:ready
-npm run dev:local
-```
+## Release and updates
 
-`local:prepare` creates the server-only Ed25519 signing identity once, preserves existing
-keys and restricts `.env` permissions. Never commit or share this file. `check:ready`
-checks database privileges/schema, signing, matching frontend/backend identity settings,
-Supabase connectivity and Stripe subscription prices without creating charges or users.
+Create a stable release tag such as `v0.1.0` at the reviewed source revision. Run
+`.github/workflows/release.yml` for that tag. The default prepares verified artifacts
+without publication. Enable its **publish** input to publish after all verification
+jobs pass: the workflow checks all four native archives/manifests, creates a draft,
+uploads assets, publishes the release and then refreshes Pages via the reusable
+workflow. Existing releases are not overwritten. Failed publication leaves a draft
+for inspection; it does not promote a partial release.
 
-`dev:local` runs Vite at `http://localhost:4173` and the API/billing worker at
-`http://127.0.0.1:4175`. It stops both child processes together and fails if a required
-port is already in use. Stop separately running development servers before using it.
-Vite proxies `/api`, `/oauth`, `/healthz` and `/readyz` to the API.
+The Pages build reads `/releases/latest` through GitHub's API. It validates that all
+four manifests and matching archives belong to the published version before generating
+static installer metadata. GitHub API credentials are build-only and are not included
+in website output or forwarded to asset hosts. The installer uses the public
+`https://github.com/OWNER/REPO/releases/latest/download` channel for install/upgrade.
+SHA-256 validation and runtime staging precede switching the installed version.
+Concurrent channel updates may cause a safe download failure; retry in that case.
 
-In a second terminal, from the same directory:
+A release published outside this workflow also triggers Pages. Publishing with the
+workflow's GITHUB_TOKEN refreshes Pages explicitly through the reusable workflow,
+without relying on token-generated events to trigger another workflow.
 
-```sh
-npm run dev:webhooks
-```
+## Local builds and acceptance
 
-This requires the official Stripe CLI. It checks that the listener signing secret
-matches `.env`, forwards only relevant test events to the local API, and redacts signing
-secrets from output. It cannot run with a live Stripe key. Keep it running during checkout
-and billing tests. Listener startup is not proof of a completed payment journey.
+`npm --prefix apps/marketing run build` creates `apps/marketing/dist`. Set
+`FORGE_SITE_BASE=/forge/` for a project site, or `/` for a user site/custom domain.
+The route table is shared by the router and static generator; each public route gets
+its own `index.html`, and `404.html` handles unknown routes without SPA rewrites.
+`FORGE_RELEASE_DIRECTORY` supplies validated manifest inputs, and
+`FORGE_RELEASE_SOURCE` supplies the explicit public HTTPS release channel. With neither,
+local builds remain honestly unpublished. `VITE_FORGE_SOURCE_URL` controls the source
+repository link; the Pages workflow sets it from its actual repository identity.
 
-The signed-in browser account is shared with native CLI login:
+Build tooling caches its pristine uv-managed interpreter under `.forge/local/release-python`
+and installs dependencies only into a temporary copy; customers need neither uv nor Python.
 
-```sh
-forge login --server http://localhost:4173
-forge activate
-forge license status
-```
+`npm --prefix apps/marketing run test:static` builds and tests both base paths with a
+strict local file server. It verifies all public routes at desktop/phone widths,
+refreshes, in-app navigation, removed-page 404s and no API calls. `forge test --install`
+verifies the copied command against the real static build and a local release-asset
+redirect fixture, then exercises the bundled dashboard, upgrade failures and
+uninstall/reinstall preservation. The fixture substitutes GitHub hosting and signed
+redirects; it does not claim a public Forge deployment exists.
 
-The CLI wheel is installed as `forge` on this machine. The marketing version number and CLI package version are
-independent of the Forge architecture version. macOS may request keychain permission
-when this newly installed Python executable first reads saved credentials; approve that
-prompt directly in macOS. Never work around it by copying tokens into project files.
-
-## Database changes
-
-Run `npm run db:migrate` explicitly when applying reviewed migrations. It uses the
-separate migration credential and applies the SQL in a transaction under a migration
-lock. Do not automatically migrate on every API startup. Account-only migration 009 and
-retired-workspace access migration 010 were applied to the configured Supabase database
-on 12 November 2026; historical records remain in place without runtime access.
-
-`/healthz` reports process liveness. `/readyz` verifies signing configuration and the
-required account/CLI schema, returning a generic 503 if unavailable. Startup also checks
-that the runtime database role is restricted and the schema exists.
-
-## Local verification
-
-```sh
-npm run test:integration
-npm run build
-npm run check:ready
-```
-
-The integration suite uses disposable PostgreSQL and controlled provider fixtures.
-Separately, the configured local website successfully approved a native CLI login using
-the real Supabase session and OS keychain; activation returned a valid signed lease.
-No live purchase was made. Workspace invitations are no longer part of the account API.
-
-## Future public deployment
-
-Build with `npm run build`; run `npm run server` from `apps/marketing` in a continuously
-running Node service behind HTTPS. The API serves the built SPA, `/api` and `/oauth` on
-one origin. Select the hosting account and domain before configuring public deployment.
-Keep migration credentials out of the deployed runtime and provision a separate signing
-identity in the host's secret manager. Do not reuse this machine's local key in production.
-
-Before public release: configure the exact Supabase site/callback URLs and SMTP sender,
-Stripe public webhook endpoint and matching secret, intended billing mode/prices, trusted
-proxy handling, backups, monitoring and graceful service lifecycle. Local tests do not
-establish these public deployment properties. Refer to the
-[Supabase production checklist](https://supabase.com/docs/guides/security/production-checklist),
-[redirect URL guidance](https://supabase.com/docs/guides/auth/redirect-urls) and
-[Express proxy guidance](https://expressjs.com/en/guide/behind-proxies/).
-
-The repository observer also checks `/readyz/supabase` and `/readyz/stripe`.
-These perform credentialed, read-only provider checks on the server and return
-only a generic ready/not_ready response. They share results for 15 seconds and
-bound outbound requests to 1.2 seconds with no retries. The Stripe probe checks
-configured recurring prices; it does not create payments or prove webhook delivery.
-Keep `/healthz` independent of provider outages. Run
-`forge run observe --local --input target=model` from the repository root to record
-all six configured checks, including the three commercial API dependencies.
-
-## Correctness and commercial publication
-
-Run `npm run test:integration` for disposable PostgreSQL and substituted provider
-verification, `npm run build`, and `npm run test:browser` for phone/tablet/desktop
-pricing, legal navigation and support states. Install Chromium once with
-`npx playwright install chromium`. Marketing CI runs these checks without live
-provider credentials. A browser pricing fixture is not a verified Stripe purchase.
-
-Terms and privacy are expanded drafts in `src/lib/legal.ts`. The product owner
-requested the assumed name Forge Software Services Pty Ltd; incorporation has not
-been established. Before commercial publication confirm the entity/registration,
-contact and jurisdiction, applicable consumer/privacy obligations, refund policy,
-retention/deletion and request handling, provider regions and notice/version
-acceptance across email and social signup. Do not remove the draft status simply
-to obtain a clean-looking release. Support currently collects no messages because
-no delivery channel is configured.
-
-Backup readiness remains unverified: establish recovery/data-loss targets,
-provider backup retention and operator access, restore a populated commercial
-database into an isolated target, verify memberships, billing identities, inbox
-idempotency and RLS/runtime grants, then exercise application access and reconciliation
-without live charges. Record recovery duration, data loss and cleanup. Production
-DNS, credentials, provider settings and recovery require deployment-specific evidence.
+GitHub Pages does not apply Cloudflare-style `_headers` files. Supported CSP directives
+are embedded in the HTML; header-only directives such as `frame-ancestors` require
+hosting support and are not claimed for Pages. No private project dashboard is hosted
+on Pages: `forge launch` continues to run that dashboard on customer infrastructure.

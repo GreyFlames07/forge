@@ -30,7 +30,7 @@ function DocumentTree({ documents, path = "", selection, select, searching }: { 
       <CollapsibleTrigger asChild><Button variant="ghost" className="group h-9 w-full justify-start gap-2 px-2 font-normal"><ChevronRight className="size-3 shrink-0 transition-transform group-data-[state=open]:rotate-90" /><Folder className="size-4 shrink-0" /><span className="truncate">{folder}</span></Button></CollapsibleTrigger>
       <CollapsibleContent className="ml-3 border-l pl-2"><DocumentTree documents={documents.filter((doc) => documentTreePath(doc).startsWith(`${path}${folder}/`))} path={`${path}${folder}/`} selection={selection} select={select} searching={searching} /></CollapsibleContent>
     </Collapsible></li>)}
-    {leaves.map((doc) => <li key={doc.id}><Button variant="ghost" aria-current={selection === doc.id ? "page" : undefined} title={`${doc.name}\n${doc.file || 'Source unavailable'}`} onClick={() => select(doc.id)} className={`h-auto min-h-9 w-full justify-start gap-2 px-2 py-2 text-left font-normal ${selection === doc.id ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}><FileText className="size-4 shrink-0" /><span className="truncate">{doc.file.split("/").pop() || doc.name}</span></Button></li>)}
+    {leaves.map((doc) => <li key={doc.id}><Button variant="ghost" aria-current={selection === doc.id ? "page" : undefined} title={`${doc.name}\n${doc.file || 'Source unavailable'}`} onClick={() => select(doc.id)} className={`h-auto min-h-9 w-full justify-start gap-2 px-2 py-2 text-left font-normal ${selection === doc.id ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}><FileText className="size-4 shrink-0" /><span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">{doc.file.split("/").pop() || doc.name}</span></Button></li>)}
   </ul>;
 }
 
@@ -46,7 +46,8 @@ function DocumentTree({ documents, path = "", selection, select, searching }: { 
 // @forge:code
 // id: render_supporting_documents
 // name: Render Supporting Documents
-// description: Search, filter and select supporting documents with safe Markdown rendering and source inspection.
+// description: Search, filter and select supporting documents with readable wrapping filenames,
+//   retained document titles, safe Markdown rendering and source inspection.
 // component: component:dashboard_documents_view
 // symbol: DocumentsPage
 // @forge:end
@@ -100,7 +101,7 @@ export function DocumentsPage({ headerActions }: { headerActions?: HTMLElement |
           </div>
         </nav>
         <div className="flex min-h-0 min-w-0 flex-col">
-          <div className="flex min-h-14 shrink-0 items-center gap-3 border-b px-3"><Button variant="ghost" size="icon" aria-label={open ? "Hide document files" : "Show document files"} aria-expanded={open} onClick={() => setOpen(!open)}><PanelLeft /></Button><span title={selected?.file} className="truncate text-sm text-muted-foreground">{selected?.file || "Supporting documents"}</span></div>
+          <div className="flex min-h-14 shrink-0 items-center gap-3 border-b px-3 py-2"><Button variant="ghost" size="icon" aria-label={open ? "Hide document files" : "Show document files"} aria-expanded={open} onClick={() => setOpen(!open)}><PanelLeft /></Button><div className="min-w-0 text-sm"><p className="break-words">{selected?.name || 'Supporting documents'}</p><p title={selected?.file} className="mt-1 break-all text-xs text-muted-foreground">{selected?.file}</p></div></div>
           <div key={selected?.id} className="min-h-0 flex-1 overflow-auto px-6 py-8 md:px-10">
             {selected ? <article aria-label={selected.name} className="mx-auto max-w-3xl space-y-6">
               <header className="space-y-3"><div className="flex flex-wrap items-center gap-3"><h2 className="text-2xl font-medium tracking-tight">{selected.name}</h2></div>{selected.description && <p className="text-sm leading-6 text-muted-foreground">{selected.description}</p>}</header>

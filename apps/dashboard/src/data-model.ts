@@ -216,3 +216,13 @@ export function structureFields(structure: Item | undefined, snapshot: Snapshot)
   return (structure?.record.definition as {fields?: DataField[]} | undefined)?.fields
     ?? (structure ? snapshot.structure_previews?.[structure.id]?.fields : undefined) ?? [];
 }
+
+/** Distinguish a declared empty field list from a shape absent from the snapshot. */
+export function dataShapeSummary(structure: Item | undefined, fields: DataField[]): string {
+  if (fields.length) return `${fields.length} fields`;
+  const definition = structure?.record.definition as {fields?: unknown[]; source?: unknown; document?: unknown} | undefined;
+  if (Array.isArray(definition?.fields)) return '0 fields declared';
+  if (definition?.source) return 'Fields defined in source';
+  if (definition?.document) return 'Fields defined in document';
+  return 'Shape not documented';
+}

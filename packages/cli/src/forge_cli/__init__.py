@@ -2,6 +2,10 @@
 
 __version__ = "0.1.0"
 
+from .installation import acquire_runtime_lease as _acquire_runtime_lease
+
+_acquire_runtime_lease()
+
 # @forge:code
 # id: cli_interface_init
 # name: Cli Interface Init

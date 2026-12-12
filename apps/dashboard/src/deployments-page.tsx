@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { ArrowUpRight, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DeploymentGraph, deploymentGraph } from "./deployment-graph";
+import { DeploymentGraph, deploymentGraph, deploymentStatus } from "./deployment-graph";
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ModelEvidence } from './model-evidence';
 import { cachedModel, rememberModel } from './model-cache';
@@ -26,7 +26,8 @@ import type { Snapshot } from './data';
 // @forge:code
 // id: render_deployment_environments
 // name: Render Deployment Environments
-// description: Render one environment graph with runtime status and a persistent details sidebar from the canonical model, retaining the last snapshot on refresh failure.
+// description: Render one environment graph with a readable service list and persistent
+//   details sidebar, retaining dated runtime status and the last snapshot on refresh failure.
 // component: component:dashboard_deployments_view
 // symbol: DeploymentsPage
 // @forge:end
@@ -125,8 +126,18 @@ export function DeploymentsPage({headerActions}: {headerActions?: HTMLElement | 
         <span className="ml-auto">Deployment targets · recorded health</span>
       </div>
       </div>
-      <aside key={selected?.id} aria-label="Deployment details" className="min-h-0 min-w-0 space-y-5 overflow-auto border-t p-5 text-sm leading-6 lg:border-l lg:border-t-0">
-        {selected ? <>
+      <aside aria-label="Deployment details" className="min-h-0 min-w-0 space-y-5 overflow-auto border-t p-5 text-sm leading-6 lg:border-l lg:border-t-0">
+        <nav aria-label="Services in selected environment" className="space-y-2">
+          <h2 className="text-sm font-medium">Services &amp; dependencies</h2>
+          <ul className="max-h-56 divide-y overflow-auto rounded border">{targets.map(target=>{
+            const status=deploymentStatus(target);
+            const observation=target.lastCheck ?? target.check;
+            const stale=!!observation?.expires_at && Date.parse(observation.expires_at)<=now;
+            return <li key={target.id}><button type="button" aria-label={`Select ${target.container.name}`} aria-pressed={selection===target.id} onClick={()=>select(target.id)} className={`w-full space-y-1 px-3 py-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring ${selection===target.id ? 'bg-muted' : ''}`}><span className="block break-words text-sm font-medium">{target.container.name}</span><span className="block text-xs text-muted-foreground">{status.label}{stale ? ' · Stale' : ''}</span>{observation && <span title={observation.checked_at} className="block text-xs text-muted-foreground">{checkedAgo(observation.checked_at,now)}</span>}</button></li>;
+          })}</ul>
+          {!targets.length && <p className="text-xs text-muted-foreground">No targets in this environment.</p>}
+        </nav>
+        {selected ? <div key={selected.id} className="space-y-5">
           <header><p className="text-xs text-muted-foreground">{selected.container.kind} · {selected.environment ?? 'Not mapped'}</p><h2 className="mt-2 break-words text-base font-medium">{selected.container.name}</h2><p className="mt-3 text-muted-foreground">{selected.container.description}</p></header>
           <section className="space-y-3 border-t pt-4"><h3 className="font-medium">Health checks</h3><p>{deploymentHealth(selected)}</p>{selected.check && !selected.checks?.length && <p className="break-all text-xs text-muted-foreground">Last observed endpoint: {selected.check.url}</p>}
             {selected.checks?.length ? <ul className="space-y-3">{selected.checks.map(check => <li key={check.id} className="border-l-2 pl-3">
@@ -141,7 +152,7 @@ export function DeploymentsPage({headerActions}: {headerActions?: HTMLElement | 
           <details className="border-t pt-4"><summary className="cursor-pointer">Deployment history ({selected.history?.length ?? 0})</summary><ul className="mt-3 space-y-3 text-xs">{selected.history?.map(record => <li key={record.id}><span className="font-medium">{record.action} · {record.state}</span><p className="text-muted-foreground">{new Date(record.completed_at ?? record.started_at).toLocaleString()}</p></li>)}</ul>{!selected.history?.length && <p className="mt-2 text-xs text-muted-foreground">No runtime evidence recorded.</p>}</details>
           <Button variant="outline" className="w-full" onClick={openContainer}>{selected.container.kind === "External system" ? "View architecture" : "View container"}<ArrowUpRight className="size-4"/></Button>
           <ModelEvidence snapshot={snapshot} item={selected.container} relatedRefs={[selected.container.id]} sourceOnly/>
-        </> : <p className="text-muted-foreground">{selection ? 'The selected target is outside the current filters or no longer in this snapshot.' : 'Select a container to inspect its deployment.'}</p>}
+        </div> : <p className="text-muted-foreground">{selection ? 'The selected target is outside the current filters or no longer in this snapshot.' : 'Select a container to inspect its deployment.'}</p>}
       </aside>
     </div>}
   </section>;

@@ -1,8 +1,20 @@
+> Current direction: Forge is open source. Accounts, paid activation, subscriptions,
+> Supabase and Stripe are retired from the product. Historical commercial checklists
+> below are not release requirements. The public website distributes native bundles;
+> local installation, upgrade and uninstall require no Forge identity service.
+
 # Forge — product build plan
 
-> **Local MVP:** The dashboard runs locally. Cloud dashboard and remote connector functionality are deferred in `future-updates/cloud-dashboard`; the cloud sections below are historical design context. Billing and CLI installations are owned by individual accounts; workspace administration is retired.
+> **Current scope (9 December 2026):** The dashboard runs locally or through the private
+> portable worker (`forge launch cloud`). The retired hosted multiuser dashboard and
+> outbound connector remain deferred in `future-updates/cloud-dashboard`. Billing and
+> CLI installations belong to individual accounts; workspace administration is retired.
+> The [onboarding gates](../.forge/knowledge/onboarding-readiness.md) define current
+> customer acceptance. Historical product checklists below are not a completion ledger.
 
-Status: implementation proposal. Updated 28 October 2026. This replaces the earlier phase-based plan and supersedes its per-phase Ostire validation and assumed perpetual-licence behaviour. No implementation, purchases, deployment or Ostire access is authorized by this document alone beyond the user's subsequent instructions.
+Status: historical implementation proposal with current-scope amendments. Originally
+written 28 October 2026; onboarding scope reconciled 9 December 2026. This document
+alone does not authorise purchases, deployment, account changes or Ostire access.
 
 ## MVP scope decision
 
@@ -16,7 +28,13 @@ are implemented and exercised locally. Activation still requires project-owned
 adapters, a committed checkout and verified native repository controls; the
 historical sections below do not establish production recovery.
 
-The dashboard includes a unified Work workspace for local tickets, coding-agent handoffs and maintenance incidents, approved on 5 December 2026. Work replaces the separate Project management and Maintenance pages; Deployments remains separate. This does not establish completion of the broader M6 / D3 delivery-management scope or add remote dispatch. Work is intended to become cloud-only; its current local implementation is transitional validation support. Model browsing, testing, deployments and local operations remain in scope.
+The dashboard includes a unified Work workspace for tickets, coding-agent handoffs
+and maintenance incidents, approved on 5 December 2026. Work replaces the separate
+Project management and Maintenance pages; Deployments remains separate. Work now has
+private portable-worker dispatch; its local implementation remains transitional
+validation support. This does not establish completion of the broader M6 / D3
+delivery-management scope. Model browsing, testing, deployments and local operations
+remain in scope.
 
 ## Repository layout
 
@@ -64,7 +82,7 @@ legacy/                  # Internal archived implementation
 
 ```text
 .forge/
-  project.yaml
+  settings.json          # Local identity and model descriptor; no credentials
   crawler.yaml
   system.yaml
   containers.yaml
@@ -88,7 +106,13 @@ The internal archived `forge/` workspace format remains unchanged. Forge must ex
 
 Build a general software lifecycle workbench through which one person can direct design, implementation, independent verification, deployment and operation using their own coding agents, repository and infrastructure. Forge provides the professional model, durable coordination, repeatable operations, evidence and user interface. It does not replace the coding agent, CI service, cloud platform or native test frameworks.
 
-Develop hands-on against Forge-owned example repositories, controlled environments and test accounts. **Ostire is reserved for final acceptance after all four products are integrated**, including marketing, account creation, billing, installation, licensing and customer-hosted deployment. Treat it as a completely new customer: no special account flags, pre-created project state, bespoke core changes or hidden setup. Ostire's infrastructure and code are not assumed here.
+Develop hands-on against Forge-owned examples, controlled environments and test
+accounts. Ostire is reserved for customer acceptance after Forge-side product checks
+and clean installation. Treat it as a fresh customer: no special account flags,
+pre-created project state, bespoke core changes or hidden setup. Local model inspection
+does not require public billing or the retired hosted dashboard. Account activation,
+remote worker operation and production maintenance each retain their applicable gates
+in the onboarding runbook. Ostire's infrastructure and code are not assumed here.
 
 The four products below are the delivery structure. IDs identify work packages, not sequential phases. Supporting shared systems have named owners so essential work is not left between products.
 
@@ -231,7 +255,10 @@ CI clarification: GitHub/GitLab stores and schedules workflows. Jobs run on eith
 
 ## 3. Marketing — commercial product and entitlement authority
 
-Starting point: no implemented commercial account/billing product was established in the repository audit. This product must be complete before final Ostire acceptance; it is not a post-validation add-on.
+Historical starting point: the initial repository audit found no implemented
+commercial account/billing product. Current account/billing implementation and
+remaining commercial deployment gates are documented in `deploy/marketing/README.md`.
+Those gates apply to commercial acceptance; local onboarding has its own gate.
 
 | ID | Build | Completion evidence |
 |---|---|---|
@@ -306,7 +333,12 @@ The Marketing product’s commercial account database is separate from every cus
 
 First concrete work package: agree the glossary, IDs and minimal `ModelSnapshot`, `Outcome`, `Run`, `Deployment`, `Evidence` and entitlement-status interfaces; sketch the complete new-customer journey; then implement the architecture/flow/detail-panel dashboard with representative missing/stale/failed data. Do not finish every possible model field before building the interface.
 
-Done means: a reviewer can navigate a real example from intent to architecture, source, decision and evidence; select a revision; identify the next delivery action; and see a clear path from signup to a customer-hosted instance. This is developed with fixtures/test accounts, never Ostire. Subsequent work follows dependencies within the product tables, not a separate product-by-product waterfall. All four products must be complete before Ostire acceptance.
+The historical integrated-product target is navigating a real example from intent
+through architecture, source, decisions and evidence, identifying the next delivery
+action and following signup through customer operation. Development uses fixtures
+and test accounts, never Ostire. Apply the current onboarding runbook's separate
+local, remote and commercial gates rather than treating all historical packages as
+prerequisites for a local inspection.
 
 ## Reliability and development acceptance
 
@@ -323,17 +355,21 @@ Done means: a reviewer can navigate a real example from intent to architecture, 
 | Portability | At least two generic example projects and a customer-authored CLI operation, with no provider names or project rules added to core. |
 | Experience | Hands-on workflow walkthroughs, accessible controls, useful errors, no undocumented manual step, appropriate loading/pending states. |
 
-## Final Ostire acceptance — new customer, at the end
+## Final Ostire acceptance — current customer journey
 
-Freeze an integrated release candidate and execute the following as a fresh customer. Start with billing sandbox flows; a deliberate live-payment check requires explicit authorization at execution time. No success claim until evidence is recorded. If a defect is found, fix it generally, rerun the affected regression suite and repeat the affected customer journey.
+Freeze a verified artifact and execute the applicable steps as a fresh customer.
+Record local onboarding, remote operation and commercial acceptance separately.
+Start commercial checks with billing sandbox flows; a deliberate live-payment check
+requires explicit authorization at execution time. If a defect is found, fix it
+generally, rerun affected regressions and repeat the affected customer journey.
 
 | Customer step | Acceptance evidence |
 |---|---|
-| Discover and sign up | Marketing site explains the product; fresh account verifies and creates an organization without manual database setup. |
+| Discover and sign up (commercial path) | Marketing site explains the product; a fresh individual account verifies without manual database setup. |
 | Subscribe | Checkout, entitlement issuance and billing portal work; subscription state is correctly reflected. |
 | Install | Public documented CLI/plugin path installs the intended version; login and activation succeed. Test install-first route separately as well. |
 | Connect Ostire | Detect the real repository, code host and stack; author project-owned model/scripts using the shipped skills. No privileged preconfiguration. |
-| Deploy Forge dashboard | Use the published bootstrap path on customer infrastructure, attach database/artifact storage, establish login/TLS and validate entitlement. |
+| Open Forge dashboard | Use `forge launch` on loopback, or the configured `forge launch cloud` authority and private SSH tunnel; verify project identity and persistent worker state. The retired hosted dashboard is not required. |
 | Understand project | Hydrate/review model and follow a real business flow through architecture, data, decisions and source. Missing knowledge is explicit. |
 | Deliver real outcome | Define intent/acceptance, design, implement, independently test, repair a failure, deploy to a suitable non-production environment and verify that exact deployment. |
 | Operate and recover | Inspect health/logs, resume an interrupted run without duplicate deployment, exercise controlled failure and recovery, and restore Forge runtime state from backup. |

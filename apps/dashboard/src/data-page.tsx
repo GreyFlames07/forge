@@ -1,4 +1,4 @@
-import { structureFields } from "./data-model";
+import { dataShapeSummary, structureFields } from "./data-model";
 import { loadSnapshot } from "./snapshot-provider";
 import { cachedModel, rememberModel } from "./model-cache";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -31,13 +31,13 @@ function DataRecord({ id, data }: NodeProps<DataNode>) {
       onClick={(event) => { event.stopPropagation(); data.inspect(data.item.id); }}
       className={`context-record nodrag nopan block h-full w-full overflow-hidden whitespace-normal bg-background p-0 text-left shadow-none ${data.active ? "border-primary" : ""}`}>
       <span className="flex h-[59px] items-center gap-2 border-b px-4"><Icon className="size-4 shrink-0 text-muted-foreground" /><span className={data.compact ? "text-sm font-medium leading-5" : "truncate text-base font-medium"}>{data.item.name}</span>{data.item.kind === "Data structure" && <span className="ml-auto text-xs font-normal text-muted-foreground">Structure</span>}</span>
-      {data.compact ? <span className="block px-4 py-2 text-xs font-normal text-muted-foreground">{data.fields.length} fields · Select to inspect</span> : data.fields.length ? <>
+      {data.compact ? <span className="block px-4 py-2 text-xs font-normal text-muted-foreground">{dataShapeSummary(data.structure,data.fields)} · Select to inspect</span> : data.fields.length ? <>
         {data.fields.slice(0, 6).map((field) => <span key={field.name} className="grid h-[30px] grid-cols-2 items-center gap-3 px-4 text-xs font-normal">
           <span className="truncate">{field.name}{field.required ? "" : "?"}</span>
           <span className="truncate text-right text-muted-foreground" title={formatDataType(field.type, data.records)}>{formatDataType(field.type, data.records)}</span>
         </span>)}
         {data.fields.length > 6 && <span className="block px-4 py-1 text-xs font-normal text-muted-foreground">+{data.fields.length - 6} fields in sidebar</span>}
-      </> : <span className="block px-4 py-3 text-xs font-normal text-muted-foreground">{data.structure ? (Array.isArray((data.structure.record.definition as { fields?: unknown[] })?.fields) ? "No fields documented" : "Definition in source or document") : "No structure documented"}</span>}
+      </> : <span className="block px-4 py-3 text-xs font-normal text-muted-foreground">{dataShapeSummary(data.structure,data.fields)}</span>}
     </Button>
   </>;
 }
@@ -231,7 +231,7 @@ export function DataPage({ theme, headerActions }: { theme: "light" | "dark"; he
                 {entry.description && <p className="leading-5 text-muted-foreground">{entry.description}</p>}
                 {!!entry.constraints?.length && <ul className="list-disc space-y-1 pl-4 leading-5 text-muted-foreground">{entry.constraints.map((constraint) => <li key={constraint}>{constraint}</li>)}</ul>}
               </div>)}
-            </div> : <p className="text-sm text-muted-foreground">{definition?.document ? "No contract fields available in this snapshot." : definition?.source ? "Definition available in source." : "No fields documented."}</p>}
+            </div> : <p className="text-sm text-muted-foreground">{dataShapeSummary(structure,resolvedFields)}</p>}
             {preview?.notices.map(notice => <p key={notice} className="text-xs text-muted-foreground">{notice}</p>)}
             {definition?.source && <div className="text-sm">{reference(definition.source)}</div>}
             {definition?.document && <p className="break-all text-xs text-muted-foreground">{definition.document}{definition.anchor ? `#${definition.anchor}` : ""}</p>}

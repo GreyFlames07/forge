@@ -38,6 +38,8 @@ class Build(build_py):
     def run(self) -> None:
         super().run()
         bundle(Path(self.build_lib) / "forge_cli/resources")
+        # Retain commercial clients in source history, never in the public runtime.
+        (Path(self.build_lib) / "forge_cli/services.py").unlink(missing_ok=True)
 
 
 class Source(sdist):

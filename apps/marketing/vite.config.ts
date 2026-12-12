@@ -1,36 +1,30 @@
-import { staticHeaders } from "./server/browser-security";
 import { loadEnv } from "vite";
-import { assertPublishableKey } from "./server/config";
+import { resolve } from "node:path";
+import { siteBase, writeStaticSite } from "./scripts/static-site";
 import { defineConfig, configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "VITE_");
-  if (env.VITE_SUPABASE_PUBLISHABLE_KEY)
-    assertPublishableKey(env.VITE_SUPABASE_PUBLISHABLE_KEY);
+  const settings = {
+    ...loadEnv(mode, process.cwd(), "FORGE_"),
+    ...process.env,
+  };
   return {
-    server: {
-      proxy: {
-        "/api": "http://127.0.0.1:4175",
-        "/oauth": "http://127.0.0.1:4175",
-        "/healthz": "http://127.0.0.1:4175",
-        "/readyz": "http://127.0.0.1:4175",
-      },
-    },
+    base: siteBase(settings.FORGE_SITE_BASE || "/"),
     plugins: [
-      react(),
-      tailwindcss(),
       {
-        name: "static-security-headers",
-        generateBundle() {
-          this.emitFile({
-            type: "asset",
-            fileName: "_headers",
-            source: staticHeaders(env.VITE_SUPABASE_URL),
+        name: "github-pages-output",
+        closeBundle() {
+          writeStaticSite({
+            directory: resolve("dist"),
+            source: settings.FORGE_RELEASE_SOURCE,
+            releaseDirectory: settings.FORGE_RELEASE_DIRECTORY,
           });
         },
       },
+      react(),
+      tailwindcss(),
     ],
     resolve: {
       alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },

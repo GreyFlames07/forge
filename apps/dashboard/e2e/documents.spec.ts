@@ -69,3 +69,16 @@ test('supporting documents handles empty models and unavailable selections', asy
 // component: component:dashboard_workbench
 // verifies: []
 // @forge:end
+
+test('long document filenames wrap and the reading header retains the document title', async({page})=>{
+  const file='customer-onboarding-installation-and-evidence-verification-runbook.md';
+  await page.route('**/forge-model.json',route=>route.fulfill({json:{...snapshot,locations:{...snapshot.locations,'document:backup':{file:`.forge/knowledge/${file}`}}}}));
+  await page.goto('/?page=Supporting+documents&document=document%3Abackup');
+  const button=page.getByRole('navigation',{name:'Document files'}).getByRole('button',{name:file,exact:true});
+  await expect(button).toBeVisible();
+  const bounds=await button.evaluate(el=>({height:el.getBoundingClientRect().height,overflow:el.scrollWidth>el.clientWidth}));
+  expect(bounds.height).toBeGreaterThan(36);
+  expect(bounds.overflow).toBe(false);
+  await expect(page.getByText('Backup guide',{exact:true}).first()).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

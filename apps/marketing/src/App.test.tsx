@@ -1,5 +1,4 @@
-import { loadPlans } from "./lib/accounts";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   render,
   screen,
@@ -17,10 +16,7 @@ import {
   RouterProvider,
 } from "react-router-dom";
 import App, { pageRoutes } from "./App";
-vi.mock("./lib/accounts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./lib/accounts")>()),
-  loadPlans: vi.fn().mockResolvedValue([]),
-}));
+afterEach(() => vi.unstubAllGlobals());
 function setup(path = "/") {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -32,22 +28,15 @@ function setup(path = "/") {
   return userEvent.setup();
 }
 describe("marketing journeys", () => {
-  it("displays fetched AUD amounts for each billing interval", async () => {
-    vi.mocked(loadPlans).mockResolvedValueOnce([
-      { cycle: "monthly", amount: 500, currency: "aud" },
-      { cycle: "annual", amount: 5000, currency: "aud" },
-    ]);
-    const user = setup("/pricing");
-    expect(await screen.findByText("A$5.00")).toBeVisible();
-    await user.click(screen.getByRole("tab", { name: "Annually" }));
-    expect(screen.getByText("A$50.00")).toBeVisible();
-    expect(screen.getByText("/ year")).toBeVisible();
-  });
-  it("shows an unavailable state rather than a placeholder price on failure", async () => {
-    vi.mocked(loadPlans).mockRejectedValueOnce(new Error("unavailable"));
-    setup("/pricing");
-    expect(screen.getByText("Loading pricing…")).toBeVisible();
-    expect(await screen.findByText("Pricing unavailable")).toBeVisible();
+  it("describes the free open-source product without sign-in links", async () => {
+    setup("/open-source");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      "Open source.",
+    );
+    expect(screen.getByText(/Forge is free to use/)).toBeVisible();
+    expect(
+      screen.queryByRole("link", { name: "Sign In" }),
+    ).not.toBeInTheDocument();
   });
 
   it("switches file diagrams immediately when reduced motion is requested", async () => {
@@ -515,26 +504,40 @@ describe("marketing journeys", () => {
       }),
     ).toBeVisible();
   });
-  it("does not simulate an account when Supabase is unconfigured", async () => {
-    const user = setup("/sign-in");
-    await user.type(screen.getByLabelText("Email"), "owner@example.com");
-    await user.click(
-      screen.getByRole("button", { name: "Continue with Email" }),
+  it.each([
+    "/pricing",
+    "/sign-in",
+    "/sign-up",
+    "/account",
+    "/workspaces",
+    "/cli/authorize",
+  ])("does not expose the removed %s page", async (path) => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    setup(path);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Page not found.",
     );
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "not configured",
-    );
-    expect(
-      screen.queryByRole("button", { name: "Continue to Forge" }),
-    ).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
   });
   it("keeps installation panels mounted and copies only the selected method", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ available: true }),
+      }),
+    );
     const user = setup("/get-started");
-    expect(
-      screen.getByText(/ask the Forge maintainer for both/i),
-    ).toBeVisible();
-    expect(screen.getByText(/python -m pip install/)).toHaveTextContent(
-      "forge_product_model-*.whl",
+    expect(screen.getByText(/do not need to install Python/i)).toBeVisible();
+    expect(screen.getByText(/bash -o pipefail/)).toHaveTextContent(
+      "/install.sh",
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Copy Installation Steps" }),
+      ).toBeEnabled(),
     );
     expect(
       screen.getByText(/automatic checks for configured environments/i),
@@ -545,7 +548,7 @@ describe("marketing journeys", () => {
     ).not.toBeInTheDocument();
     for (const [tab, heading] of [
       ["Coding Agent", "Set up your coding agent"],
-      ["CLI", "Set up your project"],
+      ["CLI", "bash -o pipefail"],
     ]) {
       await user.click(screen.getByRole("tab", { name: tab }));
       expect(screen.getAllByRole("tabpanel", { hidden: true })).toEqual(panels);
@@ -576,13 +579,6 @@ describe("marketing journeys", () => {
       screen.queryByRole("navigation", { name: "Mobile navigation" }),
     ).not.toBeInTheDocument();
   });
-  it("does not treat an unauthenticated workspace as an account", () => {
-    setup("/account");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Sign in to continue",
-    );
-    expect(screen.queryByLabelText("Project name")).not.toBeInTheDocument();
-  });
   it("does not claim delivery when support is unavailable", () => {
     setup("/support");
     expect(screen.getByRole("status")).toHaveTextContent(
@@ -596,29 +592,21 @@ describe("marketing journeys", () => {
       screen.getByRole("link", { name: "Current Release Status" }),
     ).toHaveAttribute("href", "/status");
   });
-  it("describes account-based terms and preserves mandatory rights without claiming incorporation", () => {
+  it("describes open-source use and local data without subscription terms", () => {
     setup("/terms");
     expect(
-      screen.getByText(/prepared for Forge Software Services Pty Ltd/),
+      screen.getByText(/without a Forge account or subscription/),
     ).toBeVisible();
     expect(
-      screen.getByText(/rather than charging for each application/),
+      screen.getByText(/Forge is distributed under the MIT licence/),
     ).toBeVisible();
-    expect(
-      screen.getByText(/Nothing in these terms excludes rights/),
-    ).toBeVisible();
-    expect(
-      screen.queryByText(/covers one independently managed application/),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Stripe processes/)).not.toBeInTheDocument();
   });
-  it("discloses providers, retained data and unavailable privacy request handling", () => {
+  it("discloses download hosting and local storage boundaries", () => {
     setup("/privacy");
-    expect(screen.getByText(/Supabase provides identity/)).toBeVisible();
+    expect(screen.getByText(/standard request information/)).toBeVisible();
     expect(
-      screen.getByText(/without a complete automated retention/),
-    ).toBeVisible();
-    expect(
-      screen.getByText(/A verified privacy contact and process/),
+      screen.getByText(/does not store Forge account sessions/),
     ).toBeVisible();
   });
   it.each([

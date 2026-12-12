@@ -166,7 +166,7 @@ describe("C1 model context", () => {
       screen.queryByText("Actor", { exact: true }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Owns notes, not identity.")).toBeVisible();
-    expect(screen.queryByText("View source")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", {name:"View source"})).toBeVisible();
     expect(
       screen.queryByText("Review", { exact: true }),
     ).not.toBeInTheDocument();
@@ -629,6 +629,9 @@ describe("component explorer", () => {
     const open = vi.fn();
     render(<C1Page theme="light" mode="containers" onOpenComponents={open} />);
     await userEvent.dblClick(await screen.findByRole("button", { name: "Inspect Application" }));
+    expect(open).toHaveBeenCalledWith("container:app");
+    open.mockClear();
+    await userEvent.click(screen.getByRole("button", {name:"Open components"}));
     expect(open).toHaveBeenCalledWith("container:app");
   });
   it("explains local execution and links to the exact expanded container step", async () => {

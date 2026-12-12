@@ -12,6 +12,8 @@ import { TicketVerification } from './ticket-verification';
 import { useURLValue } from './url-state';
 import { workGroups, workItems, type WorkGroup } from './work-items';
 import type { WorkState } from './work-api';
+import { cachedModel } from './model-cache';
+import { projectRecords } from './data';
 
 // @forge:code
 // id: render_unified_work_queue
@@ -29,7 +31,8 @@ export function WorkQueue({data, maintenance, revision, sourceDirty, search, bus
   const [group] = useURLValue('workGroup', 'all');
   const [selected, setSelected] = useURLValue('workItem');
   const [tab] = useURLValue('workTab', 'activity');
-  const items = workItems(data, maintenance, revision);
+  const snapshot = cachedModel();
+  const items = workItems(data, maintenance, revision, new Map(snapshot ? projectRecords(snapshot).map(record=>[record.id,record.name]) : []));
   const activeGroup: WorkGroup = workGroups.some(([id]) => id === group) ? group as WorkGroup : 'all';
   const visible = items.filter(item => (activeGroup === 'all' || item.group === activeGroup) &&
     `${item.id} ${item.title} ${item.environment ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()));
@@ -75,10 +78,11 @@ export function WorkQueue({data, maintenance, revision, sourceDirty, search, bus
         {!visible.length && <p className="p-4 text-sm text-muted-foreground">{items.length ? 'No work matches these filters.' : 'No work yet. Create a ticket or configure maintenance to detect incidents.'}</p>}
         <ul className="divide-y">{visible.map(entry => <li key={entry.key}><button type="button" aria-pressed={item?.key === entry.key} disabled={busy}
           className={`w-full space-y-2 px-4 py-4 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring ${item?.key === entry.key ? 'bg-muted/60' : 'bg-background'}`} onClick={() => navigateWork({workItem: entry.key, review: '', workTab: ''})}>
-          <span className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"><span>{entry.id}</span><span>{entry.kind === 'ticket' ? 'Requested' : entry.proposal?.imported ? 'Imported proposal' : 'Detected'}</span></span>
-          <span className="block break-words text-sm font-medium [overflow-wrap:anywhere]">{entry.title}</span>
+          <span title={entry.title} className="line-clamp-2 break-words text-sm font-medium [overflow-wrap:anywhere]">{entry.title}</span>
+          <span className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"><span className="break-all">{entry.id}</span><span>{entry.kind === 'ticket' ? 'Requested' : entry.proposal?.imported ? 'Imported proposal' : 'Detected'}</span></span>
           {entry.environment && <span className="block text-xs text-muted-foreground">{entry.environment}</span>}
           <span className="block text-xs">{entry.state}</span>
+          <span className="block text-xs text-muted-foreground">Next: {entry.kind === 'ticket' ? entry.detail : entry.group === 'review' ? 'Review candidate and evidence' : entry.group === 'working' ? 'Follow agent activity' : entry.group === 'recovery' || entry.group === 'completed' ? 'Inspect recovery evidence' : 'Inspect blocker and runner state'}</span>
         </button></li>)}</ul>
       </section>
       <section aria-label="Work details" className="min-h-0 min-w-0 overflow-auto p-4 md:p-5">

@@ -1,18 +1,22 @@
-# Forge marketing
+# Forge public website
 
-React/TypeScript marketing website with a Supabase account integration and server-side Stripe billing integration. Provider configuration and live sandbox acceptance are still required; there is no deployed commercial authority yet.
+The open-source website is a fully static Vite application for GitHub Pages. It has
+no accounts, pricing or sign-in pages and no production API, database or billing
+requirement. Native downloads are hosted on GitHub Releases.
 
-Accounts own subscriptions and CLI installation access directly. Historical workspace tables are retained but have no active account or project routes.
+- `npm ci`: install development dependencies.
+- `npm run dev -- --port 4173 --strictPort`: local website development.
+- `npm run build`: type-check and generate static route files, installer and metadata.
+- `npm run preview`: preview the build locally; not a production hosting service.
+- `npm test`: unit tests, including retained historical-module fixtures.
+- `npm run test:browser`: responsive browser interaction checks.
+- `npm run test:static`: strict static hosting checks at `/` and `/forge/`.
 
-- `npm run dev -- --port 4173 --strictPort`: local browser app; `/api` proxies to port 4175.
-- `npm run server`: commercial API/worker and built SPA, requires server environment.
-- `npm run db:migrate`: private commercial schema migration.
-- `npm test`: browser and configuration tests; database tests require `TEST_DATABASE_URL`.
-- `npm run test:integration`: full suite against disposable Docker Postgres, with provider test doubles.
-- `npm run build`: browser production build and server/browser type-check.
+See [Pages deployment and releases](../../deploy/marketing/README.md) for base paths,
+release inputs, publication and install acceptance. `.github/workflows/pages.yml`
+builds and deploys the static site. No provider credentials are embedded in its output.
 
-See [account/billing setup](docs/accounts-billing.md), [architecture](docs/architecture.md), and [.env.example](.env.example). The support form remains a prototype and does not deliver messages. No customer repository, model, deployment credential or operational evidence is read by this website. Model-page examples are local illustrations, independent of customer/example repositories.
-
-Public legal terms, tax/refund policies, hosting, SMTP and provider acceptance must be approved/configured before live launch. No prices are hardcoded as an approved offer: the UI fetches configured Stripe prices. Account export/deletion and the CLI licensing authority remain separate work.
-
-The editorial design skill is versioned in `design/SKILL.md`.
+Historical account/billing modules and migrations remain inactive source history;
+they are not routed or bundled into the public application. Existing remote account
+and billing data has not been modified. Do not use their provisioning scripts to
+prepare the GitHub Pages website.

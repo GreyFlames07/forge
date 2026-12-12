@@ -32,7 +32,7 @@ from .common import (
     write_private,
 )
 from .file_records import locked
-from .services import NoRedirect
+from .http import NoRedirect
 
 # @forge:component
 # id: cli_cloud_launcher

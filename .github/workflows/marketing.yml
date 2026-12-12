@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: make model-install
-      - run: python scripts/run_product_check.py marketing-integration marketing-build marketing-browser marketing-boundaries
+      - run: python scripts/run_product_check.py marketing-integration marketing-build marketing-browser marketing-static marketing-boundaries
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

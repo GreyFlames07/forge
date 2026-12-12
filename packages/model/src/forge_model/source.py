@@ -58,7 +58,9 @@ def parse_yaml(text: str) -> Any:
 # @forge:code
 # id: read_repository
 # name: Read Repository
-# description: Read local source or immutable Git blobs within repository boundaries.
+# description: Read local source without Git subprocesses for filesystem paths, or
+#   immutable Git blobs within the same repository boundaries; normalize safe relative
+#   directory spellings for local and historical discovery.
 # component: component:model_engine
 # symbol: Repository
 # @forge:end
@@ -70,7 +72,9 @@ class Repository:
     def __init__(self, root: Path, revision: str | None = None) -> None:
         self.root = root.resolve()
         self.revision = revision
-        self.prefix = self.git("rev-parse", "--show-prefix").strip()
+        # Only historical blob reads need the checkout's Git prefix. Local path
+        # checks are frequent (including report previews) and need no subprocess.
+        self.prefix = self.git("rev-parse", "--show-prefix").strip() if revision is not None else ""
         self.modes: dict[str, str] = {}
         self.read_hashes: dict[str, str] = {}
         if revision is not None:
@@ -135,7 +139,8 @@ class Repository:
     def paths(self, directory: str) -> list[str]:
         """List regular candidate paths; symlink directories are never followed."""
         candidate = self.safe_path(directory)
-        prefix = directory.rstrip("/") + "/"
+        normalized = str(PurePosixPath(directory))
+        prefix = "" if normalized == "." else normalized + "/"
         if self.revision:
             return sorted(p for p in self.modes if p.startswith(prefix))
         if not candidate.exists():

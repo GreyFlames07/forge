@@ -59,27 +59,17 @@ def test_duplicate_file_and_folder_is_always_rejected(
     assert "Ambiguous" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize(
-    "command,expected",
-    [
-        (["login", "--no-browser"], 2),
-        (["logout"], 2),
-        (["activate", "--headless"], 2),
-        (["deactivate", "--headless"], 2),
-        (["license", "refresh", "--headless"], 2),
-        (["license", "status"], 1),
-    ],
-)
-def test_unconfigured_account_commands_are_actionable(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    command: list[str],
-    expected: int,
+@pytest.mark.parametrize("command", ["login", "logout", "activate", "deactivate", "license"])
+def test_retired_account_commands_are_usage_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
 ) -> None:
-    monkeypatch.setenv("FORGE_HOME", str(tmp_path / "identity"))
-    assert main([*command, "--json"]) == expected
-    assert isinstance(json.loads(capsys.readouterr().out), dict)
+    """The open-source CLI rejects removed account commands before touching state."""
+    identity_home = tmp_path / "identity"
+    monkeypatch.setenv("FORGE_HOME", str(identity_home))
+    with pytest.raises(SystemExit) as error:
+        main([command, "--json"])
+    assert error.value.code == 2
+    assert not identity_home.exists()
 
 
 def test_single_file_with_same_name_as_operation_directory_is_not_a_traceback(

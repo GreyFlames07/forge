@@ -2,6 +2,13 @@
 
 ## Current UI scope
 
+The shared top bar keeps a GitHub connection control on every page. Its popover
+shows the served checkout's branch/commit and worker synchronization state, with
+native GitHub reconnect and explicit update checks for supported cloud workers.
+Pending consent continues polling across page navigation. Local checkout details
+remain available without claiming verified GitHub access or offering worker login.
+Work no longer repeats the checkout banner in its page content.
+
 Architecture is a read-only React Flow context view backed by the configured repository's canonical model snapshot. It displays named system, actor and external-system nodes; selection shows their authored details. Double-clicking the system (or pressing Enter while it is focused) opens Containers.
 
 Containers starts in No flow mode, with all containers visible and no arrows. Its searchable crawler-backed flow selector sits beside the findings summary; No flow also clears an active selection. Flow changes fade old connections, animate card geometry and viewport fitting, then reveal the new connections. Reduced-motion preferences disable the layout animation. All owned containers and referenced external systems remain visible. Selecting a flow filters its arrows and reserves dedicated ports and routing lanes, expanding the layout to fit the flow. Crossings use line breaks rather than false junctions. Pan and zoom remain available when the full graph is too large to read at once. The Flow details button displays the trigger, outcomes, steps and branches in the details panel. Connections come only from explicit next steps and parallel branches in the crawled system's container flows. It does not infer dependencies from names or technology. Pan, zoom, fit and model refresh remain available. Failed refreshes retain the prior snapshot with an error.
@@ -160,3 +167,18 @@ Contract structure previews are derived separately from authored definitions dur
 Deployments groups container deployment declarations by environment, with search, endpoint links, a detail inspector and navigation back to architecture. Containers without deployment entries remain visible as unmapped. Environment and target selection are URL-addressable. Refresh failures retain the last validated snapshot.
 
 The model snapshot currently supplies configuration, not runtime health observations. Health, deployed revision and deployment history therefore remain explicitly unobserved; the source revision is only the modeled revision. Live health requires separately exported evidence tied to a container, environment and observation time. The page does not probe arbitrary endpoints or infer service health from configuration.
+
+### Evidence and navigation
+
+Overview keeps the model, deployment and testing panels. Current-source test
+evidence precedes mapping coverage; stale, missing and unreadable results remain
+explicit. Service checks show their recorded age and expiry rather than implying
+continuous health or a deployed revision. Work retains Workspace, Board and List
+with readable titles, secondary identifiers and next steps. Architecture inspectors
+provide explicit drill-down and source actions, including when flows are absent.
+Data distinguishes an undocumented shape from an explicitly empty field list.
+Decisions starts with the selected relationship; Show all persists in the URL.
+Supporting document filenames wrap, and Test results separates current-source
+outcomes from retained historical results without deleting failures.
+Deployments keeps its diagram and a readable, environment-scoped service list;
+either surface selects the same target details and dated observations.

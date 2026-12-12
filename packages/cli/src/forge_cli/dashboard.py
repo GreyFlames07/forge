@@ -20,9 +20,9 @@ from forge_model.project_settings import project_record
 from forge_model.source import Repository
 
 from .common import CliError, config, safe
+from .http import request
 from .observation_service import ObservationService
 from .project import resources
-from .services import request
 from .snapshot import export_snapshot
 from .test_service import TestService
 

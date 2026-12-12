@@ -14,6 +14,7 @@ import {
   publicIdentityConfig,
 } from "./cli-identity";
 import { accountManagement } from "./account-management";
+import { distributionRoutes } from "./distribution";
 import express from "express";
 import rateLimit from "express-rate-limit";
 import type { Pool } from "pg";
@@ -55,6 +56,7 @@ export function createApp({ pool, stripe, auth, config }: Dependencies) {
     });
     next();
   });
+  app.use(distributionRoutes(config));
   const dependencies = {
     supabase: cachedReadiness(() => assertSupabaseReady(config)),
     stripe: cachedReadiness(() => assertStripeReady(config, stripe)),

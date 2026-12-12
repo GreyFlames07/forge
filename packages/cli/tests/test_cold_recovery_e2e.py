@@ -332,9 +332,11 @@ const {chromium,expect}=req('@playwright/test');
    await expect(page.getByRole('heading',{name:'Work',exact:true})).toBeVisible();
    await expect(page.getByRole('region',{name:'Work queue'}))
     .toContainText('Retained recovery ticket');
+   await page.getByRole('button',{name:'GitHub connection',exact:true}).click();
    await expect(page.getByRole('region',{name:'Checkout status'}))
     .toContainText(process.argv[2]);
    await page.screenshot({path:join(process.argv[3],name+'.png'),fullPage:true});
+   await page.keyboard.press('Escape');
   }
  } finally {await browser.close()}
 })().catch(error=>{console.error(error);process.exit(1)});

@@ -12,6 +12,8 @@ const snapshot = {
 test("decisions chart and matrix share selection, endpoint inspection and filtering", async ({ page }) => {
   await page.route('**/forge-model.json', (route) => route.fulfill({ json: snapshot }));
   await page.goto('/?page=Decisions');
+  await expect(page.locator('.react-flow__edge-path')).toHaveCount(1);
+  await page.getByRole('button', {name:'Show all',exact:true}).click();
   await expect(page.locator('.react-flow__node')).toHaveCount(3);
   await expect(page.locator('.react-flow__edge-path')).toHaveCount(3);
   await page.getByRole('button', { name: 'Inspect isolation', exact: true }).click();
@@ -73,3 +75,15 @@ test("failed refresh keeps decision context and permits retry", async ({ page })
 // component: component:dashboard_workbench
 // verifies: []
 // @forge:end
+
+test('decisions start with the selected relationship and can expand to the complete chart', async ({page})=>{
+  await page.route('**/forge-model.json',route=>route.fulfill({json:snapshot}));
+  await page.goto('/?page=Decisions&decision=decision%3Areplication');
+  await expect(page.getByRole('heading',{name:'replication',exact:true})).toBeVisible();
+  await expect(page.locator('.react-flow__edge-path')).toHaveCount(1);
+  await expect(page.locator('.react-flow__node')).toHaveCount(2);
+  await page.getByRole('button',{name:'Show all',exact:true}).click();
+  await expect(page.locator('.react-flow__edge-path')).toHaveCount(3);
+  await page.reload();
+  await expect(page.locator('.react-flow__edge-path')).toHaveCount(3);
+});

@@ -1,5 +1,10 @@
 schema_version: 1.0.0
 operations:
+  test/install:
+    description: Install, upgrade and uninstall a native bundled runtime from the actual local website without client Python or uv.
+    environment: local
+    timeout: 30m
+    requires: [make, npm, node, uv, git, curl, tar]
   test/cloud:
     description: Provision and reconnect an isolated Docker worker through real SSH and Work persistence.
     environment: local

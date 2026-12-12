@@ -1,6 +1,15 @@
 /** Keep Node-served HTML and Cloudflare Pages builds on the same browser policy. */
 export function browserSecurityHeaders(supabaseUrl?: string) {
-  const authOrigin = supabaseUrl ? new URL(supabaseUrl).origin : "";
+  if (!supabaseUrl)
+    return {
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "same-origin",
+      "X-Frame-Options": "DENY",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Content-Security-Policy":
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+    };
+  const authOrigin = new URL(supabaseUrl).origin;
   return {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
@@ -10,10 +19,15 @@ export function browserSecurityHeaders(supabaseUrl?: string) {
   };
 }
 export function staticHeaders(supabaseUrl?: string) {
-  return "/*\n" + Object.entries({
-    ...browserSecurityHeaders(supabaseUrl),
-    "Strict-Transport-Security": "max-age=31536000",
-  }).map(([name, value]) => `  ${name}: ${value}\n`).join("");
+  return (
+    "/*\n" +
+    Object.entries({
+      ...browserSecurityHeaders(supabaseUrl),
+      "Strict-Transport-Security": "max-age=31536000",
+    })
+      .map(([name, value]) => `  ${name}: ${value}\n`)
+      .join("")
+  );
 }
 
 // @forge:code

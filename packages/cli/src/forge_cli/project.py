@@ -58,7 +58,13 @@ def update_skills(root: Path, agents: list[str] | None, dry_run: bool) -> dict[s
             if not (folder / "SKILL.md").is_file():
                 continue
             for item in sorted(folder.rglob("*")):
-                if not item.is_file():
+                # pip compiles Python examples/helpers inside installed resources.
+                # These interpreter caches are not canonical agent guidance.
+                if (
+                    not item.is_file()
+                    or "__pycache__" in item.relative_to(folder).parts
+                    or item.suffix in {".pyc", ".pyo"}
+                ):
                     continue
                 relative = f"{AGENTS[agent]}/{folder.name}/{item.relative_to(folder)}"
                 destination = safe(root, relative)

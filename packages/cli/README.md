@@ -21,10 +21,17 @@ make cli-coverage
 builds and a clean wheel installation smoke test. `make model-check` remains the
 separate full model verification suite. Root `make check` still means archived implementation.
 
-Release installation uses both the model and CLI wheels from the same release;
-package managers resolve the exact model dependency once these are published.
-`python -m pip uninstall forge-workbench-cli` removes the CLI without deleting
-customer project data or revoking installation identity; deactivate when retiring an installation. A subscription belongs to the signed-in account. Upgrade with the package manager, then `forge update skills`.
+## Customer installation
+
+Copy the install command from the website's Get Started page. It downloads a native
+bundle containing its own Python runtime; no customer Python environment or wheel
+files are needed. Open a new terminal, then run `forge init`, `forge doctor` and
+`forge launch` from your repository. No account, activation or subscription is required.
+
+Run `forge upgrade` for the latest release from the original website. Stop running
+Forge dashboards and workers before `forge uninstall`. Uninstall removes the managed
+application and its exact PATH block, preserving project data, skills and other user
+state. Package-manager/developer installations keep their own removal path.
 
 ## Named scripts
 
@@ -66,19 +73,15 @@ runner is not a sandbox for untrusted PRs. Do not expose credentials to fork job
 
 ## Commands and flags
 
-All commands accept `--help`, `--project <path>`, `--json` and `--verbose`; project is
-ignored for account-only commands. `forge --version` prints the installed version.
+All commands accept `--help`, `--project <path>`, `--json` and `--verbose`; installation commands do not require a project. `forge --version` prints the installed version.
 
 | Command | Specific arguments/options |
 |---|---|
-| `login` | `--server <website-origin>`, `--no-browser` |
-| `logout` | Revokes the CLI session and clears local login credentials |
-| `activate`, `deactivate` | `--headless`, `--token-stdin` |
-| `license status` | Shows signed cached lease validity/grace |
-| `license refresh` | `--headless`, `--token-stdin` |
 | `init [path]` | `--agent codex\|claude` (repeatable), `--dry-run` |
 | `launch [cloud]` | `--port <number>`, `--no-browser`; cloud also supports `--build-only`, `--platform linux/amd64\|linux/arm64` |
 | `doctor` | Checks local configuration and prerequisites |
+| `upgrade` | Upgrade a website-managed application from its original trusted release source; package-manager installs retain their own upgrade path |
+| `uninstall` | Remove the website-managed application and exact managed PATH entries; preserve projects, agent skills, credentials and remote workers |
 | `cloud doctor` | Inspect the already-bound Docker worker, source/auth state, execution location and resource limits |
 | `cloud backup` | `--output <new-file> --key-file <private-32-byte-key>`; quiesce an idle worker and encrypt its persistent volume |
 | `cloud restore <backup>` | `--key-file <private-32-byte-key>`; restore into a fresh owned volume; `--activate` recovers an absent Docker worker and reconnects Work; `--image <sha256|current>` selects or packages a compatible image |
@@ -295,26 +298,15 @@ build time, not maintained as duplicate source trees.
 
 Local launch serves the built dashboard and the canonical `/forge-model.json` endpoint on loopback, checking repository identity before reusing a port. Local operation controls invoke configured repository scripts.
 
-## Commercial integration boundary
+## Open-source operation and project identity
 
-See [licensing contract](../../contracts/licensing/README.md). Device pairing and
-activation/refresh/deactivation clients require a deployed service and provisioned public
-trust keys. No production authority URL or key is invented. Tests use disposable keys
-and loopback fixtures; they do not prove real billing or hosted deployment acceptance.
-
-Signed installation lease validity is reported by the license commands. The
-retired operation setting `requires_entitlement` is rejected; it must not be used
-as an execution or deployment security boundary. Provider permissions and approvals
-remain in native tools. The commercial product's final paid-feature boundaries
-remain a separate business decision.
-
-## Website accounts and project identity
-
-The marketing website is the sole account authority. First use: `forge login --server https://<account-website>`; subsequent logins reuse it. Use the browser to approve the terminal code with your existing website account. Credentials remain in the OS keychain.
-
-`forge init` creates a local model and does not register a remote project. It preserves existing `.forge/settings.json` identities and authored configuration; `--dry-run` changes no files. Legacy `.forge/project.yaml` is migrated without retaining a competing identity file.
-
-`forge activate` obtains a signed installation lease after account subscription checks. The marketing service must have its signing key configured. Provider/CI service identity provisioning remains separate from human login. See [licensing contract](../../contracts/licensing/README.md).
+Forge does not contact an account or licensing service. `forge init` creates a local
+model and does not register a remote project. It preserves existing
+`.forge/settings.json` identities and authored configuration; `--dry-run` changes no
+files. Legacy `.forge/project.yaml` is migrated without a competing identity file.
+Provider credentials and approvals remain in the native GitHub, CI and cloud tools.
+Historical account-client code is retained for reference and is not part of the CLI
+command surface. The retired `requires_entitlement` operation setting remains rejected.
 
 ### Shared agent context
 

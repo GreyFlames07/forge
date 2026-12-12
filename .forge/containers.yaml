@@ -19,13 +19,14 @@ containers:
   responsibilities:
   - Initialize project integrations and compile agent context from the shared model engine.
   - Execute project-owned scripts with durable run identity, target policy and evidence validation.
-  - Connect to configured dashboard and commercial services without uploading project data for licensing.
+  - Provide account-free installation and project operation without commercial-service dependencies.
   - Host the live local dashboard API; reuse the shared model library for model compilation.
   - Package portable cloud workers and connect through project-owned deployment authorities and pinned SSH.
   - Safely fast-forward idle clean cloud checkouts from Git and expose source and sync status.
   - Supervise native GitHub device authorization on the worker and expose only public progress.
   - Manage durable cloud ticket overlays and supervise bounded native agents behind a dedicated UID/filesystem boundary.
-  - Keep coordinator GitHub publication separate from source execution and expose controls only through private SSH transport.
+  - Keep coordinator GitHub publication separate from source execution and expose controls only through private
+    SSH transport.
   source_roots:
   - packages/cli/src/forge_cli
   - packages/model/src/forge_model
@@ -67,57 +68,27 @@ containers:
         kind: http
         path: /
         stale_after_seconds: 300
-    notes: Local website; proxies the account API.
-  name: Commercial Account Website
+    notes: Local Vite development server for the static public site. Public Pages deployment is configured by its
+      GitHub workflow.
+  name: Public Forge Website
   system: system:forge_model
   kind: web_application
-  technology: React, Supabase Auth
+  technology: React, TypeScript, static HTML, GitHub Pages
   responsibilities:
-  - Sign in through the authoritative account service.
-  - Manage individual account billing and CLI authorization.
-  - Approve or deny a user-initiated CLI pairing request.
+  - Explain the open-source toolkit and account-free local workflows.
+  - Provide one-command installation, upgrade and uninstall guidance.
+  - Provide direct-loadable static routes and repository-base-aware installer metadata without API calls.
   source_roots:
   - apps/marketing/src
+  - apps/marketing/scripts/static-site.ts
+  - apps/marketing/scripts/static-site.test.ts
 - id: commercial_api
-  deployment:
-  - environment: local
-    platform: Node.js and Express
-    location: Developer workstation
-    endpoint: http://127.0.0.1:4175
-    monitoring:
-      checks:
-      - id: readiness
-        kind: http
-        path: /readyz
-        expect:
-          status: 200
-          json:
-            status: ready
-        stale_after_seconds: 300
-      - id: supabase_auth
-        kind: http
-        path: /readyz/supabase
-        expect:
-          json:
-            status: ready
-        stale_after_seconds: 300
-      - id: stripe_billing
-        kind: http
-        path: /readyz/stripe
-        expect:
-          json:
-            status: ready
-        stale_after_seconds: 300
-    notes: Local API; readiness endpoint /readyz. Uses separately configured Supabase and Stripe test
-      services.
-  name: Commercial Account API
+  name: Historical Commercial and Distribution Server
   system: system:forge_model
   kind: web_service
-  technology: Node.js, Express, PostgreSQL, Stripe
+  technology: Historical Node.js, Express and commercial fixtures
   responsibilities:
-  - Verify individual account identity and authorize billing and CLI access.
-  - Preserve billing identities and reconcile account subscriptions.
-  - Issue revocable CLI credentials and bounded signed installation entitlements.
+  - Retain inactive commercial and former distribution implementation for historical reference.
   source_roots:
   - apps/marketing/server
 flows:
@@ -177,8 +148,8 @@ flows:
     - step: inspect
   - id: inspect
     name: Inspect context
-    description: Render declared C1 records and source details, or show a load error while retaining any
-      previous snapshot.
+    description: Render declared C1 records and source details, or show a load error while retaining any previous
+      snapshot.
     performs: container:dashboard_browser
     inputs:
     - entity:model_snapshot
@@ -188,18 +159,17 @@ flows:
     - code:project_system_context
     next: []
 - id: authorize_cli
-  name: Authorise CLI
-  description: Reuse the website identity through explicit code approval, with renewable revocable CLI
-    credentials.
+  name: 'Historical: Authorise CLI'
+  description: Retired commercial flow; not exposed by the open-source product. Reuse the website identity through
+    explicit code approval, with renewable revocable CLI credentials.
   level: container
   scope: system:forge_model
   trigger:
-    description: User runs forge login.
+    description: Historical only; no active product entry point. User runs forge login.
     actor: actor:developer
   inputs: []
   outcomes:
-  - A verified website identity is paired to a private CLI session; denied or expired requests issue no
-    credentials.
+  - A verified website identity is paired to a private CLI session; denied or expired requests issue no credentials.
   steps:
   - id: request
     name: Request pairing
@@ -213,8 +183,8 @@ flows:
     - step: approve
   - id: approve
     name: Approve login
-    description: User signs in using Supabase on the website, enters their terminal code and explicitly
-      approves or denies.
+    description: User signs in using Supabase on the website, enters their terminal code and explicitly approves
+      or denies.
     performs: container:commercial_browser
     inputs: []
     outputs: []
@@ -224,8 +194,8 @@ flows:
     - step: issue
   - id: issue
     name: Issue session
-    description: Marketing API consumes approved device code atomically and issues access/refresh credentials
-      stored only as hashes server-side.
+    description: Marketing API consumes approved device code atomically and issues access/refresh credentials stored
+      only as hashes server-side.
     performs: container:commercial_api
     inputs: []
     outputs: []
@@ -233,12 +203,13 @@ flows:
     - code:issue_cli_identity
     next: []
 - id: checkout_subscription
-  name: Checkout Subscription
-  description: Purchase a subscription using explicit checkout and authoritative provider state.
+  name: 'Historical: Checkout Subscription'
+  description: Retired commercial flow; not exposed by the open-source product. Purchase a subscription using explicit
+    checkout and authoritative provider state.
   level: container
   scope: system:forge_model
   trigger:
-    description: Signed-in user selects a billing cycle.
+    description: Historical only; no active product entry point. Signed-in user selects a billing cycle.
     actor: actor:account_owner
   inputs: []
   outcomes:
@@ -256,8 +227,8 @@ flows:
     - step: prepare
   - id: prepare
     name: Prepare
-    description: Verify account access, persist request/customer identity, reconcile and reject duplicate
-      current subscriptions.
+    description: Verify account access, persist request/customer identity, reconcile and reject duplicate current
+      subscriptions.
     performs: container:commercial_api
     inputs: []
     outputs: []
@@ -294,12 +265,13 @@ flows:
     - code:reconcile_commercial_billing
     next: []
 - id: reconcile_billing_events
-  name: Reconcile Billing Events
-  description: Durable signed webhook processing and retry within the account API process.
+  name: 'Historical: Reconcile Billing Events'
+  description: Retired commercial flow; not exposed by the open-source product. Durable signed webhook processing
+    and retry within the account API process.
   level: container
   scope: system:forge_model
   trigger:
-    description: Stripe delivers a supported customer event.
+    description: Historical only; no active product entry point. Stripe delivers a supported customer event.
   inputs: []
   outcomes:
   - The requested result is returned, or an explicit validation/provider failure prevents completion.
@@ -325,8 +297,7 @@ flows:
     - step: drain
   - id: drain
     name: Drain
-    description: Claim due entries on the five-second timer; periodic reconciliation also recovers missed
-      events.
+    description: Claim due entries on the five-second timer; periodic reconciliation also recovers missed events.
     performs: container:commercial_api
     inputs: []
     outputs: []
@@ -346,8 +317,7 @@ flows:
     - step: record
   - id: record
     name: Record
-    description: Update account and processed timestamp on success; roll back processing and schedule
-      retry on failure.
+    description: Update account and processed timestamp on success; roll back processing and schedule retry on failure.
     performs: container:commercial_api
     inputs: []
     outputs: []
@@ -355,12 +325,13 @@ flows:
     - code:reconcile_commercial_billing
     next: []
 - id: refresh_installation_access
-  name: Refresh Installation Access
-  description: Refresh an installation entitlement against current account and billing state.
+  name: 'Historical: Refresh Installation Access'
+  description: Retired commercial flow; not exposed by the open-source product. Refresh an installation entitlement
+    against current account and billing state.
   level: container
   scope: system:forge_model
   trigger:
-    description: CLI activates or refreshes its installation.
+    description: Historical only; no active product entry point. CLI activates or refreshes its installation.
     actor: actor:developer
   inputs: []
   outcomes:
@@ -388,12 +359,63 @@ flows:
     - step: verify
   - id: verify
     name: Verify
-    description: Verify pinned issuer, audience, expiry and installation identity; use only bounded offline
-      grace.
+    description: Verify pinned issuer, audience, expiry and installation identity; use only bounded offline grace.
     performs: container:workbench_cli
     inputs: []
     outputs: []
     code:
     - code:verify_cli_entitlement
     - code:store_cli_credentials
+    next: []
+- id: install_open_source_forge
+  name: Install Open Source Forge
+  description: Use an entirely static GitHub Pages website and public GitHub Release assets to install Forge without
+    identity or application services.
+  level: container
+  scope: system:forge_model
+  trigger:
+    description: Developer copies the website installation command.
+    actor: actor:developer
+  inputs: []
+  outcomes:
+  - The native CLI initializes a project and serves its local dashboard without account services.
+  - Upgrade verifies downloaded releases; uninstall preserves project data.
+  steps:
+  - id: website
+    name: Choose Installation
+    description: Show the one-command install and lifecycle guidance without identity requests.
+    performs: container:commercial_browser
+    inputs: []
+    outputs: []
+    code:
+    - code:route_commercial_site
+    next:
+    - step: download
+  - id: download
+    name: Download Native Runtime
+    description: Download a published platform manifest and native runtime through signed HTTPS asset redirects.
+    performs: external_system:github_releases
+    inputs: []
+    outputs: []
+    code: []
+    next:
+    - step: install
+  - id: install
+    name: Install and Initialize
+    description: Verify and relocate the runtime; initialize the customer repository without registration.
+    performs: container:workbench_cli
+    inputs: []
+    outputs: []
+    code:
+    - code:manage_customer_installation
+    - code:initialize_cli_project
+    next:
+    - step: dashboard
+  - id: dashboard
+    name: Use Local Dashboard
+    description: Inspect local project evidence through the bundled dashboard.
+    performs: container:dashboard_browser
+    inputs: []
+    outputs: []
+    code: []
     next: []

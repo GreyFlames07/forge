@@ -28,7 +28,8 @@ def test_public_command_recovers_interrupted_dispatch(tmp_path: Path) -> None:
             [sys.executable, str(fixture), str(tmp_path)],
             env=clean_env,
             text=True,
-            timeout=30,
+            # Include initialization/commit work plus the fixture's bounded readiness wait.
+            timeout=180,
         )
     )
     binary = Path(setup["bin"]) / "codex"

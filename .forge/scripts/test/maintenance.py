@@ -59,7 +59,8 @@ def main() -> int:
                 env=env,
                 stdout=log,
                 stderr=subprocess.STDOUT,
-                timeout=90,
+                # Covers bounded project readiness plus interruption/restart checks.
+                timeout=300,
                 check=False,
             ).returncode
         except (OSError, subprocess.TimeoutExpired) as error:

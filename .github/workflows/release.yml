@@ -44,7 +44,7 @@ jobs:
           from pathlib import Path
           root = Path(tempfile.gettempdir()) / 'pytest-of-runner'
           for case in root.glob('pytest-*/test_*'):
-              if any(name in case.name for name in ['public_command_recovers', 'connected_candidate_journey']):
+              if any(name in case.name for name in ['public_command_recovers', 'connected_candidate']):
                   shutil.copytree(case, Path('maintenance-failures') / case.parent.name / case.name, symlinks=True, dirs_exist_ok=True)
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

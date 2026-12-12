@@ -39,7 +39,8 @@ if stage.endswith("deploy"):
             stderr=log,
             start_new_session=True,
         )
-    deadline = time.monotonic() + 30
+    # Cold hosted runners must initialize the real CLI before publishing readiness.
+    deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         if runtime.exists():
             break
@@ -47,8 +48,12 @@ if stage.endswith("deploy"):
             raise RuntimeError("Real application failed to start")
         time.sleep(0.05)
     else:
-        child.terminate()
-        raise RuntimeError("Real Forge verification host did not become ready")
+        os.killpg(child.pid, signal.SIGTERM)
+        child.wait(timeout=5)
+        raise RuntimeError(
+            "Real Forge verification host did not become ready; inspect "
+            + str(runtime.with_suffix(".log"))
+        )
     value = json.loads(runtime.read_text())
     value["pid"] = child.pid
     runtime.write_text(json.dumps(value))

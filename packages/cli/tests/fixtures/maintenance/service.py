@@ -10,6 +10,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -18,6 +19,8 @@ from ticket_defaults import DEFAULT_STATUS
 from forge_cli.file_records import write
 from forge_cli.work import local_store
 
+started = time.monotonic()
+print("Initializing native Forge verification host", file=sys.stderr, flush=True)
 state = Path(sys.argv[1])
 target = state.with_suffix(".forge-workspace")
 backup = state.with_suffix(".backup")
@@ -27,7 +30,7 @@ subprocess.run(
     [forge, "--project", str(target), "init", "--offline"],
     check=True,
     stdout=subprocess.DEVNULL,
-    stderr=subprocess.DEVNULL,
+    stderr=None,
 )
 
 
@@ -145,5 +148,8 @@ store.save({**row['ticket'],'status':'done'},row['revision'])
 
 
 server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-state.write_text(json.dumps({"port": server.server_port, "revision": revision}))
+temporary = state.with_suffix(".pending")
+temporary.write_text(json.dumps({"port": server.server_port, "revision": revision}))
+temporary.replace(state)
+print(f"Ready at {revision} after {time.monotonic() - started:.2f}s", file=sys.stderr, flush=True)
 server.serve_forever()

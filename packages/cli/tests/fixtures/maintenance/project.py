@@ -2,6 +2,7 @@
 
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -228,7 +229,8 @@ Use the connected native journey; declarations do not prove execution.
             stderr=log,
             start_new_session=True,
         )
-    deadline = time.monotonic() + 30
+    # Cold hosted runners must initialize the real CLI before publishing readiness.
+    deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         if runtime.exists():
             break
@@ -236,8 +238,11 @@ Use the connected native journey; declarations do not prove execution.
             raise RuntimeError("Observed service failed to start")
         time.sleep(0.05)
     else:
-        service.terminate()
-        raise RuntimeError("Observed service did not become ready")
+        os.killpg(service.pid, signal.SIGTERM)
+        service.wait(timeout=5)
+        raise RuntimeError(
+            "Observed service did not become ready; inspect " + str(runtime.with_suffix(".log"))
+        )
     return {
         **json.loads(runtime.read_text()),
         "pid": service.pid,

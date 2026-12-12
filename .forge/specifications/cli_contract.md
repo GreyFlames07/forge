@@ -18,7 +18,7 @@ requirements:
   statement: Install Forge from one website command without customer-managed Python or wheel files, and support safe upgrade and uninstall.
   acceptance_criteria:
   - id: customer_install_lifecycle
-    description: A native platform bundle includes its interpreter, dependencies, dashboard and skills; a checksum-verified website install creates a user-local command, upgrade verifies a staged runtime before switching, failures retain the working release, and uninstall preserves project files, agent skills, credentials and remote state.
+    description: A native platform bundle includes its interpreter, dependencies, dashboard and skills; a checksum-verified website install creates the user-local forge and forge-model commands with shared active-runtime protection, upgrade verifies a staged runtime before switching, failures retain the working release, and uninstall preserves project files, agent skills, credentials and remote state.
   - id: github_pages_installation
     description: The public website is served entirely as static files under a root or repository
       base path; direct links and refreshes work, pricing and identity pages are absent, and install

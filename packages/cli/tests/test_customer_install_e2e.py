@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import copy
 import csv
+import fcntl
 import hashlib
 import importlib.util
 import io
@@ -235,6 +236,40 @@ def test_customer_installs_upgrades_and_uninstalls_from_the_website(tmp_path: Pa
         skill = project / ".agents/skills/forge/SKILL.md"
         assert skill.is_file()
         skill_bytes = skill.read_bytes()
+        model_command = home / ".local/bin/forge-model"
+        assert "usage:" in run([str(model_command), "--help"], env).stdout
+        model_process = subprocess.Popen(
+            [str(model_command), str(project)],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        stopped = False
+        try:
+            with (app / ".runtime.lock").open("r+") as runtime_lock:
+                for _ in range(1000):
+                    if model_process.poll() is not None:
+                        raise AssertionError(
+                            "Model command exited before its runtime lease was observed"
+                        )
+                    try:
+                        fcntl.flock(runtime_lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        os.kill(model_process.pid, signal.SIGSTOP)
+                        stopped = True
+                        break
+                    else:
+                        fcntl.flock(runtime_lock.fileno(), fcntl.LOCK_UN)
+                    time.sleep(0.001)
+            assert stopped
+            assert run([str(forge), "uninstall", "--json"], env, success=False).returncode != 0
+        finally:
+            if stopped and model_process.poll() is None:
+                os.kill(model_process.pid, signal.SIGCONT)
+            model_stdout, model_stderr = model_process.communicate(timeout=30)
+        assert model_process.returncode == 0, model_stderr
+        assert json.loads(model_stdout)["schema_version"] == "1.1.0"
         run([str(forge), "--project", str(project), "doctor", "--json"], env)
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
@@ -323,6 +358,7 @@ def test_customer_installs_upgrades_and_uninstalls_from_the_website(tmp_path: Pa
                     "client_python_on_path": False,
                     "real_website": origin,
                     "active_process_uninstall": "rejected",
+                    "model_command_and_runtime_lease": "passed",
                     "corrupt_and_wrong_runtime": "rejected without switching",
                     "project_and_state": "preserved",
                     "reinstall": "passed",

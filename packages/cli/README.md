@@ -25,12 +25,14 @@ separate full model verification suite. Root `make check` still means archived i
 
 Copy the install command from the website's Get Started page. It downloads a native
 bundle containing its own Python runtime; no customer Python environment or wheel
-files are needed. Open a new terminal, then run `forge init`, `forge doctor` and
+files are needed. Both `forge` and `forge-model` are available on PATH. Open a new
+terminal, then run `forge init`, `forge doctor` and
 `forge launch` from your repository. No account, activation or subscription is required.
 
 Run `forge upgrade` for the latest release from the original website. Stop running
 Forge dashboards and workers before `forge uninstall`. Uninstall removes the managed
-application and its exact PATH block, preserving project data, skills and other user
+application, both managed commands and its exact PATH block, preserving project data,
+skills and other user
 state. Package-manager/developer installations keep their own removal path.
 
 ## Named scripts

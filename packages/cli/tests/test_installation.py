@@ -77,10 +77,11 @@ def test_install_upgrade_failure_and_uninstall_preserve_customer_data(tmp_path: 
     assert (project / "customer.json").read_text() == '{"preserve":true}'
 
 
-def test_install_refuses_to_overwrite_an_unrelated_command(tmp_path: Path) -> None:
+@pytest.mark.parametrize("name", ["forge", "forge-model"])
+def test_install_refuses_to_overwrite_an_unrelated_command(tmp_path: Path, name: str) -> None:
     bins = tmp_path / "bin"
     bins.mkdir()
-    (bins / "forge").write_text("customer command")
+    (bins / name).write_text("customer command")
     with pytest.raises(ValueError, match="existing"):
         install_payload(
             payload(tmp_path / "payload"),
@@ -90,7 +91,7 @@ def test_install_refuses_to_overwrite_an_unrelated_command(tmp_path: Path) -> No
             "https://example.test/downloads",
             Release("0.1.0", "linux-x86_64", "a" * 64),
         )
-    assert (bins / "forge").read_text() == "customer command"
+    assert (bins / name).read_text() == "customer command"
 
 
 # @forge:test_case
@@ -210,3 +211,70 @@ def test_signed_asset_redirects_are_allowed_without_weakening_sources() -> None:
             _Redirect().redirect_request(request, None, 302, "Found", {}, bad)
     with pytest.raises(ValueError):
         source_url("https://example.com/downloads?redirect=untrusted")
+
+
+def test_installs_model_command_and_preserves_foreign_model_launcher(tmp_path: Path) -> None:
+    """Ship both public tools and refuse removal after a customer replaces either launcher."""
+    root, bins, home = tmp_path / "app", tmp_path / "bin", tmp_path / "home"
+    home.mkdir()
+    install_payload(
+        payload(tmp_path / "payload"),
+        root,
+        bins,
+        home,
+        "https://example.test/downloads",
+        Release("0.1.0", "linux-x86_64", "a" * 64),
+    )
+    model = bins / "forge-model"
+    assert model.is_file()
+    assert "run_model()" in model.read_text()
+    model.write_text("customer model command")
+    with pytest.raises(ValueError, match="edited"):
+        uninstall(root)
+    assert root.exists() and (bins / "forge").exists()
+    assert model.read_text() == "customer model command"
+
+
+def test_failed_upgrade_restores_legacy_command_ownership(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A metadata-write failure must remove a newly added model launcher and retain old Forge."""
+    from forge_cli import installation
+
+    root, bins, home = tmp_path / "app", tmp_path / "bin", tmp_path / "home"
+    home.mkdir()
+    install_payload(
+        payload(tmp_path / "one"),
+        root,
+        bins,
+        home,
+        "https://example.test/downloads",
+        Release("0.1.0", "linux-x86_64", "a" * 64),
+    )
+    (bins / "forge-model").unlink()
+    marker = root / "installation.json"
+    metadata = json.loads(marker.read_text())
+    metadata.pop("commands", None)
+    marker.write_text(json.dumps(metadata))
+    old_current = (root / "current").resolve()
+    atomic = installation._atomic
+
+    def fail_commit(path: Path, content: str, mode: int = 0o600) -> None:
+        if path == marker and '"version": "0.2.0"' in content:
+            raise OSError("Injected metadata write failure")
+        atomic(path, content, mode)
+
+    monkeypatch.setattr(installation, "_atomic", fail_commit)
+    with pytest.raises(OSError, match="Injected"):
+        install_payload(
+            payload(tmp_path / "two", "0.2.0"),
+            root,
+            bins,
+            home,
+            "https://example.test/downloads",
+            Release("0.2.0", "linux-x86_64", "b" * 64),
+        )
+    assert (root / "current").resolve() == old_current
+    assert not (bins / "forge-model").exists()
+    assert (bins / "forge").is_file()
+    assert json.loads(marker.read_text()) == metadata

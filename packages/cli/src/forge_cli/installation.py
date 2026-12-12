@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -24,6 +25,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 PLATFORMS = {"darwin-arm64", "darwin-x86_64", "linux-arm64", "linux-x86_64"}
+COMMAND_MODULES = {"forge": "forge_cli", "forge-model": "forge_model"}
 PROFILE_NAMES = {".profile", ".bashrc", ".bash_profile", ".zshrc"}
 BEGIN, END = "# >>> Forge managed PATH >>>", "# <<< Forge managed PATH <<<"
 _runtime_lease: int | None = None
@@ -131,6 +133,8 @@ def _metadata(root: Path) -> dict[str, Any]:
         name not in PROFILE_NAMES for name in value["profiles"]
     ):
         raise ValueError("Invalid managed shell profiles")
+    if value.get("commands", ["forge"]) not in (["forge"], list(COMMAND_MODULES)):
+        raise ValueError("Invalid managed commands")
     if not Path(value["bin"]).is_absolute() or not Path(value["home"]).is_absolute():
         raise ValueError("Managed installation locations must be absolute")
     Release(value["version"], value["platform"], value["sha256"])
@@ -156,9 +160,28 @@ def _lock(root: Path) -> Iterator[None]:
         os.close(descriptor)
 
 
-def _launcher(root: Path) -> str:
+def _launcher(root: Path, module: str = "forge_cli") -> str:
     executable = shlex.quote(str(root / "current/runtime/bin/python3"))
-    return f'#!/bin/sh\n# Forge managed launcher v1\nexec {executable} -I -m forge_cli "$@"\n'
+    command = (
+        "-m forge_cli"
+        if module == "forge_cli"
+        else "-c " + shlex.quote("from forge_cli.installation import run_model; run_model()")
+    )
+    return f'#!/bin/sh\n# Forge managed launcher v1\nexec {executable} -I {command} "$@"\n'
+
+
+# @forge:code
+# id: launch_managed_model
+# name: Launch Managed Model CLI
+# description: Expose the bundled model CLI through the managed Python interpreter and retain
+#   the same runtime lease as Forge so uninstall cannot remove files from an active model scan.
+# component: component:cli_interface
+# symbol: run_model
+# @forge:end
+def run_model() -> None:
+    """Run the model CLI while this managed process holds the shared runtime lease."""
+    acquire_runtime_lease()
+    runpy.run_module("forge_model", run_name="__main__", alter_sys=True)
 
 
 def _profile_target(home: Path, name: str) -> Path:
@@ -192,6 +215,21 @@ def _check_runtime(payload: Path, release: Release) -> None:
         raise ValueError(
             "Downloaded Forge runtime failed its version check; current install preserved"
         )
+    model = subprocess.run(
+        [
+            str(python),
+            "-I",
+            "-c",
+            "from forge_cli.installation import run_model; run_model()",
+            "--help",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    if model.returncode:
+        raise ValueError("Downloaded model runtime failed its check; current install preserved")
 
 
 # @forge:code
@@ -217,12 +255,13 @@ def install_payload(
     source = source_url(source)
     with _lock(root):
         prior = _metadata(root) if (root / "installation.json").exists() else None
-        existing_command = shutil.which("forge")
-        if not prior and existing_command:
-            raise ValueError(
-                f"An existing forge command at {existing_command} was preserved. "
-                "Remove it with its original installer before installing Forge here."
-            )
+        for name in COMMAND_MODULES:
+            existing_command = shutil.which(name)
+            if not prior and existing_command:
+                raise ValueError(
+                    f"An existing {name} command at {existing_command} was preserved. "
+                    "Remove it with its original installer before installing Forge here."
+                )
         if root.exists() and not prior and any(root.iterdir()):
             raise ValueError("Refusing existing non-Forge application directory")
         if prior and (
@@ -238,11 +277,16 @@ def install_payload(
                     "Published release version was replaced; current install preserved"
                 )
         launcher = bins / "forge"
-        expected = _launcher(root)
-        if launcher.is_symlink() or (
-            launcher.exists() and (not prior or launcher.read_text() != expected)
-        ):
-            raise ValueError("Refusing to overwrite an existing or edited forge command")
+        launchers = {
+            bins / name: _launcher(root, module) for name, module in COMMAND_MODULES.items()
+        }
+        for path, expected in launchers.items():
+            if path.is_symlink() or (path.exists() and (not prior or path.read_text() != expected)):
+                raise ValueError(f"Refusing to overwrite an existing or edited {path.name} command")
+        saved_launchers = {
+            path: (path.read_text(), path.stat().st_mode & 0o777) if path.exists() else None
+            for path in launchers
+        }
         shell = Path(os.environ.get("SHELL", "/bin/sh")).name
         profiles = set(prior.get("profiles", [])) if prior else set()
         profiles.update(
@@ -288,6 +332,7 @@ def install_payload(
                         "platform": release.platform,
                         "sha256": release.sha256,
                         "profiles": [],
+                        "commands": list(COMMAND_MODULES),
                     }
                 )
                 + "\n",
@@ -311,7 +356,6 @@ def install_payload(
         changed: list[tuple[Path, str, str]] = []
         previous_link = os.readlink(root / "current") if (root / "current").is_symlink() else None
         previous_metadata = (root / "installation.json").read_text()
-        had_launcher = launcher.exists()
         try:
             for target, old, new in planned:
                 if (target.read_text() if target.exists() else "") != old:
@@ -319,7 +363,14 @@ def install_payload(
                 mode = target.stat().st_mode & 0o777 if target.exists() else 0o644
                 _atomic(target, new, mode)
                 changed.append((target, old, new))
-            _atomic(launcher, expected, 0o755)
+            for path, expected in launchers.items():
+                current_text = path.read_text() if path.exists() else None
+                saved_command = saved_launchers[path]
+                if path.is_symlink() or current_text != (
+                    saved_command[0] if saved_command else None
+                ):
+                    raise ValueError("Managed command changed during installation; retry")
+                _atomic(path, expected, 0o755)
             current = root / "current"
             if current.exists() and not current.is_symlink():
                 raise ValueError("Refusing unmanaged active runtime")
@@ -337,6 +388,7 @@ def install_payload(
                 "platform": release.platform,
                 "sha256": release.sha256,
                 "profiles": sorted(profiles),
+                "commands": list(COMMAND_MODULES),
             }
             _atomic(root / "installation.json", json.dumps(metadata, indent=2) + "\n")
         except BaseException:
@@ -346,8 +398,13 @@ def install_payload(
                 if previous_link is not None:
                     current.symlink_to(previous_link)
             _atomic(root / "installation.json", previous_metadata)
-            if not had_launcher and launcher.exists() and launcher.read_text() == expected:
-                launcher.unlink()
+            for path, expected in launchers.items():
+                if not path.is_symlink() and path.exists() and path.read_text() == expected:
+                    saved_command = saved_launchers[path]
+                    if saved_command is None:
+                        path.unlink()
+                    else:
+                        _atomic(path, saved_command[0], saved_command[1])
             for target, old, new in reversed(changed):
                 if target.read_text() == new:
                     _atomic(target, old, target.stat().st_mode & 0o777)
@@ -356,6 +413,7 @@ def install_payload(
             "installed": True,
             "version": release.version,
             "command": str(launcher),
+            "model_command": str(bins / "forge-model"),
             "message": "Forge is installed. Open a new terminal to use forge, "
             "or use the command path now.",
         }
@@ -460,11 +518,13 @@ def uninstall(root: Path | None = None) -> dict[str, Any]:
                 "Close local Forge dashboards and stop local runners before uninstalling; "
                 "no files removed"
             ) from error
-        launcher = Path(metadata["bin"]) / "forge"
-        if launcher.is_symlink() or (launcher.exists() and launcher.read_text() != _launcher(root)):
-            raise ValueError(
-                "The forge command was edited; refusing to remove an unrelated command"
-            )
+        launchers = {
+            Path(metadata["bin"]) / name: _launcher(root, COMMAND_MODULES[name])
+            for name in metadata.get("commands", ["forge"])
+        }
+        for path, expected in launchers.items():
+            if path.is_symlink() or (path.exists() and path.read_text() != expected):
+                raise ValueError(f"The {path.name} command was edited; refusing to remove it")
         if any(
             path.name not in {"installation.json", "current", "releases", ".runtime.lock"}
             for path in root.iterdir()
@@ -477,7 +537,8 @@ def uninstall(root: Path | None = None) -> dict[str, Any]:
                 content = path.read_text()
                 if block in content:
                     _atomic(path, content.replace(block, ""), path.stat().st_mode & 0o777)
-        launcher.unlink(missing_ok=True)
+        for path in launchers:
+            path.unlink(missing_ok=True)
         shutil.rmtree(root)
     return {
         "uninstalled": True,

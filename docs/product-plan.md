@@ -7,8 +7,9 @@
 
 > **Current scope (9 December 2026):** The dashboard runs locally or through the private
 > portable worker (`forge launch cloud`). The retired hosted multiuser dashboard and
-> outbound connector remain deferred in `future-updates/cloud-dashboard`. Billing and
-> CLI installations belong to individual accounts; workspace administration is retired.
+> outbound connector remain deferred in `future-updates/cloud-dashboard`. Forge
+> installations are account-free; billing, subscriptions and workspace administration
+> are retired.
 > The [onboarding gates](../.forge/knowledge/onboarding-readiness.md) define current
 > customer acceptance. Historical product checklists below are not a completion ledger.
 
@@ -38,7 +39,7 @@ remain in scope.
 
 ## Repository layout
 
-The previous package is archived under `legacy/`. Forge stays in one repository with the following maintained source boundaries. Framework-specific source/test/migration directories are added as actual implementation requires them; scaffold directories are not completed products. The existing `apps/marketing/` prototype is preserved. Root CI currently validates the archived package; its publish workflow is inactive.
+The previous package is archived under `legacy/`. Forge stays in one repository with the following maintained source boundaries. Framework-specific source/test/migration directories are added as actual implementation requires them; scaffold directories are not completed products. The existing `apps/marketing/` prototype is preserved. Current CI validates the model, CLI, dashboard, website and connected worker. Archived-package validation is limited to legacy changes or manual dispatch.
 
 ```text
 packages/
@@ -46,7 +47,7 @@ packages/
   cli/                   # Commands/runner; templates/project/; package tests
 apps/
   dashboard/             # Customer frontend/backend, migrations and tests
-  marketing/             # Marketing, accounts, billing, entitlements and tests
+  marketing/             # Static website/installer; commercial history is inactive
 skills/                  # Canonical agent skill sources
 recipes/
   github/                # Customer gh scripts/workflow templates
@@ -57,7 +58,7 @@ contracts/
   licensing/             # Activation/entitlement interfaces and fixtures
 deploy/
   dashboard/             # Customer deployment assets for Forge itself
-  marketing/             # Forge-operated commercial service deployment
+  marketing/             # GitHub Pages and native release operations
 examples/                # Generic runnable customer projects
 tests/                   # Cross-product acceptance/compatibility tests
 scripts/                 # Forge developer build/release tooling
@@ -74,9 +75,9 @@ legacy/                  # Internal archived implementation
 | `packages/cli/templates/project/` | Initialization templates populate the customer's `.forge/`; template-tooling README files are not copied as project content. |
 | `skills/` | One canonical source. CLI/plugin packaging generates the resources installed at each supported agent's discovery paths. No manually synchronized second source tree. |
 | `recipes/` | Optional examples selected/adapted by skills into customer `.forge/scripts/` and platform workflow paths. No provider-specific core connectors. |
-| `contracts/` | Canonical cross-product execution/licensing specifications. Reference model schemas instead of duplicating them. Shared runtime helpers can be extracted when needed; no generic common package upfront. |
+| `contracts/` | Canonical execution specifications and historical licensing contracts. Reference model schemas instead of duplicating them. Shared runtime helpers can be extracted when needed; no generic common package upfront. |
 | `apps/dashboard/` and `deploy/dashboard/` | Separately packaged customer-hosted UI/backend, compatible model functionality, database migrations and bootstrap assets. |
-| `apps/marketing/` and `deploy/marketing/` | Forge-operated commercial application, including accounts/billing/licensing. Not shipped into customer repositories. |
+| `apps/marketing/` and `deploy/marketing/` | Static GitHub Pages website and native installer metadata; no account/billing service. |
 
 ### Customer project layout (distinct from this repository)
 
@@ -110,8 +111,8 @@ Develop hands-on against Forge-owned examples, controlled environments and test
 accounts. Ostire is reserved for customer acceptance after Forge-side product checks
 and clean installation. Treat it as a fresh customer: no special account flags,
 pre-created project state, bespoke core changes or hidden setup. Local model inspection
-does not require public billing or the retired hosted dashboard. Account activation,
-remote worker operation and production maintenance each retain their applicable gates
+does not require public billing or the retired hosted dashboard. Remote worker
+operation and production maintenance each retain their applicable gates
 in the onboarding runbook. Ostire's infrastructure and code are not assumed here.
 
 The four products below are the delivery structure. IDs identify work packages, not sequential phases. Supporting shared systems have named owners so essential work is not left between products.

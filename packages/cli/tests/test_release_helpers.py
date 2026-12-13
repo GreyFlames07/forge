@@ -1,4 +1,4 @@
-"""Verify release preparation and local App credential persistence without network calls."""
+"""Verify internal build artifacts without advertising unpublished package downloads."""
 
 import importlib.util
 import json
@@ -34,6 +34,9 @@ def test_release_contains_verifiable_hashes_and_refuses_embedded_snapshots(tmp_p
         wheels.append(wheel)
     result = helper.prepare(tmp_path, tmp_path / "release", "example/forge", "v0.1.0")
     assert result == json.loads((tmp_path / "release/release.json").read_text())
+    assert result["purpose"] == "build-verification"
+    assert "model_package" not in result
+    assert "github-release:" not in json.dumps(result)
     assert len((tmp_path / "release/SHA256SUMS").read_text().splitlines()) == 2
     with zipfile.ZipFile(wheels[1], "a") as archive:
         archive.writestr("resources/dashboard/forge-model.json", "{}")
@@ -45,13 +48,9 @@ def test_release_contains_verifiable_hashes_and_refuses_embedded_snapshots(tmp_p
 # @forge:test_case
 # id: suite_packages_cli_tests_test_release_helpers_py
 # name: test_release_helpers verification
-# description: 'Use isolated checkout and service fixtures to exercise CLI boundaries
-#   and assert returned identity, state, errors or file effects; provider substitutes
-#   do not prove live infrastructure. Authored cases: app credentials are private
-#   and never overwritten; registration rejects unsafe origins; release contains verifiable
-#   hashes and refuses embedded snapshots; app manifest omits webhook configuration
-#   for local read only viewer; registration theme escapes text and preserves form
-#   markup.'
+# description: Build isolated wheel fixtures, verify copied files and checksum metadata are
+#   labelled as internal build evidence without nonexistent public package coordinates,
+#   and reject a wheel containing a repository snapshot before creating output.
 # component: component:cli_interface
 # verifies: []
 # @forge:end

@@ -1,4 +1,4 @@
-"""Collect verified Forge wheels with checksums and machine-readable release coordinates."""
+"""Collect internal verification wheels and checksums without public download claims."""
 
 import argparse
 import hashlib
@@ -21,9 +21,6 @@ def prepare(root: Path, destination: Path, repository: str, tag: str) -> dict[st
         if len(found) != 1:
             raise ValueError(f"Build exactly one {package} wheel before preparing a release")
         wheels.append(found[0])
-    model = wheels[0]
-    digest = hashlib.sha256(model.read_bytes()).hexdigest()
-    spec = f"github-release:{repository}@{tag}/{model.name}#sha256={digest}"
     for wheel in wheels:
         with zipfile.ZipFile(wheel) as archive:
             if any(
@@ -42,7 +39,7 @@ def prepare(root: Path, destination: Path, repository: str, tag: str) -> dict[st
         "version": 1,
         "repository": repository,
         "tag": tag,
-        "model_package": spec,
+        "purpose": "build-verification",
         "sha256": checksums,
     }
     (destination / "release.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -82,7 +79,7 @@ if __name__ == "__main__":
 # @forge:code
 # id: prepare_release
 # name: Prepare Release
-# description: Collect verified Forge wheels with checksums and machine-readable release
-#   coordinates.
+# description: Collect internal verification wheels and checksums without advertising
+#   unpublished package URLs; customer downloads are native platform bundles.
 # component: component:repository_release_tools
 # @forge:end

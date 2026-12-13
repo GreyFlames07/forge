@@ -4,8 +4,9 @@ See the [test matrix](../../docs/cli-test-matrix.md) for command, malformed-inpu
 
 The public CLI implements the agreed project, named-script and run-history surface.
 It imports the canonical product model engine, never the archived runtime.
-Target execution hosts: macOS and Linux with Python 3.11+ and Bash; local verification
-was performed on macOS/Python 3.14, with the wider matrix configured in CI. Windows/WSL
+Customer native bundles support macOS and glibc Linux on ARM64 and x86_64.
+Python 3.11+ and Bash are source-development requirements; native bundles include
+their own interpreter. Windows/WSL
 and provider-hosted integrations have not been accepted as a support matrix.
 
 ```sh
@@ -19,11 +20,11 @@ make cli-coverage
 
 `make cli-check` runs lint, types, CLI tests, model self-crawl, dashboard/model/CLI
 builds and a clean wheel installation smoke test. `make model-check` remains the
-separate full model verification suite. Root `make check` still means archived implementation.
+separate full model verification suite. Root `make check` runs the full current product inventory; archived checks require `make legacy-check`.
 
 ## Customer installation
 
-Copy the install command from the website's Get Started page. It downloads a native
+Copy the command from the [live installation guide](https://greyflames07.github.io/forge/get-started/). It downloads a native
 bundle containing its own Python runtime; no customer Python environment or wheel
 files are needed. Both `forge` and `forge-model` are available on PATH. Open a new
 terminal, then run `forge init`, `forge doctor` and

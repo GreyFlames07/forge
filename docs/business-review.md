@@ -1,3 +1,8 @@
+> Historical commercial research. Forge now ships under MIT without accounts,
+> subscriptions or activation. Use the [current README](../README.md) for installation
+> and [.forge onboarding gates](../.forge/knowledge/onboarding-readiness.md) for acceptance.
+> Pricing and licensing assumptions below are preserved research, not current product requirements.
+
 # Forge business review — per-project product
 
 28 October 2026. Supersedes the earlier review's generic developer-tool and pre-build pilot framing. Assumption: one recurring Forge licence per independently managed software project, with customer-owned model/scripts/data and a customer-hosted dashboard. If “one per project” means a one-time purchase, the alternative below applies. This is desk research and scenario analysis, not customer validation or a revenue forecast.

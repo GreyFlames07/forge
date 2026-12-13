@@ -3,7 +3,14 @@ name: Archived implementation validation
 on:
   push:
     branches: [main]
+    paths:
+      - 'legacy/v3/**'
+      - '.github/workflows/ci.yml'
   pull_request:
+    paths:
+      - 'legacy/v3/**'
+      - '.github/workflows/ci.yml'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

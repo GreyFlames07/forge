@@ -1,3 +1,7 @@
+> **Archived implementation.** These commands, package names and release references
+> describe Forge 3 and earlier. For current Forge, use the [native installation guide](https://greyflames07.github.io/forge/get-started/)
+> and the [current repository README](../../README.md).
+
 # Forge
 
 Forge is a Python CLI and framework for V4 system design and delivery. It keeps
@@ -153,4 +157,4 @@ That generates the audit artifact and opens it unless `--no-open` is supplied.
 
 ## Maintainer Notes
 
-- Release instructions live in [docs/RELEASING.md](/Users/willdefina/Documents/2026%20-%20Business/dev-tools/forge/docs/RELEASING.md).
+- Archived PyPI release instructions live in [docs/RELEASING.md](docs/RELEASING.md).

@@ -7,12 +7,12 @@
 - `packages/model/`: Forge model/extraction/validation.
 - `packages/cli/` and `skills/`: Forge CLI, runner and canonical agent skills.
 - `apps/dashboard/`: customer-hosted dashboard.
-- `apps/marketing/`: commercial website, billing and licensing.
+- `apps/marketing/`: static GitHub Pages website and native installer distribution; retained commercial modules are inactive history.
 - `recipes/`: optional customer integration script/workflow templates.
-- `contracts/`: cross-product execution/licensing interfaces; model schemas stay in `packages/model/schemas/`.
+- `contracts/`: current execution interfaces and historical licensing contracts; model schemas stay in `packages/model/schemas/`.
 - `deploy/`: Forge application deployment assets, separate from repository tooling in `scripts/`.
 - `legacy/`: previous implementation; preserve behaviour unless intentionally fixing it.
-- `docs/product-plan.md`: product checklists and acceptance requirements.
+- `docs/product-plan.md`: historical build plan; `.forge/knowledge/onboarding-readiness.md` defines current acceptance and `README.md` identifies the customer distribution.
 
 Customer project files use `.forge/`, including `.forge/scripts/`. Keep one source of truth for schemas and skills; bundle generated resources at build time.
 
@@ -20,10 +20,10 @@ Do not import legacy code into new runtime products. Extract reusable behaviour 
 
 ## Commands
 
-- `make help`: show scaffold and legacy targets.
+- `make help`: show current product and explicit legacy targets.
 - `make legacy-install`: create an isolated legacy environment and install development dependencies.
 - `make legacy-check`: full retained-package verification.
-- `make lint`, `make typecheck`, `make test`, `make compile`, `make build`, `make verify-package`, `make smoke-init`, `make check`: compatibility aliases to the corresponding **archived implementation** target.
+- `make lint`, `make typecheck`, `make test`, `make compile`, `make build`, `make verify-package`, `make smoke-init`, `make check`: current product targets. Use explicit `make legacy-*` commands for archived validation.
 
 Product CLI commands: `make cli-install` prepares its isolated environment; `make cli-check` runs lint, types, CLI tests, distribution builds, clean-wheel onboarding and self-model validation.
 

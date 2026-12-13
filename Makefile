@@ -6,10 +6,11 @@ LEGACY_TARGETS := lint typecheck test compile build verify-package smoke-init ch
 .PHONY: help legacy-install $(LEGACY_TARGETS) $(addprefix legacy-,$(LEGACY_TARGETS))
 
 help:
-	@echo "Forge scaffold: see docs/product-plan.md"
+	@echo "Forge: https://greyflames07.github.io/forge/ (see README.md)"
+	@echo "make check / product-check - current product inventory"
 	@echo "make legacy-install  - prepare the archived development environment"
 	@echo "make legacy-check    - verify the archived package"
-	@echo "make marketing-dev / marketing-check - Forge marketing prototype"
+	@echo "make marketing-dev / marketing-check - static public website"
 	@echo "make model-install / model-check - product model schemas, extraction and validation"
 	@echo "make cli-install / cli-check - Forge command-line workbench and runner"
 	@echo "make product-check - all product checks from .forge/checks.yaml (not legacy)"
@@ -22,9 +23,15 @@ legacy-install:
 	$(PYTHON) -m venv $(LEGACY_DIR)/.venv
 	$(LEGACY_DIR)/.venv/bin/python -m pip install -e './$(LEGACY_DIR)[dev]'
 
-$(LEGACY_TARGETS):
-	@echo "Forwarding $@ to archived implementation (not product validation)."
-	$(MAKE) -C $(LEGACY_DIR) $@
+lint: model-lint cli-lint
+typecheck: model-typecheck cli-typecheck
+test: model-test cli-test dashboard-test marketing-test
+compile:
+	$(PYTHON) -m compileall -q packages/model/src packages/cli/src
+build: cli-build marketing-build
+verify-package: model-package-check cli-package-check
+smoke-init: cli-smoke
+check: product-check
 
 $(addprefix legacy-,$(LEGACY_TARGETS)):
 	$(MAKE) -C $(LEGACY_DIR) $(patsubst legacy-%,%,$@)
@@ -50,7 +57,7 @@ dashboard-browser-test:
 	npm --prefix apps/dashboard run test:browser
 dashboard-check: dashboard-test dashboard-build dashboard-browser-test
 
-# Product model checks are independent of retained-package compatibility aliases.
+# Product model checks use the maintained engine; legacy checks require an explicit prefix.
 MODEL_PYTHON := packages/model/.venv/bin/python
 MODEL_BIN := packages/model/.venv/bin
 .PHONY: model-install model-lint model-typecheck model-test model-build model-smoke model-package-check model-check

@@ -10,7 +10,7 @@ called merely by opening the dashboard.
 
 ## Local use
 
-Run `forge launch --local`. Create a ticket, add acceptance criteria, save it as
+Run `forge launch`. Create a ticket, add acceptance criteria, save it as
 ready, choose the installed agent, and select Start agent. The native CLI keeps its
 own authentication, configured permissions and reasoning loop. Forge does not
 supply bypass flags. If the native harness cannot approve a necessary action in
@@ -99,25 +99,11 @@ evidence. Board changes do not add a new agent orchestrator or completion author
 
 ## Cloud connector
 
-In the matching local repository, run:
-
-```sh
-forge agent connect --url https://dashboard.example.com \
-  --repository OWNER/REPO --branch TICKET_BRANCH --name workstation --token-stdin
-```
-
-Supply a GitHub user token through stdin, not an argument. Its account must match
-the dashboard account and have access to the repository. The token stays in process
-memory. This foreground connector checks every five seconds, registers its name,
-claims explicit requests and reports process state. Stop it with Ctrl-C when it is
-idle. It uses an outbound HTTPS connection; no workstation listener is exposed.
-Terminal reports and evidence awaiting delivery remain in a private local outbox and are replayed idempotently on reconnect. Temporary heartbeat failures do not terminate the agent. Expired/revoked credentials fail closed. Restart explicitly after correcting access.
-The configured repository must match the checkout's GitHub `origin`.
-
-In the cloud page choose that connector and Start agent. Offline requests remain
-queued. Authorization is checked against GitHub on every request. GitHub remains
-responsible for checks, review, merge and deployment; Forge displays linked PR
-state and checks on explicit refresh. No webhook infrastructure is required.
+The hosted multiuser dashboard and `forge agent connect` command are retired/deferred
+source history under `future-updates/cloud-dashboard`. They are not part of the current
+installer. For a private portable worker, use `forge launch cloud` and the
+[current CLI guide](../packages/cli/README.md#cloud-work). Forge accounts
+are not required; provider credentials remain native to your chosen tools.
 
 ## Evidence
 

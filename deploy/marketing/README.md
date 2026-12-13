@@ -5,6 +5,17 @@ CSS, `distribution.json` and `install.sh`; GitHub Releases hosts native platform
 manifests and archives. No production Node service, database, account provider or
 payment integration is required. Pricing, sign-in and account routes are removed.
 
+## Live distribution
+
+- Website: https://greyflames07.github.io/forge/
+- Installation: https://greyflames07.github.io/forge/get-started/
+- Supported release: https://github.com/GreyFlames07/forge/releases/latest
+- Source: https://github.com/GreyFlames07/forge
+
+Customers install the native bundle, not the retired PyPI packages or individual
+model/CLI wheels. The current published application is Forge 4.0.2. Older releases
+are retained as explicitly archived history; tags and assets are not repurposed.
+
 ## First deployment
 
 1. Push the reviewed source to the intended public GitHub repository.
@@ -17,7 +28,7 @@ payment integration is required. Pricing, sign-in and account routes are removed
 
 ## Release and updates
 
-Create a stable release tag such as `v0.1.0` at the reviewed source revision. Run
+Create a stable release tag for the next application version (after `v4.0.2`) at the reviewed source revision. Run
 `.github/workflows/release.yml` for that tag. The default prepares verified artifacts
 without publication. Enable its **publish** input to publish after all verification
 jobs pass: the workflow checks all four native archives/manifests, creates a draft,
@@ -63,3 +74,11 @@ GitHub Pages does not apply Cloudflare-style `_headers` files. Supported CSP dir
 are embedded in the HTML; header-only directives such as `frame-ancestors` require
 hosting support and are not claimed for Pages. No private project dashboard is hosted
 on Pages: `forge launch` continues to run that dashboard on customer infrastructure.
+
+## Avoid redundant CI cycles
+
+Run the applicable local inventory and release preparation before publishing a tag.
+Collect failures and fix them together. For unchanged source, resume only unfinished
+jobs and retain successful native/cloud evidence; do not restart the whole matrix.
+Internal wheels and `dist/release/release.json` are build-verification artifacts.
+Only the native platform archives/manifests are advertised as customer downloads.

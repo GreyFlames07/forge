@@ -2,7 +2,13 @@
 
 The engine implements the [product model glossary](../../docs/product-model-glossary.md): C4 architecture, data, flows, specifications containing requirements and criteria, test-owned verification links, decisions and supporting documents. It has no runtime dependency on the archived package.
 
-## Use
+## Installation and development
+
+Customers get `forge-model` and this engine inside the [Forge native installer](https://greyflames07.github.io/forge/get-started/).
+Do not install an older PyPI package to use the current model. The internal library
+version is independent of the Forge application release; its wheel is a build input,
+not a separate customer distribution.
+
 
 From the repository root:
 

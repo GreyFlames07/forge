@@ -1,6 +1,36 @@
 # Forge
 
-Forge is an open-source, customer-owned software lifecycle workbench in development for its first public release. See each product README for implementation status and verification boundaries. Internal archived implementation is preserved under `legacy/`.
+Forge is an MIT-licensed software lifecycle workbench that runs on your infrastructure.
+It includes the CLI, local dashboard, model engine and coding-agent skills, with no
+Forge account, activation or subscription.
+
+[Website](https://greyflames07.github.io/forge/) · [Installation guide](https://greyflames07.github.io/forge/get-started/) · [Current release](https://github.com/GreyFlames07/forge/releases/latest)
+
+## Install
+
+On macOS or glibc Linux, on ARM64 or x86_64:
+
+```sh
+bash -o pipefail -c 'curl -fsSL https://greyflames07.github.io/forge/install.sh | sh'
+```
+
+The native bundle includes Python, the dashboard, skills, `forge` and `forge-model`.
+Open a new terminal, enter your repository, then run:
+
+```sh
+forge init
+forge doctor
+forge launch
+```
+
+Use `forge upgrade` to update and `forge uninstall` to remove the managed application.
+Project files, agent skills, credentials and remote workers are preserved.
+
+The current distribution is the native bundle on GitHub Releases. The former `ai-forge-cli` PyPI distribution and pre-4.0 releases belong to the
+[archived implementation](legacy/README.md). The similarly named `forge-ai-cli`
+PyPI package points to a different repository. Neither is the customer install path.
+The Python projects under `packages/` are maintained build components, not separate
+customer package installations.
 
 ## Products
 
@@ -21,7 +51,7 @@ Forge is an open-source, customer-owned software lifecycle workbench in developm
 
 Start with the [current onboarding gates](.forge/knowledge/onboarding-readiness.md) and
 [product plan](docs/product-plan.md). The [business review](docs/business-review.md)
-records commercial assumptions. Ostire is the customer acceptance target after
+preserves historical commercial assumptions superseded by the open-source release. Ostire is the customer acceptance target after
 Forge-side checks and clean-install verification; development uses isolated examples.
 
 ## Packaging and customer workspace
@@ -36,16 +66,30 @@ The CLI distribution includes the local dashboard assets. Run `forge launch` fro
 
 Run `make help` and see each product README for current status. Product runtime code does not import the archived implementation; reuse must be explicit, tested extraction.
 
-To validate the retained implementation:
+Prepare the contributor environments and validate the current product:
 
 ```sh
-make legacy-install
-make legacy-check
+make model-install
+make cli-install
+npm --prefix apps/dashboard ci
+npm --prefix apps/marketing ci
+make check
 ```
 
-The familiar `make lint`, `make typecheck`, `make test`, `make compile`, `make build`, `make verify-package`, `make smoke-init` and `make check` currently forward to the archived implementation and print that scope. The product model has dedicated `make model-install` and `make model-check` targets; see [its README](packages/model/README.md). No product distribution is published by these checks.
+`make check` / `make product-check` run the authoritative product inventory in
+`.forge/checks.yaml`. `make lint`, `make typecheck`, `make test`, `make build`,
+`make verify-package` and `make smoke-init` also target maintained products.
+The full inventory also requires Bash, a running Docker daemon, OpenSSH and
+Playwright Chromium for both apps (`npm --prefix apps/dashboard exec -- playwright
+install` and the equivalent command for `apps/marketing`). Native installers do not
+require this contributor toolchain.
 
-Separate GitHub workflows validate the product model, CLI, dashboard and marketing application. Release packaging is prepared by the release workflow; publication and provider deployment still require their own configuration and review.
+Archived validation requires explicit `make legacy-install` / `make legacy-check`;
+see [legacy guidance](legacy/README.md). Local checks do not publish distributions.
+
+Separate GitHub workflows validate the product model, CLI, dashboard and marketing application. The release workflow verifies and publishes native bundles, then refreshes GitHub Pages.
+See [release operations](deploy/marketing/README.md). Run local checks before a single
+consolidated CI cycle; resume only unfinished jobs when the source is unchanged.
 
 ## Simplified runtime
 

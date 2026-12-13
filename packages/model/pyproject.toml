@@ -11,6 +11,12 @@ license = "MIT"
 license-files = ["LICENSE"]
 dependencies = ["PyYAML>=6.0,<7", "jsonschema>=4.23,<5"]
 
+[project.urls]
+Homepage = "https://greyflames07.github.io/forge/"
+Repository = "https://github.com/GreyFlames07/forge"
+Documentation = "https://greyflames07.github.io/forge/get-started/"
+Releases = "https://github.com/GreyFlames07/forge/releases/latest"
+
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "ruff>=0.9,<1", "mypy>=1.14,<2", "types-PyYAML", "types-jsonschema", "build"]
 

@@ -13,6 +13,9 @@ on:
         default: false
 permissions:
   contents: read
+concurrency:
+  group: forge-release-${{ inputs.tag }}
+  cancel-in-progress: false
 jobs:
   verify-cloud:
     uses: ./.github/workflows/cloud.yml
@@ -161,6 +164,7 @@ jobs:
     if: inputs.publish
     needs: [verify-and-package, native-customer-install, verify-cloud]
     runs-on: ubuntu-latest
+    environment: forge-release
     permissions:
       contents: write
     steps:

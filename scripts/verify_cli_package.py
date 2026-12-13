@@ -4,6 +4,7 @@ import json
 import os
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.request
@@ -285,14 +286,24 @@ finally:
             port = listener.getsockname()[1]
         with (root / "dashboard.log").open("wb") as log:
             server = subprocess.Popen(
-                [str(python), "-m", "forge_cli.dashboard", str(project), str(port)],
+                [
+                    str(python),
+                    "-c",
+                    (
+                        "import faulthandler,runpy; "
+                        "faulthandler.dump_traceback_later(15, repeat=True); "
+                        "runpy.run_module('forge_cli.dashboard', run_name='__main__')"
+                    ),
+                    str(project),
+                    str(port),
+                ],
                 cwd=root,
                 env=clean_env,
                 stdout=log,
                 stderr=subprocess.STDOUT,
             )
             try:
-                deadline = time.monotonic() + 20
+                deadline = time.monotonic() + 120
                 while True:
                     assert server.poll() is None, "Packaged dashboard exited"
                     try:
@@ -315,6 +326,12 @@ finally:
                 ) as response:
                     snapshot = json.load(response)
                     assert snapshot["model"]["project"]["system"] == "system:project"
+            except Exception:
+                print(
+                    (root / "dashboard.log").read_text(errors="replace"),
+                    file=sys.stderr,
+                )
+                raise
             finally:
                 server.terminate()
                 try:

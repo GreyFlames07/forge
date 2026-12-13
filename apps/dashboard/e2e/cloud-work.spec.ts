@@ -206,12 +206,13 @@ subprocess.run(command(p,['codex','--version']),check=True)
 // id: cloud_github_native_device_request
 // symbol: GitHub device login is shared between cloud launch and Work without credential forwarding
 // name: Cloud GitHub Native Device Request
-// description: Provision a real isolated worker for the configured private GitHub origin, request
-//   a device code through public launch, and inspect the same native attempt in cloud Work over SSH.
+// description: Provision a real isolated worker for the configured GitHub origin, request
+//   a native device code through launch or explicit reconnect for public repositories, and inspect
+//   the same attempt in cloud Work over SSH.
 //   GitHub is real; unattended runs stop before human permission consent and never invent a token.
 // verifies:
 // - criterion: criterion:cloud_github_device_login
-//   description: Native GitHub CLI requests the actual code; CLI JSON/stderr carry public progress only.
+//   description: Native GitHub CLI requests the actual code; launch or explicit browser reconnect exposes public progress only.
 // - criterion: criterion:cloud_github_reconnect
 //   description: Work displays the same code and fixed URL, concurrent requests reuse it, and foreign-origin requests fail.
 // @forge:end
@@ -241,25 +242,34 @@ test('GitHub device login is shared between cloud launch and Work without creden
     const launched=spawnSync(forge,['--project',root,'launch','cloud','--no-browser','--json'],{env,encoding:'utf8',timeout:300000});
     expect(launched.status,launched.stdout+' '+launched.stderr).toBe(0);
     const first=JSON.parse(launched.stdout);pid=first.tunnel_pid;
-    expect(first.github.state).toBe('pending');
-    expect(first.github.verification_uri).toBe('https://github.com/login/device');
-    expect(first.github.user_code).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
-    expect(launched.stderr).toContain(first.github.user_code);
-    expect(launched.stderr).toContain('https://github.com/login/device');
+    // Public repositories verify read access without sign-in; private targets can already
+    // have a pending launch code. Explicit reconnect still exercises the real device flow.
+    expect(['authenticated','pending']).toContain(first.github.state);
     const authUrl=new URL('/api/forge/work',first.url).href;
     const base=new URL(first.url).origin;
     const denied=await request.post(authUrl,{headers:{Origin:'https://foreign.invalid','X-Forge-Observe':'1'},data:{action:'github_login'}});
     expect(denied.status()).toBe(403);
-    const repeated=await request.post(authUrl,{headers:{Origin:base,'X-Forge-Observe':'1'},data:{action:'github_login'}});
-    expect((await repeated.json()).github.user_code).toBe(first.github.user_code);
     await page.goto(first.url);
     await page.getByRole('button',{name:'GitHub connection',exact:true}).click();
-    await expect(page.getByLabel('GitHub device code')).toHaveText(first.github.user_code);
+    if(first.github.state==='authenticated'){
+      await expect(page.getByText('GitHub access verified',{exact:false}).first()).toBeVisible();
+      await page.getByRole('button',{name:'Reconnect GitHub',exact:true}).click();
+    }
+    await expect(page.getByLabel('GitHub device code')).toHaveText(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/, {timeout:45_000});
+    const code=await page.getByLabel('GitHub device code').innerText();
+    if(first.github.state==='pending'){
+      expect(code).toBe(first.github.user_code);
+      expect(launched.stderr).toContain(code);
+      expect(launched.stderr).toContain('https://github.com/login/device');
+    }
+    const repeated=await request.post(authUrl,{headers:{Origin:base,'X-Forge-Observe':'1'},data:{action:'github_login'}});
+    expect((await repeated.json()).github.user_code).toBe(code);
     await expect(page.getByRole('link',{name:'Open GitHub'})).toHaveAttribute('href','https://github.com/login/device');
     await expect(page.getByRole('button',{name:'GitHub sign-in pending'})).toBeDisabled();
     await page.screenshot({path:info.outputPath('github-device-work.png'),fullPage:true});
     const nativeState=JSON.parse(docker('exec',first.resource_id,'cat','/var/lib/forge/work/project/.forge/local/github-auth/status.json'));
     expect(nativeState.state).toBe('pending');
+    expect(nativeState.user_code).toBe(code);
     expect(nativeState).not.toHaveProperty('oauth_token');
     expect(nativeState).not.toHaveProperty('access_token');
     await info.attach('github-device-target.json',{body:JSON.stringify({target:origin,worker:worker,native_cli:'actual gh auth login --web',human_consent:'Not automated; this connected check stops at the real pending code.'}),contentType:'application/json'});

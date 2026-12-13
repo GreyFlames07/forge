@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 jobs:
+  verify-cloud:
+    uses: ./.github/workflows/cloud.yml
+    with:
+      ref: ${{ inputs.tag }}
   verify-macos:
     runs-on: macos-latest
     strategy:
@@ -153,7 +157,7 @@ jobs:
 
   publish-native:
     if: inputs.publish
-    needs: [verify-and-package, native-customer-install]
+    needs: [verify-and-package, native-customer-install, verify-cloud]
     runs-on: ubuntu-latest
     permissions:
       contents: write

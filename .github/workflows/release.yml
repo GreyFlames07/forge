@@ -79,6 +79,8 @@ jobs:
       - run: npm --prefix apps/dashboard ci
       - run: make cli-check
       - run: npm --prefix apps/dashboard test
+        env:
+          FORGE_PYTHON: ${{ github.workspace }}/packages/cli/.venv/bin/python
       - name: Prepare checksummed distribution
         env:
           RELEASE_TAG: ${{ inputs.tag }}

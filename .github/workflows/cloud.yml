@@ -25,6 +25,7 @@ jobs:
           node-version: '22'
       - run: make cli-install
       - run: npm --prefix apps/dashboard ci
+      - run: make cli-assets
       - run: npm --prefix apps/dashboard exec -- playwright install --with-deps chromium
       - run: docker info
       - run: python scripts/run_product_check.py cloud-worker-e2e cloud-cold-recovery

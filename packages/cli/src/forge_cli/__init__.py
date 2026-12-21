@@ -1,6 +1,6 @@
 """Forge command-line workbench."""
 
-__version__ = "4.0.2"
+__version__ = "4.0.4"
 
 from .installation import acquire_runtime_lease as _acquire_runtime_lease
 

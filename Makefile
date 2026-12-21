@@ -72,6 +72,7 @@ model-typecheck:
 model-test:
 	$(MODEL_PYTHON) -m pytest packages/model/tests examples/forge_workspace/tests examples/model_evolution/tests -q
 model-build:
+	rm -f packages/model/dist/*.whl packages/model/dist/*.tar.gz
 	$(MODEL_PYTHON) -m build packages/model
 model-smoke:
 	$(MODEL_PYTHON) -m forge_model examples/forge_workspace > /dev/null
@@ -89,8 +90,8 @@ cli-install:
 	$(PYTHON) -m venv packages/cli/.venv
 	$(CLI_PYTHON) -m pip install -e './packages/model' -e './packages/cli[dev]'
 cli-lint:
-	$(CLI_BIN)/ruff check --config packages/cli/pyproject.toml scripts/install_zap.py tests/flow_support.py tests/zap_support.py tests/test_flow_system.py tests/test_flow_performance.py tests/test_flow_zap.py tests/test_zap_install.py
-	$(CLI_BIN)/ruff format --check --config packages/cli/pyproject.toml scripts/install_zap.py tests/flow_support.py tests/zap_support.py tests/test_flow_system.py tests/test_flow_performance.py tests/test_flow_zap.py tests/test_zap_install.py
+	$(CLI_BIN)/ruff check --config packages/cli/pyproject.toml scripts/install_zap.py tests/flow_support.py tests/zap_support.py tests/test_flow_system.py tests/test_flow_performance.py tests/test_flow_zap.py tests/test_zap_install.py scripts/verify_native_release.py tests/test_native_release.py
+	$(CLI_BIN)/ruff format --check --config packages/cli/pyproject.toml scripts/install_zap.py tests/flow_support.py tests/zap_support.py tests/test_flow_system.py tests/test_flow_performance.py tests/test_flow_zap.py tests/test_zap_install.py scripts/verify_native_release.py tests/test_native_release.py
 	$(CLI_PYTHON) scripts/sync_skill_cli_reference.py --check
 	$(CLI_PYTHON) scripts/sync_skill_model_reference.py --check
 	$(CLI_BIN)/ruff check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/verify_customer_install.py scripts/sync_skill_model_reference.py
@@ -104,6 +105,7 @@ cli-assets:
 cli-test: cli-assets
 	$(CLI_PYTHON) -m pytest packages/cli/tests -q
 cli-build: cli-assets
+	rm -f packages/model/dist/*.whl packages/model/dist/*.tar.gz packages/cli/dist/*.whl packages/cli/dist/*.tar.gz
 	$(CLI_PYTHON) -m build packages/model
 	$(CLI_PYTHON) -m build packages/cli
 cli-package-check: cli-build

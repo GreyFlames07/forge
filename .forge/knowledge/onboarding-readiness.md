@@ -18,3 +18,10 @@ deployment readiness or self-healing. Coding agents, CI and external factories o
 The current native verification inventory is `.forge/checks.yaml`; it is repository tooling,
 owned by the repository script. The unified CLI forwards explicit test/deploy targets without
 interpreting this inventory or maintaining execution state.
+
+Build targets clean their owned versioned wheel/archive outputs before rebuilding, so a
+version bump cannot leave stale packages in the release set. Public release acceptance
+requires native installation, upgrade and uninstall on all four
+macOS/Linux architecture targets. Publication consumes only the exact platform artifacts,
+then validates the eight-file asset set, stable tag, bounded manifests and archive checksums.
+The website is rebuilt from the complete published release after its environment approval.

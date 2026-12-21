@@ -173,6 +173,7 @@
         "tests/test_canonical_scripts.py",
         "apps/dashboard/server/test_export_model.py",
         "tests/test_zap_install.py",
+        "tests/test_native_release.py",
         "-k",
         "not test_deployment_entrypoint_starts_only_the_local_viewer and not test_real_preflight_and_missing_toolchain",
         "-q"

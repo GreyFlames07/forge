@@ -53,7 +53,7 @@ runtime is embedded. Stock external factories can consume Forge context independ
 
 ## Scope change
 
-This branch is a breaking development refactor; it has not been published as a release. Work queues,
+Forge 4.0.4 is a breaking scope reduction. Work queues,
 agent dispatch, script/test/deploy runners, cloud workers, account pairing, monitoring and results
 views have been retired from the maintained product. Their source, tests and superseded model
 records are preserved in [the historical archive](future-updates/factory/README.md).
@@ -88,3 +88,15 @@ Scripts work from any CWD when invoked by their actual path. Context discovery r
 script argv, targets, prerequisites, arguments and effects from source annotations. No runner
 variables, operation manifest, jobs or result ingestion are required. See
 [the native script guide](skills/forge/references/native-scripts.md).
+
+## Native release downloads
+
+GitHub Releases publishes one verified runtime archive and checksum manifest for each of
+macOS Apple Silicon, macOS Intel, Linux arm64 and Linux x86-64. The website installer and
+`forge upgrade` use the latest complete stable release. The release workflow runs native
+install/upgrade/uninstall acceptance on each target before publication, downloads only those
+four platform artifacts and rejects unexpected files or mismatched checksums.
+
+Version 4.0.3 was a local development installation. Public release 4.0.4 advances both that
+installation and the previous public 4.0.2 runtime to the architecture-focused CLI. Native
+release and website publication remain protected by their existing environment approvals.

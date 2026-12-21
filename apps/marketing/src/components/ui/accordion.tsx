@@ -63,11 +63,12 @@ function AccordionContent({
 }
 
 export { Accordion, AccordionItem, AccordionTrigger, AccordionContent };
-
 // @forge:code
 // id: commercial_ui_primitives_accordion
 // name: Commercial Ui Primitives Accordion
 // description: Provide the shared accordion presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:commercial_ui_primitives
+// verification:
+//   required: []
 // @forge:end

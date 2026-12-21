@@ -9,13 +9,16 @@ import { useURLValue } from './url-state';
 import { verificationLevels, verificationLevelsModel } from './verification-levels';
 import { VerificationGraph } from './verification-graph';
 import type { Item, Snapshot } from './data';
-
 // @forge:code
 // id: render_verification_drilldown
 // name: Render Verification Drilldown
 // component: component:dashboard_testing_view
-// description: Slide through system acceptance, container flows, nested component flows and code tests while retaining declared scope and exposing verification gaps; selected container cards open their component view.
+// description: Slide through system acceptance, container flows, nested component flows and code
+//   tests while retaining declared scope and exposing verification gaps; selected container cards
+//   open their component view.
 // symbol: VerificationExplorer
+// verification:
+//   required: []
 // @forge:end
 export function VerificationExplorer({ snapshot }: { snapshot: Snapshot }) {
   const model = useMemo(() => verificationLevelsModel(snapshot), [snapshot]);

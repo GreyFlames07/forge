@@ -128,7 +128,6 @@ test("view transitions settle on the latest choice and preserve diagram fitting"
     expect(await page.locator('.data-view-toggle').evaluate((toggle) => getComputedStyle(toggle, '::before').transitionDuration)).toBe('0s');
   }
 });
-
 // @forge:test_case
 // id: suite_apps_dashboard_e2e_data_spec_ts
 // name: data.spec verification

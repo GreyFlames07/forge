@@ -3,11 +3,11 @@ import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import type { Snapshot } from './data';
 import { verificationLevelsModel } from './verification-levels';
-
 // @forge:test_case
 // id: self_model_flow_coverage
 // name: Self-model flow coverage regression
-// description: Crawl the actual repository and require explicit criterion-linked cases for every flow and step; removing links must expose a coverage gap.
+// description: Crawl the actual repository and require explicit criterion-linked cases for every
+//   flow and step; removing links must expose a coverage gap.
 // verifies: []
 // @forge:end
 it('maps every self-model flow and step and exposes removed verification links', () => {
@@ -20,10 +20,8 @@ it('maps every self-model flow and step and exposes removed verification links',
   const model = verificationLevelsModel(snapshot);
   const flows = [...model.flows, ...model.localFlows];
   expect(flows.map(flow => flow.id)).toEqual(expect.arrayContaining([
-    'flow:compile_documentation', 'flow:inspect_system_context', 'flow:authorize_cli',
-    'flow:checkout_subscription', 'flow:reconcile_billing_events',
-    'flow:refresh_installation_access',
-    'flow:execute_project_operation', 'flow:compile_model_pipeline',
+    'flow:compile_documentation', 'flow:inspect_system_context',
+    'flow:install_open_source_forge', 'flow:compile_model_pipeline',
   ]));
   for (const retired of ['flow:adjust_paid_seats', 'flow:bind_registered_project', 'flow:manage_project_access'])
     expect(flows.map(flow => flow.id)).not.toContain(retired);
@@ -36,6 +34,11 @@ it('maps every self-model flow and step and exposes removed verification links',
   const removed = structuredClone(snapshot);
   const criteria = new Set(model.criteriaForScope('flow:inspect_system_context').map(item => item.id));
   const cases = removed.model.test_case as { verifies: { criterion: string }[] }[];
-  for (const test of cases) test.verifies = test.verifies.filter(link => !criteria.has(link.criterion));
+  for (const test of cases) {
+    test.verifies = test.verifies.filter(link => !criteria.has(link.criterion));
+    const record = test as typeof test & {covers?: {subject: string}[]};
+    record.covers = record.covers?.filter(link => link.subject !== 'flow:inspect_system_context'
+      && !link.subject.startsWith('flow:inspect_system_context/step:'));
+  }
   expect(verificationLevelsModel(removed).testsForScope('flow:inspect_system_context')).toEqual([]);
 }, 30_000);

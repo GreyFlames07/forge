@@ -24,11 +24,12 @@ export function visibleSection(
   }
   return selected;
 }
-
 // @forge:code
 // id: track_visible_model_section
 // name: Track Visible Model Section
 // description: Choose the current visible section using viewport bounds excluding sticky navigation
 //   and gaps.
 // component: component:commercial_model_guide
+// verification:
+//   required: []
 // @forge:end

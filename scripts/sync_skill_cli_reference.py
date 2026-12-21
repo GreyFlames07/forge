@@ -7,23 +7,10 @@ from pathlib import Path
 def render(repository: Path) -> str:
     """Select the canonical usage sections without repository-only links."""
     source = (repository / "packages/cli/README.md").read_text()
-    usage = source.split("## Named scripts\n", 1)[1].split("## Scripts, evidence", 1)[0]
-    boundary = source.split("## Project and dashboard behavior\n", 1)[1].split(
-        "## Open-source operation and project identity", 1
-    )[0]
-    accounts = source.split("## Open-source operation and project identity\n", 1)[1]
     return (
         "# Forge CLI reference\n\n"
-        "Generated from packages/cli/README.md by scripts/sync_skill_cli_reference.py. "
-        "Edit the canonical README, then regenerate; do not edit this table separately.\n\n"
-        "Check installed help/version before use. The command surface is deterministic tooling, "
-        "not automatic approval for external actions.\n\n## Named scripts\n"
-        + usage
-        + "## Project and dashboard behavior\n"
-        + boundary
-        + "## Open-source operation and project identity\n"
-        + accounts.rstrip()
-        + "\n"
+        "Generated from packages/cli/README.md by scripts/sync_skill_cli_reference.py.\n\n"
+        + source.split("## Model commands\n", 1)[1]
     )
 
 
@@ -47,10 +34,12 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
 # @forge:code
 # id: sync_skill_cli_reference
 # name: Sync Skill Cli Reference
-# description: Generate the portable skill CLI reference from the canonical command documentation.
+# description: Generate the portable skill CLI reference from the canonical command
+#   documentation.
 # component: component:repository_release_tools
+# verification:
+#   required: []
 # @forge:end

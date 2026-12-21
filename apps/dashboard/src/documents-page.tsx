@@ -33,15 +33,17 @@ function DocumentTree({ documents, path = "", selection, select, searching }: { 
     {leaves.map((doc) => <li key={doc.id}><Button variant="ghost" aria-current={selection === doc.id ? "page" : undefined} title={`${doc.name}\n${doc.file || 'Source unavailable'}`} onClick={() => select(doc.id)} className={`h-auto min-h-9 w-full justify-start gap-2 px-2 py-2 text-left font-normal ${selection === doc.id ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}><FileText className="size-4 shrink-0" /><span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">{doc.file.split("/").pop() || doc.name}</span></Button></li>)}
   </ul>;
 }
-
 // @forge:component
 // id: dashboard_documents_view
 // name: Supporting Documents Explorer
-// description: Browse repository-owned supporting documents in a searchable file tree and Markdown reading pane.
+// description: Browse repository-owned supporting documents in a searchable file tree and Markdown
+//   reading pane.
 // container: container:dashboard_browser
 // responsibilities:
 // - Render document content and declared related records from the canonical model snapshot.
 // - Keep the auxiliary document navigation inside the page and preserve source provenance.
+// verification:
+//   required: []
 // @forge:end
 // @forge:code
 // id: render_supporting_documents
@@ -50,6 +52,8 @@ function DocumentTree({ documents, path = "", selection, select, searching }: { 
 //   retained document titles, safe Markdown rendering and source inspection.
 // component: component:dashboard_documents_view
 // symbol: DocumentsPage
+// verification:
+//   required: []
 // @forge:end
 export function DocumentsPage({ headerActions }: { headerActions?: HTMLElement | null }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(cachedModel);

@@ -88,11 +88,12 @@ function TabsContent({
 }
 
 export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants };
-
 // @forge:code
 // id: dashboard_ui_primitives_tabs
 // name: Dashboard Ui Primitives Tabs
 // description: Provide the shared tabs presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

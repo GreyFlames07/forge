@@ -20,13 +20,26 @@ def model_result() -> Result:
 
 
 # @forge:test_case
+# description: Check requirement updates flag dependent criteria, tests and decision-linked
+#   code.
 # id: upstream_update_review
 # name: Upstream Update Review
-# description: Check requirement updates flag dependent criteria, tests and decision-linked code.
 # symbol: test_upstream_update_reaches_criterion_test_and_decision_target
 # verifies:
 # - criterion: criterion:upstream_review
-#   description: Exercise transitive timestamp propagation across the authored dependency graph.
+#   description: Exercise transitive timestamp propagation across the authored dependency
+#     graph.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: criterion:upstream_review
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
 # @forge:end
 def test_upstream_update_reaches_criterion_test_and_decision_target() -> None:
     """A requirement timestamp triggers review through multiple dependency paths."""

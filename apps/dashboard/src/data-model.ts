@@ -26,13 +26,15 @@ export function entityStorage(item: Item, records: Item[]): Item[] {
   return records.filter((record) => record.kind === "Storage" &&
     (item.kind === "Entity" ? record.record.entity === item.id : record.record.structure === item.id));
 }
-
 // @forge:code
 // id: project_data_context
 // name: Project Entity Diagram
-// description: Render the full data model with field associations, known target multiplicities and standalone structures.
+// description: Render the full data model with field associations, known target multiplicities and
+//   standalone structures.
 // component: component:dashboard_data_view
 // symbol: createDataGraph
+// verification:
+//   required: []
 // @forge:end
 /** ERD-style projection; field types establish target multiplicity, not reverse multiplicity or foreign keys. */
 export function createDataGraph(snapshot: Snapshot, selection: string, scope: DataScope = "entities", search = "") {

@@ -50,3 +50,43 @@ def test_unsupported_and_recursive_schemas_are_explicit() -> None:
     assert any("oneOf" in notice for notice in preview["notices"])
     assert preview_json_schema("invalid")["notices"]
     assert preview_json_schema("{}", "/missing")["notices"]
+
+
+# @forge:test_case
+# id: coverage_packages_model_tests_test_structure_preview_test_anch_33260f27
+# name: test_structure_preview.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:preview_contract_structure
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_anchor_and_local_refs
+# @forge:end
+# @forge:test_case
+# id: coverage_packages_model_tests_test_structure_preview_test_unsu_ee416039
+# name: test_structure_preview.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:preview_contract_structure
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_unsupported_and_recursive_schemas_are_explicit
+# @forge:end

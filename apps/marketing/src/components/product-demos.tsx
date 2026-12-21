@@ -10,7 +10,6 @@ import {
   Database,
   GitBranch,
   FlaskConical,
-  Rocket,
   LayoutDashboard,
   PanelLeft,
   ChevronRight,
@@ -32,7 +31,7 @@ import "@xyflow/react/dist/style.css";
 // Presentation fixtures are independent of customer projects and runtime data.
 const commands = [
   {
-    command: "forge init --offline",
+    command: "forge init",
     output: "Create .forge/ project files\nSet up agent integration",
     title: "Set Up a Project",
     benefit: "Get your project ready for Forge.",
@@ -47,24 +46,41 @@ const commands = [
   },
   {
     command: "forge status",
-    output: "Read project state\nShow recorded runs",
-    title: "See Where Work Stands",
+    output: "Read model source\nShow freshness and findings",
+    title: "Inspect Model Freshness",
     benefit: "Pick up where you left off.",
-    why: "See the project’s current state and recorded runs when you return to work. You don’t need to reconstruct the last session from terminal history.",
+    why: "Inspect source identity, stale design records and model findings before planning your next change.",
   },
   {
-    command: 'forge agent context --task "Review document access"',
-    output: "Read architecture and documents\nAssemble task context",
+    command: 'forge context --task "Review document access"',
+    output:
+      "Index relevant files, requirements and decisions\nInclude script commands, source pointers and coverage limits",
     title: "Give an Agent Context",
     benefit: "Spend less time explaining your project.",
-    why: "Gather the architecture and documents relevant to your task, so your agent has something concrete to work from before it edits code.",
+    why: "Get a bounded reading index with summaries and relevance reasons. Follow file pointers and expand individual records instead of loading the entire model.",
   },
   {
-    command: "forge runs list",
-    output: "Read recorded operations\nShow recent runs and their states",
-    title: "Inspect Past Runs",
-    benefit: "See what happened last time.",
-    why: "Look up previous runs and their recorded status. Find the operation you need to inspect without searching through terminal output.",
+    command: "forge test --list",
+    output:
+      "List .forge/scripts/test/<target>.sh files\nInspect a target before running forge test TARGET -- ARGS",
+    title: "Find Test Targets",
+    benefit: "Use the same entry point from your agent or terminal.",
+    why: "Forge invokes the chosen canonical test script directly. The script owns prerequisites and reports; its output and exit status pass through unchanged.",
+  },
+  {
+    command: "forge deploy --list",
+    output:
+      "List .forge/scripts/deploy/<target>.sh files\nDeploy only an explicit target with forge deploy TARGET -- ARGS",
+    title: "Find Deployment Targets",
+    benefit: "Keep your existing release tools and controls.",
+    why: "Choose an existing project script after checking its effects and arguments. Forge forwards the command; your release tooling owns approvals and deployment verification.",
+  },
+  {
+    command: "forge check",
+    output: "Validate model records\nReport unresolved design references",
+    title: "Validate the Model",
+    benefit: "Find broken design references.",
+    why: "Validate schemas and relationships without executing customer source code.",
   },
   {
     command: "forge update skills --dry-run",
@@ -83,9 +99,19 @@ const commands = [
 ];
 const skills = [
   [
-    "forge-business",
-    "Decide what is worth building.",
-    "Your agent helps you identify who has the problem, how they handle it today and what needs to improve. Use those answers to choose a useful first version.",
+    "forge",
+    "Use the model while you work.",
+    "Give your coding agent scoped design context, then keep source annotations and architecture aligned as it implements changes with your existing tools.",
+  ],
+  [
+    "forge-setup",
+    "Connect your project to its model.",
+    "Initialize architecture records and install model guidance without overwriting customer-owned files.",
+  ],
+  [
+    "forge-architect",
+    "Turn product goals into a clear design.",
+    "Clarify who has the problem and what needs to improve. Design the affected components, security boundaries and acceptance criteria, including how the result should be verified.",
   ],
   [
     "forge-hydrate",
@@ -93,29 +119,14 @@ const skills = [
     "Have your agent read the code, tests and deployment files, then map the components and their connections. You get a starting point for understanding the system, with gaps called out for review.",
   ],
   [
-    "forge-architect",
-    "Work out what a change will touch.",
-    "Before coding, have your agent trace the affected components, data and flows. Agree on the tasks and how you’ll check the result, so the scope is clear.",
-  ],
-  [
-    "forge-build",
-    "Make the change and update its documentation.",
-    "Your agent implements the agreed tasks, adds tests and updates the model alongside the code. The next person can see what changed without piecing it together from a diff.",
-  ],
-  [
-    "forge-test",
-    "See which requirements hold up in testing.",
-    "Have your agent test the acceptance criteria and attach the results. See what passed, what failed and what could not be checked before you decide the work is ready.",
-  ],
-  [
-    "forge-security",
-    "Check who can access your code and data.",
-    "Have your agent check who can access each operation and where sensitive data goes. Turn gaps in authentication, permissions and data handling into specific fixes and tests.",
+    "forge-model-maintain",
+    "Keep architecture aligned with source.",
+    "Reconcile source-owned annotations and design records, or migrate supported model formats, while preserving stable identities and explicit review history.",
   ],
   [
     "forge-review",
     "Check that the model still matches the code.",
-    "Ask your agent to compare the model with the implementation and test evidence. Find stale descriptions, broken links and unsupported claims before someone relies on them.",
+    "Ask your agent to compare requirements, security boundaries and verification design with source. Find stale descriptions, broken links and unsupported claims before someone relies on them.",
   ],
 ];
 function usePlayback() {
@@ -601,11 +612,7 @@ export function DashboardDemo() {
           </div>
           <div className="workbench-nav-label">
             <FlaskConical />
-            Testing &amp; validation
-          </div>
-          <div className="workbench-nav-label">
-            <Rocket />
-            Deployments
+            Requirements
           </div>
         </aside>
         <div className="workbench-preview-content">
@@ -665,8 +672,8 @@ export function DashboardDemo() {
                   </p>
                   <h4>Review</h4>
                   <p>
-                    Illustrative state: cross-project access evidence is
-                    missing.
+                    Illustrative state: the access-check design needs review
+                    against its source.
                   </p>
                 </>
               )}
@@ -683,11 +690,13 @@ export function DashboardDemo() {
     </div>
   );
 }
-
 // @forge:code
 // id: render_product_demos
 // name: render product demos
-// description: Render browsable CLI and skill demonstrations and a dashboard graph sharing the
-//   model guide’s Forge Workspace architecture, with project isolation and incomplete evidence.
+// description: "Render browsable CLI and skill demonstrations and a dashboard graph sharing the\
+//   \ model guide\u2019s Forge Workspace architecture, with project isolation and explicit design\
+//   \ review status."
 // component: component:commercial_site
+// verification:
+//   required: []
 // @forge:end

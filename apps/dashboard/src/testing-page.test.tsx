@@ -74,24 +74,66 @@ it("shows explicit empty and missing selection states", async () => {
   expect(await screen.findByText("No requirements documented.")).toBeVisible();
   expect(screen.getByText("This record is not available in the current snapshot.")).toBeVisible();
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_testing_page_test_tsx
-// name: testing-page.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: derives criterion mappings without
 //   claiming test execution or full coverage; opens criteria and traces a test with its authored
 //   coverage description; shows unmapped tests and unresolved references without duplicating findings
 //   navigation; preserves the prior snapshot on refresh failure and supports retry; shows explicit
 //   empty and missing selection states.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_testing_page_test_tsx
+// name: testing-page.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:render_testing_validation
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:project_verification_links
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:render_verification_drilldown
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:render_verification_record_details
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:render_verification_tables
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:render_verification_trace
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end
 
 it("groups every table under one tab and remembers the selected table across graph navigation", async () => {
   load(); const user = userEvent.setup(); render(<TestingPage />);
   await screen.findByRole("heading", { name: "Tenant isolation" });
-  expect(within(screen.getByRole("tablist", { name: "Validation view" })).getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Graph", "Table"]);
+  expect(within(screen.getByRole("tablist", { name: "Validation view" })).getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Mappings", "Graph", "Table"]);
   const choose = async (name: string) => {
     await user.click(screen.getByRole("combobox", { name: "Table view" }));
     await user.click(screen.getByRole("option", { name }));
@@ -111,32 +153,6 @@ it("groups every table under one tab and remembers the selected table across gra
 });
 
 
-it("separates test design from outcomes and links back to the selected definition", async () => {
-  const evidence = structuredClone(snapshot);
-  evidence.test_evidence = { rejected: 0, unavailable: false, records: [{
-    test_case: "test_case:denial", native_id: "tests/access.py::test_denial", status: "failed",
-    duration_ms: 12, completed_at: "2026-11-11T10:00:00Z", run_id: "run-1",
-    environment: "local", revision: "abc", current: false, message: "Expected access denial",
-  }] };
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => evidence }));
-  const user = userEvent.setup();
-  const navigate = vi.fn();
-  const { rerender } = render(<TestingPage onNavigate={navigate}/>);
-  await screen.findByRole("heading", { name: "Tenant isolation" });
-  expect(screen.queryByText(/Latest linked results/)).not.toBeInTheDocument();
-  expect(screen.queryByText("Source changed")).not.toBeInTheDocument();
-  rerender(<TestingPage resultsView onNavigate={navigate}/>);
-  expect(await screen.findByRole("region", { name: "Test results" })).toBeVisible();
-  expect(screen.queryByRole("combobox", { name: "Table view" })).not.toBeInTheDocument();
-  expect(screen.getByText("Expected access denial")).toBeVisible();
-  expect(screen.getByText("Historical result · source changed")).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "View test design" }));
-  expect(navigate).toHaveBeenCalledWith("Testing & validation");
-  rerender(<TestingPage onNavigate={navigate}/>);
-  expect(await screen.findByRole("heading", { name: "Reject foreign reads" })).toBeVisible();
-  expect(screen.queryByText("Expected access denial")).not.toBeInTheDocument();
-  expect(screen.queryByText(/Latest linked results/)).not.toBeInTheDocument();
-});
 
 it("shows a component's mapped and owned tests in its inspector", async () => {
   const componentModel = structuredClone(snapshot);

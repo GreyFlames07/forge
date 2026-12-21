@@ -89,10 +89,11 @@ def test_flow_escape_is_not_accepted(field: str) -> None:
 # @forge:test_case
 # id: suite_packages_model_tests_test_boundaries_py
 # name: test_boundaries verification
-# description: 'Build isolated model fixtures, extract or validate them and assert model/diagnostic
-#   behavior. Authored cases: input digest changes when code changes without annotation changes;
-#   flow step identity is unique; duplicate requirement in retired document is still invalid; code
-#   ownership cannot disagree with source root; flow escape is not accepted.'
+# description: 'Build isolated model fixtures, extract or validate them and assert
+#   model/diagnostic behavior. Authored cases: input digest changes when code changes
+#   without annotation changes; flow step identity is unique; duplicate requirement
+#   in retired document is still invalid; code ownership cannot disagree with source
+#   root; flow escape is not accepted.'
 # component: component:model_engine
 # verifies: []
 # @forge:end

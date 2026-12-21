@@ -1,47 +1,21 @@
-# Forge skills
+# Forge model skills
 
-Canonical source for agent skills bundled into CLI distributions at build time.
-Skills use a consistent purpose, workflow, guardrails and completion structure,
-with commands and model contracts aligned to the installed release.
+Canonical model guidance is bundled at build time. Forge supplies architecture, requirements and
+model context to an existing agent; it does not supply a factory or execution harness.
 
-| Skill | Responsibility |
-|---|---|
-| `forge` | General model/CLI guidance, workflow selection and orchestration |
-| `forge-setup` | Account/project onboarding, agent integration and initial script wiring |
-| `forge-business` | Problem, user, market and product direction |
-| `forge-architect` | Specifications, acceptance, architecture and implementation planning |
-| `forge-hydrate` | Evidence-backed reverse engineering with explicit uncertainty |
-| `forge-security` | Threat assessment, controls and authorised remediation |
-| `forge-build` | Implementation, developer tests and model reconciliation |
-| `forge-test` | Direct unit and real-infrastructure E2E verification with independent oracles |
-| `forge-review` | Semantic code/model/readiness review and scoped corrections |
-| `forge-devops` | Provider integrations, scripts, CI, deployment and operational recovery |
-| `forge-model-maintain` | Model freshness/reconciliation and preservation-first migration |
+The maintained roles are `forge`, `forge-setup`, `forge-architect`, `forge-hydrate`,
+`forge-model-maintain` and `forge-review`. Product goals, security constraints and verification
+design belong in architecture and review. Implementation and direct native-script guidance belong
+in `forge`; supported migration belongs in model maintenance. External tools own tickets, CI,
+deployments and operations. The separate compatibility skills are retired.
 
-`forge-migrate` and `forge-operations` are compatibility redirects, not additional
-specialist workflows. Existing custom skills are never automatically deleted.
+`forge/references/model-contract` is generated from canonical model schemas/docs/examples.
+`model-authoring.md` explains ownership and extraction; `cli.md` is generated from the CLI README.
+Do not maintain separate schema or skill copies. `forge update skills` preserves customer edits
+using managed-file hashes. Retired managed files are removed only when their hashes still match;
+edited retired files are reported as conflicts, and unmanaged customer files are preserved.
+Dry-run reports both updates and proposed removals.
 
-The shared interview/delivery and model references live under `forge/references`.
-Specialist references supply market sizing, customer/competitive research, commercial
-validation, architecture reasoning, hydration nuances, test practices, security prompts,
-script contracts and migration procedures. Focused references also cover debugging,
-incident response, interface/accessibility quality, performance, application data
-migrations and release readiness. Relative links remain valid when the whole
-suite is installed. `forge/references/cli.md` is generated from the CLI README by
-`scripts/sync_skill_cli_reference.py`; `--check` is part of CLI linting.
-The shared model-authoring guide routes to `forge/references/model-contract/`,
-generated from the canonical schema, format/glossary/query docs and model examples
-by `scripts/sync_skill_model_reference.py`. Its freshness check also runs in CLI
-linting; edit the canonical sources rather than these generated resources.
-
-CLI installation uses `.agents/skills` for Codex and `.claude/skills` for Claude.
-`forge update skills --dry-run` previews updates; managed-file hashes protect local edits.
-The source suite is not automatically installed into the developer's global skills.
-
-Skill instructions guide an existing agent; they do not implement durable workflow
-scheduling, authenticate review assertions or prove end-to-end delivery acceptance.
-
-Observable quality requirements are owned by specialist references and indexed in
-`forge-review/references/quality-evidence.md`. Reliability explicitly covers idempotency,
-concurrent retries, payload conflicts and ambiguous completion. Apply only relevant checks
-and retain evidence/unknowns; adopting the requirements does not certify a deployment.
+Retired factory guidance lives in `future-updates/factory/skills` and is not bundled or maintained
+as part of the active product. Model validity and authored verification mappings do not prove
+software correctness, test outcomes or production readiness.

@@ -11,9 +11,12 @@ export interface DecisionLink {
 // @forge:code
 // id: project_decision_influences
 // name: Project Decision Influences
-// description: Resolve live decision endpoints and derive supersession without inventing historical resolution or indirect relationships.
+// description: Resolve live decision endpoints and derive supersession without inventing historical
+//   resolution or indirect relationships.
 // component: component:dashboard_decisions_view
 // symbol: decisionLinks
+// verification:
+//   required: []
 // @forge:end
 /** Project authored endpoints only; supersession is derived from replacement records. */
 export function decisionLinks(snapshot: Snapshot): DecisionLink[] {

@@ -1,4 +1,4 @@
-import { browserSecurityHeaders } from "../server/browser-security";
+import { browserSecurityHeaders } from "./browser-security";
 import {
   existsSync,
   readFileSync,
@@ -89,7 +89,6 @@ export function publishedReleases(
     return [{ platform, version: lines[0], filename, sha256: lines[2] }];
   });
 }
-
 // @forge:code
 // id: generate_static_website
 // name: Generate Static Website
@@ -97,6 +96,8 @@ export function publishedReleases(
 //   advertise only supplied published release manifests and require no production API server.
 // component: component:commercial_site
 // symbol: writeStaticSite
+// verification:
+//   required: []
 // @forge:end
 export function writeStaticSite(options: {
   directory: string;

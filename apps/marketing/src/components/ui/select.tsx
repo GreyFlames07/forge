@@ -69,11 +69,12 @@ export function Select({
     </SelectPrimitive.Root>
   );
 }
-
 // @forge:code
 // id: commercial_ui_primitives_select
 // name: Commercial Ui Primitives Select
 // description: Provide the shared select presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:commercial_ui_primitives
+// verification:
+//   required: []
 // @forge:end

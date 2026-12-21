@@ -22,11 +22,12 @@ function CommandItem({ className, ...props }: React.ComponentProps<typeof Comman
   return <CommandPrimitive.Item className={cn("relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-2 text-sm outline-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50", className)} {...props} />;
 }
 export { Command, CommandInput, CommandList, CommandEmpty, CommandItem };
-
 // @forge:code
 // id: dashboard_ui_primitives_command
 // name: Dashboard Ui Primitives Command
 // description: Provide the shared command presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

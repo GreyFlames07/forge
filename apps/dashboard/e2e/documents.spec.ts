@@ -58,7 +58,6 @@ test('supporting documents handles empty models and unavailable selections', asy
   await expect(page.getByText('This document is not in the current model. Choose a document from the file tree.')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Document files' })).toContainText('No supporting documents documented.');
 });
-
 // @forge:test_case
 // id: suite_apps_dashboard_e2e_documents_spec_ts
 // name: documents.spec verification

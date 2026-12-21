@@ -5,7 +5,8 @@ export const headerControlKeys: Record<string, string[]> = {
   Components: ['container-picker', 'flow-picker', 'flow-details'],
   Data: ['data-scope', 'data-view'],
   Decisions: ['decision-status', 'decision-view'],
-  'Testing & validation': ['validation-view'],
+  Requirements: [],
+  Testing: ['validation-view'],
 };
 
 /** Let outgoing tools leave their slot before committing the next page. */
@@ -24,10 +25,11 @@ export function useHeaderTransition(requested: string) {
   }, [requested, page, exiting]);
   return { page, exiting };
 }
-
 // @forge:code
 // id: transition_header_controls
 // name: Transition Header Controls
 // description: Coordinate outgoing and incoming page tools with reduced-motion support.
 // component: component:dashboard_workbench
+// verification:
+//   required: []
 // @forge:end

@@ -1,9 +1,6 @@
 import { usePageMorph } from "./use-page-morph";
-import { WorkPage } from "./work-page";
-import { OverviewPage } from "./overview-page";
 import { useHeaderTransition } from "./use-header-transition";
 import { HeaderActions } from "./header-actions";
-import { GitHubConnection } from "./github-connection";
 import { OutlineModelInformation } from "./model-evidence";
 import { useURLValue } from "./url-state";
 import { lazy, Suspense, useDeferredValue, useEffect, useState } from "react";
@@ -12,7 +9,6 @@ const C1Page = lazy(() =>
 );
 const DocumentsPage = lazy(() => import("./documents-page").then((module) => ({ default: module.DocumentsPage })));
 const DecisionsPage = lazy(() => import("./decisions-page").then((module) => ({ default: module.DecisionsPage })));
-const DeploymentsPage = lazy(() => import("./deployments-page").then(module => ({ default: module.DeploymentsPage })));
 const TestingPage = lazy(() => import("./testing-page").then(module => ({ default: module.TestingPage })));
 const DataPage = lazy(() => import("./data-page").then((module) => ({ default: module.DataPage })));
 import {
@@ -81,28 +77,33 @@ function OutlineNavigation({
     </SidebarMenuSubItem>
   ));
 }
-
 // @forge:component
 // id: dashboard_workbench
 // name: Dashboard Workbench
-// description: Navigate the unified Work workspace, standalone Deployments and live model/verification views.
+// description: Navigate architecture, data, decisions, documents and requirements without factory
+//   controls.
 // container: container:dashboard_browser
 // responsibilities:
-// - Present model context alongside explicit ticket/incident handoffs and truthful execution evidence.
+// - Present model records, source locations, requirements and verification design without execution
+//   state.
+// verification:
+//   required: []
 // @forge:end
 // @forge:code
 // id: render_workbench
 // name: Render Workbench
-// description: Route model views and explicit product outlines, preserve URL selections,
-//   manage appearance and retain shared GitHub/checkout controls across pages.
+// description: Route model views and explicit product outlines, preserve URL selections, manage
+//   appearance and retain shared GitHub/checkout controls across pages.
 // component: component:dashboard_workbench
 // symbol: App
+// verification:
+//   required: []
 // @forge:end
 export default function App() {
   // Warm lazy page chunks after the first paint, avoiding a blank toolbar on navigation.
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void Promise.allSettled([import("./c1-page"), import("./data-page"), import("./decisions-page"), import("./documents-page"), import("./testing-page"), import("./deployments-page")]);
+      void Promise.allSettled([import("./c1-page"), import("./data-page"), import("./decisions-page"), import("./documents-page"), import("./testing-page")]);
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
@@ -110,28 +111,6 @@ export default function App() {
     null,
   );
   const [pageName, setPageName] = useURLValue("page", pages[0].name, true);
-  // Preserve old view-switch and proposal links without adding a Back-loop redirect.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const oldView = url.searchParams.get("deploymentView");
-    const legacyReview = pageName === "Deployments" && url.searchParams.has("review");
-    const oldWorkPage = pageName === "Project management" || pageName === "Maintenance";
-    if (!oldView && !legacyReview && !oldWorkPage) return;
-    if (oldWorkPage || (pageName === "Deployments" && (oldView === "maintenance" || legacyReview)))
-      url.searchParams.set("page", "Work");
-    url.searchParams.delete("deploymentView");
-    window.history.replaceState(window.history.state, "", url);
-    window.dispatchEvent(new PopStateEvent("popstate", {state: {forgeNavigation: true}}));
-  }, [pageName]);
-  // Preserve links created before results had its own page.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const oldSection = url.searchParams.get("testingSection");
-    if (!oldSection) return;
-    url.searchParams.delete("testingSection");
-    window.history.replaceState(window.history.state, "", url);
-    if (pageName === "Testing & validation" && oldSection === "results") setPageName("Test results");
-  }, [pageName, setPageName]);
   const headerTransition = useHeaderTransition(pageName);
   const displayedPageName = useDeferredValue(headerTransition.page);
   const flatten = (entries: PageOutline[]): PageOutline[] => entries.flatMap((entry) => [entry, ...flatten(entry.children ?? [])]);
@@ -211,7 +190,7 @@ export default function App() {
               <Collapsible
                 key={item.name}
                 asChild
-                defaultOpen={item.name === "Architecture" || item.name === "Testing & validation"}
+                defaultOpen={item.name === "Architecture" || item.name === "Requirements"}
                 className="group/section"
               >
                 <SidebarMenuItem>
@@ -267,19 +246,18 @@ export default function App() {
           />
           <h1 title={page.name} className="min-w-0 truncate text-lg font-medium">{page.name}</h1>
           <HeaderActions onHost={setHeaderActions} requestedPage={pageName}>
-            {!["Work", "Overview", "Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Testing & validation", "Test results", "Deployments"].includes(page.name) && <OutlineModelInformation  />}
+            {!["Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Requirements", "Testing"].includes(page.name) && <OutlineModelInformation  />}
           </HeaderActions>
-          <GitHubConnection />
         </header>
         <main ref={pageRoot}
-          className={`min-w-0 ${page.name === "Supporting documents" ? "documents-page" : "p-4 md:p-6"} ${["Work", "Overview", "Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Testing & validation", "Test results", "Deployments"].includes(page.name) ? "context-page" : ""}`}
+          className={`min-w-0 ${page.name === "Supporting documents" ? "documents-page" : "p-4 md:p-6"} ${["Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Requirements", "Testing"].includes(page.name) ? "context-page" : ""}`}
           aria-label={
-            ["Work", "Overview", "Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Testing & validation", "Test results", "Deployments"].includes(page.name)
+            ["Architecture", "Containers", "Components", "Data", "Decisions", "Supporting documents", "Requirements", "Testing"].includes(page.name)
               ? `${page.name} page`
               : `${page.name} page`
           }
         >
-          {page.name === "Work" ? <WorkPage headerActions={headerActions} /> : page.name === "Overview" ? <OverviewPage headerActions={headerActions} onNavigate={setPageName} /> : page.name === "Deployments" ? <Suspense fallback={<p role="status">Loading deployments…</p>}><DeploymentsPage headerActions={headerActions}/></Suspense> : ["Testing & validation", "Test results"].includes(page.name) ? <Suspense fallback={<p role="status">Loading verification model…</p>}><TestingPage headerActions={headerActions} resultsView={page.name === "Test results"} onNavigate={setPageName} /></Suspense> : page.name === "Supporting documents" ? <Suspense fallback={<p role="status">Loading documents…</p>}><DocumentsPage headerActions={headerActions} /></Suspense> : page.name === "Decisions" ? <Suspense fallback={<p role="status">Loading decisions…</p>}><DecisionsPage theme={theme} headerActions={headerActions} /></Suspense> : page.name === "Data" ? <Suspense fallback={<p role="status">Loading data model…</p>}><DataPage theme={theme} headerActions={headerActions} /></Suspense> : ["Architecture", "Containers", "Components"].includes(page.name) ? (
+          {["Requirements", "Testing"].includes(page.name) ? <Suspense fallback={<p role="status">Loading requirements model…</p>}><TestingPage key={page.name} mode={page.name === "Requirements" ? "requirements" : "testing"} headerActions={headerActions} /></Suspense> : page.name === "Supporting documents" ? <Suspense fallback={<p role="status">Loading documents…</p>}><DocumentsPage headerActions={headerActions} /></Suspense> : page.name === "Decisions" ? <Suspense fallback={<p role="status">Loading decisions…</p>}><DecisionsPage theme={theme} headerActions={headerActions} /></Suspense> : page.name === "Data" ? <Suspense fallback={<p role="status">Loading data model…</p>}><DataPage theme={theme} headerActions={headerActions} /></Suspense> : ["Architecture", "Containers", "Components"].includes(page.name) ? (
             <Suspense fallback={<p role="status">Loading system context…</p>}>
               <C1Page
                 theme={theme}

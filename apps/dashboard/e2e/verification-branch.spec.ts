@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
-
 // @forge:test_case
 // id: verification_branch_viewport
 // name: Verification branch viewport
-// description: In Chromium, select a requirement and criterion in a large tree, keep unrelated branches visible but muted, fit the entire selected branch, retain explicit whole-tree fitting, and restore the overview on a canvas click.
+// description: In Chromium, select a requirement and criterion in a large tree, keep unrelated branches
+//   visible but muted, fit the entire selected branch, retain explicit whole-tree fitting, and restore
+//   the overview on a canvas click.
 // verifies: []
 // @forge:end
 test('highlights the outgoing branch without hiding the tree and clears focus on the canvas', async ({page}) => {
@@ -18,7 +19,7 @@ test('highlights the outgoing branch without hiding the tree and clears focus on
     }, findings: [], links: [], locations: {}, sources: {}, source_errors: {}, freshness: {}, source: {},
   };
   await page.route('**/forge-model.json', route => route.fulfill({json: snapshot}));
-  await page.goto('/?page=Testing+%26+validation&validationGraphAll=true&validation=requirement:r0');
+  await page.goto('/?page=Testing+%26+validation&validationView=map&validationGraphAll=true&validation=requirement:r0');
   const canvas = page.getByRole('region', {name: 'Acceptance criteria verification', exact: true});
   await expect(canvas.getByRole('button', {name: 'Inspect Requirement 0', exact: true})).toBeVisible();
   await expect(canvas.getByRole('button', {name: 'Inspect Requirement 1', exact: true})).toHaveCount(1);
@@ -81,7 +82,7 @@ test('spreads a large code group across columns while retaining all code records
     }, findings: [], links: [], locations: {}, sources: {}, source_errors: {}, freshness: {}, source: {},
   };
   await page.route('**/forge-model.json', route => route.fulfill({json: snapshot}));
-  await page.goto('/?page=Testing+%26+validation&validationLevel=3');
+  await page.goto('/?page=Testing+%26+validation&validationView=map&validationLevel=3');
   const canvas = page.getByRole('region', {name: 'Unit testing verification', exact: true});
   const cards = canvas.locator('.react-flow__node:has([data-record-ref^="code:"])');
   await expect(canvas.getByRole('button', {name: 'Inspect Service', exact: true})).toBeVisible();
@@ -102,7 +103,7 @@ test('fits the real system with containers inside one core and components orbiti
   const response = await request.get('/forge-model.json');
   expect(response.ok()).toBe(true);
   const snapshot = await response.json();
-  await page.goto('/?page=Testing+%26+validation&validationLevel=3');
+  await page.goto('/?page=Testing+%26+validation&validationView=map&validationLevel=3');
   const canvas = page.getByRole('region', {name: 'Unit testing verification', exact: true});
   // The real self-model can take longer to load and lay out on shared CI runners.
   await expect(canvas.locator('.verification-trace-card')).toHaveCount(snapshot.model.container.length + snapshot.model.component.length, {timeout: 30_000});

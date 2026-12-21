@@ -37,14 +37,26 @@ describe("moving step highlights", () => {
     measure.mockRestore();
   });
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_flow_step_highlights_test_tsx
-// name: flow-step-highlights.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: scrolls the inspector enough to
 //   reveal the destination as well as the source; moves the same boxes between measured steps and
 //   fades unused destinations.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_flow_step_highlights_test_tsx
+// name: flow-step-highlights.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:highlight_flow_handoff
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

@@ -329,23 +329,28 @@ export function ViewControls({ bounds }: { bounds?: DiagramBounds }) {
     </Panel>
   );
 }
-
 // @forge:component
 // id: dashboard_system_context
 // name: System Context View
-// description: Read-only architecture, container and component diagrams backed by the configured repository snapshot.
+// description: Read-only architecture, container and component diagrams backed by the configured
+//   repository snapshot.
 // container: container:dashboard_browser
 // responsibilities:
 // - Display declared system context, containers and code-owned components with scoped flow connections.
 // - Refresh model data with explicit loading, missing-data and stale-snapshot failure states.
 // - Fit and center actual diagram bounds on navigation, geometry changes and canvas resize.
+// verification:
+//   required: []
 // @forge:end
 // @forge:code
 // id: render_system_context
 // name: Render System Context
-// description: Load the canonical snapshot, render selectable architecture records and expose their details and model findings.
+// description: Load the canonical snapshot, render selectable architecture records and expose their
+//   details and model findings.
 // component: component:dashboard_system_context
 // symbol: C1Page
+// verification:
+//   required: []
 // @forge:end
 export function C1Page({
   theme,
@@ -565,9 +570,7 @@ export function C1Page({
       <RefreshCw
 
       />
-      {import.meta.env.DEV
-          ? "Refresh model"
-          : "Reload snapshot"}
+      Refresh model
     </Button>
   );
   const toolbar = <div className="flex shrink-0 items-center gap-2">{snapshot && item && <>

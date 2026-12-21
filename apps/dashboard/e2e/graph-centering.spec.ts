@@ -1,13 +1,11 @@
 import { expect, test } from "@playwright/test";
-
 // @forge:test_case
 // id: architecture_graph_centering
 // name: Architecture graph centering
-// description: Render the real local Forge model across Architecture, Containers and Components,
-//   resize the viewport and toggle the sidebar, and verify the diagram remains centered in its canvas.
-// verifies:
-// - criterion: criterion:flow_inspect_system_context_03_behavior
-//   description: All three architecture levels center their rendered bounds after navigation and resize.
+// description: Use an intercepted model snapshot to check browser geometry after navigation
+//   and resize. This is isolated supporting evidence, not connected model-exporter
+//   acceptance.
+// verifies: []
 // symbol: architecture diagrams center after navigation and resize
 // @forge:end
 test("architecture diagrams center after navigation and resize", async ({ page }) => {

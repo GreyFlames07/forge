@@ -11,6 +11,8 @@ interface FlowOption { id: string; name: string; detail?: string }
 // description: Search crawled flows in a bounded keyboard-accessible picker.
 // component: component:dashboard_system_context
 // symbol: FlowPicker
+// verification:
+//   required: []
 // @forge:end
 export function FlowPicker({ flows, value, onChange, label = "Container flow", allowClear = true, searchLabel, emptyLabel, headerControl }: {
   headerControl?: string;

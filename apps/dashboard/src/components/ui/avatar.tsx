@@ -106,11 +106,12 @@ export {
   AvatarGroup,
   AvatarGroupCount,
 };
-
 // @forge:code
 // id: dashboard_ui_primitives_avatar
 // name: Dashboard Ui Primitives Avatar
 // description: Provide the shared avatar presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

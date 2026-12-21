@@ -84,16 +84,31 @@ def test_generic_project_and_refresh(tmp_path: Path) -> None:
     second = bridge.export_snapshot(project)
     assert "# Updated source preview" in second["sources"]["src/knowledge.py"]
     assert first["sources"]["src/knowledge.py"] != second["sources"]["src/knowledge.py"]
-
-
 # @forge:test_case
+# component: component:cli_dashboard
+# description: 'Export actual repository and generic fixture models; assert identity,
+#   refresh and bounded source-preview behavior. Cases: export repository; export
+#   bundled example; source boundary and size; generic project and refresh.'
 # id: suite_apps_dashboard_server_test_export_model_py
 # name: test_export_model verification
-# description: 'Export actual repository and generic fixture models; assert identity, refresh and
-#   bounded source-preview behavior. Cases: export repository; export bundled example;
-#   source boundary and size; generic project and refresh.'
-# component: component:cli_dashboard
 # verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: repository_unit
+# covers:
+# - subject: code:export_dashboard_model
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: code:export_local_dashboard_snapshot
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_export_bundled_example
 # @forge:end
 
 
@@ -130,3 +145,29 @@ def test_document_structure_preview(tmp_path: Path) -> None:
     assert snapshot["structure_previews"]["data_structure:escape"]["fields"] == []
     assert snapshot["structure_previews"]["data_structure:escape"]["notices"]
     assert snapshot["model"]["data_structure"][0]["definition"] == {"document": "result.json"}
+
+
+# @forge:test_case
+# id: coverage_apps_dashboard_server_test_export_model_test_source_boundary_and_size
+# name: test_export_model.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: repository_unit
+# covers:
+# - subject: code:export_dashboard_model
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: code:export_local_dashboard_snapshot
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_source_boundary_and_size
+# @forge:end

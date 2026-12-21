@@ -12,6 +12,7 @@ dist/
 .DS_Store
 
 # Local agent/editor/runtime artifacts
+.agents/skills/
 .claude/
 .codex/
 .playwright-mcp/

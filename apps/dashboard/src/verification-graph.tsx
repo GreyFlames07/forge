@@ -1,5 +1,3 @@
-import { useVerificationExecution } from './verification-mode';
-import { executionCounts, recordTestIds } from './test-health';
 import { ClipboardList, ListChecks, FlaskConical, Code2, Blocks, Server, Workflow } from 'lucide-react';
 import { useMemo, useEffect } from 'react';
 import { layoutVerificationOrbit } from './verification-orbit-layout';
@@ -58,16 +56,17 @@ function SystemCore({data}: NodeProps<Node<{label: string}, 'systemCore'>>) {
 const nodeTypes = {...contextNodes, context: VerificationContainer, trace: TraceCard, systemCore: SystemCore};
 const ready = () => {};
 const testStyle = {stroke: 'var(--primary)', strokeWidth: 1.4, strokeDasharray: '4 4'};
-
 // @forge:code
 // id: render_verification_trace
 // name: Render Verification Trace
 // component: component:dashboard_testing_view
-// description: Render requirements and ownership maps or reuse architecture flow geometry with explicit step-to-test extensions.
+// description: Render requirements and ownership maps or reuse architecture flow geometry with explicit
+//   step-to-test extensions.
 // symbol: VerificationGraph
+// verification:
+//   required: []
 // @forge:end
 export function VerificationGraph({graph, selection, inspect, snapshot, flow, componentContainerId, systemLabel, expandableContainers = [], openContainerFlow, showArchitecture = false, compact = false}: {graph: TraceGraph; selection: string; inspect: (id: string) => void; snapshot?: Snapshot; flow?: Item; componentContainerId?: string; systemLabel?: string; expandableContainers?: string[]; openContainerFlow?: (id: string) => void; showArchitecture?: boolean; compact?: boolean}) {
-  const showExecution = useVerificationExecution();
   const geometry = useMemo(() => {
     let nodes: Node[] = [], edges: Edge[] = [];
     if (snapshot && (flow || componentContainerId)) {
@@ -136,14 +135,7 @@ export function VerificationGraph({graph, selection, inspect, snapshot, flow, co
       width: Math.max(...branchNodes.map(node => node.position.x + Number(node.style?.width ?? 200))) - x + 24,
       height: Math.max(...branchNodes.map(node => node.position.y + Number(node.style?.height ?? 100))) - y + 24};
   })() : geometry.bounds;
-  const verification = snapshot ? verificationLevelsModel(snapshot) : undefined;
-  const executionLabel = (ref: string) => {
-    if (!showExecution || !snapshot || !verification) return '';
-    const ids = recordTestIds(verification, ref);
-    const counts = executionCounts(snapshot, ids);
-    return counts.records.length ? ` · ${counts.failed ? `${counts.failed} failed` : `${counts.passed} passed`}${counts.stale ? ' (stale)' : ''}` : '';
-  };
-  const nodes = geometry.nodes.map(node => ({...node, className: branch && node.type !== 'systemCore' ? highlighted.has(node.id) ? 'verification-branch-highlight' : 'verification-branch-muted' : undefined, data: {...node.data, detail: `${node.data.detail ?? ''}${executionLabel(String(node.data.ref ?? node.id))}`, inspect, openVerification: expandableContainers.includes(node.id) ? () => openContainerFlow?.(node.id) : undefined, selected: selection === node.data.ref, active: selection === node.id, openEnding: (number: number) => { if (flow) inspect(`${flow.id}/step:${(flow.record.steps as {id: string}[])[number - 1]?.id}`); }}}));
+  const nodes = geometry.nodes.map(node => ({...node, className: branch && node.type !== 'systemCore' ? highlighted.has(node.id) ? 'verification-branch-highlight' : 'verification-branch-muted' : undefined, data: {...node.data, detail: `${node.data.detail ?? ''}`, inspect, openVerification: expandableContainers.includes(node.id) ? () => openContainerFlow?.(node.id) : undefined, selected: selection === node.data.ref, active: selection === node.id, openEnding: (number: number) => { if (flow) inspect(`${flow.id}/step:${(flow.record.steps as {id: string}[])[number - 1]?.id}`); }}}));
   const edges: Edge[] = geometry.edges.map(edge => ({...edge, style: {...edge.style, ...(branch ? highlighted.has(edge.source) && highlighted.has(edge.target) ? {stroke: 'var(--primary)', strokeWidth: 2} : {opacity: .25} : {})}, data: {...edge.data, openFlow: () => { if (flow && edge.data?.sourceStep) inspect(`${flow.id}/step:${edge.data.sourceStep}`); }}}));
   return <div className="c1-canvas h-full min-w-0"><ReactFlowProvider><ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={verificationEdgeTypes} nodesDraggable={false} nodesConnectable={false} minZoom={.03} maxZoom={1.6} proOptions={{hideAttribution: true}} onPaneClick={() => inspect('')} onEdgeClick={(_,edge) => { if (flow && edge.data?.sourceStep) inspect(`${flow.id}/step:${edge.data.sourceStep}`); }}><FitContext bounds={focusBounds} frameKey={JSON.stringify([flow?.id ?? graph.nodes.map(node => node.id), focusBounds, branch ? selection : null])} onReady={ready} minZoom={branch ? .03 : compact ? .1 : flow ? .4 : graph.nodes.some(node => node.ref.startsWith('container:')) ? .1 : .55}/>{!branch && <RevealVerification selection={selection} nodes={nodes}/> } <ViewControls bounds={geometry.bounds}/></ReactFlow></ReactFlowProvider></div>;
 }

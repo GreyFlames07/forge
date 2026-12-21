@@ -48,4 +48,6 @@ def project_record(repository: Repository) -> dict[str, Any]:
 # description: Validate settings and reconcile the compatibility descriptor without
 #   inventing project identity.
 # component: component:model_engine
+# verification:
+#   required: []
 # @forge:end

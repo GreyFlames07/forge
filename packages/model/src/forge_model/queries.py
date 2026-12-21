@@ -38,6 +38,8 @@ def dependency_edges(result: Result) -> list[dict[str, str]]:
 # description: Explain upstream and downstream paths through live authored relationships.
 # component: component:model_engine
 # symbol: trace
+# verification:
+#   required: []
 # @forge:end
 def trace(
     result: Result,
@@ -121,9 +123,12 @@ def own_fields(record: dict[str, Any]) -> dict[str, Any]:
 # @forge:code
 # id: compare_model
 # name: Compare Model
-# description: Compare source-bound snapshots and infer affected items from both dependency graphs.
+# description: Compare source-bound snapshots and infer affected items from both dependency
+#   graphs.
 # component: component:model_engine
 # symbol: compare
+# verification:
+#   required: []
 # @forge:end
 def compare(before: Result, after: Result) -> dict[str, Any]:
     """Compare live records and files, retaining removed dependency paths for impact."""

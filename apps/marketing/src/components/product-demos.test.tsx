@@ -90,14 +90,15 @@ describe("product demonstrations", () => {
       act(() => {
         vi.advanceTimersByTime(2500);
       });
-      expect(
-        screen.getByRole("button", { name: /forge-business/ }),
-      ).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: /^forge$/ })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
       act(() => {
         vi.advanceTimersByTime(6500);
       });
       expect(
-        screen.getByRole("button", { name: /forge-hydrate/ }),
+        screen.getByRole("button", { name: /forge-setup/ }),
       ).toHaveAttribute("aria-pressed", "true");
     } finally {
       vi.useRealTimers();
@@ -123,12 +124,12 @@ describe("product demonstrations", () => {
   it("keeps the selected skill and its explanation together", async () => {
     const user = userEvent.setup();
     render(<SkillsDemo />);
-    await user.click(screen.getByRole("button", { name: /forge-security/ }));
+    await user.click(screen.getByRole("button", { name: /forge-architect/ }));
     expect(
-      screen.getByText(/Have your agent check who can access each operation/),
+      screen.getByText(/Clarify who has the problem and what needs to improve/),
     ).toBeVisible();
     expect(
-      screen.getByRole("button", { name: /forge-security/ }),
+      screen.getByRole("button", { name: /forge-architect/ }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(
       screen.queryByRole("button", { name: /^(Play|Pause)$/ }),
@@ -184,9 +185,7 @@ describe("product demonstrations", () => {
       screen.getByText("examples/forge_workspace/src/knowledge.py"),
     ).toBeVisible();
     expect(screen.getByText("read_document")).toBeVisible();
-    expect(
-      screen.getByText(/cross-project access evidence is missing/),
-    ).toBeVisible();
+    expect(screen.getByText(/access-check design needs review/)).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Explore This Model" }),
     ).toHaveAttribute("href", "/model?view=example#architecture");
@@ -216,9 +215,10 @@ describe("product demonstrations", () => {
       screen.getByRole("button", { name: /forge-review/ }),
     ).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: "Next Skill" }));
-    expect(
-      screen.getByRole("button", { name: /forge-business/ }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^forge$/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
   it("shows a complete command without typing for reduced motion", () => {
     vi.stubGlobal(
@@ -231,16 +231,30 @@ describe("product demonstrations", () => {
     );
     try {
       render(<CliDemo />);
-      expect(screen.getByText(/forge init --offline/)).toBeVisible();
+      expect(
+        screen.getByText("forge init", { selector: "code" }),
+      ).toBeVisible();
     } finally {
       vi.unstubAllGlobals();
     }
   });
 });
-
 // @forge:test_case
+// description: Verify product demos.test behavior.
 // id: product_demos_test_tsx
 // name: product demos test tsx
-// description: Verify product demos.test behavior.
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: marketing_unit
+// covers:
+// - subject: code:render_product_demos
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

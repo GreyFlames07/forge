@@ -8,12 +8,24 @@ from forge_model.source import ModelInputError, Repository
 
 
 # @forge:test_case
-# id: local_repository_paths_without_git
-# name: Local repository paths without Git
+# component: component:model_engine
 # description: Disable Git access, read an ordinary project file, and reject traversal,
 #   absolute paths and symlinks without launching a repository command per path.
-# component: component:model_engine
+# id: local_repository_paths_without_git
+# name: Local repository paths without Git
 # verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:read_repository
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_local_paths_do_not_require_git
 # @forge:end
 def test_local_paths_do_not_require_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def unexpected_git(*args: object) -> str:

@@ -18,9 +18,12 @@ SNAPSHOT_VERSION = "1.1.0"
 # @forge:code
 # id: migrate_model_snapshot
 # name: Migrate Model Snapshot
-# description: Upgrade snapshots without changing authored records or inventing source hashes.
+# description: Upgrade snapshots without changing authored records or inventing source
+#   hashes.
 # component: component:model_engine
 # symbol: migrate_snapshot
+# verification:
+#   required: []
 # @forge:end
 def migrate_snapshot(value: dict[str, Any], target: str = SNAPSHOT_VERSION) -> dict[str, Any]:
     """Upgrade snapshot 1.0 to 1.1, retaining authored core 1.0 and unknown extensions.

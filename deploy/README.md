@@ -1,12 +1,8 @@
-# Deploying Forge itself
+# Local product distribution
 
-- `dashboard/`: customer self-hosting bootstrap/configuration assets for Forge Dashboard.
-- `worker/`: portable Docker worker runtime for client-owned deployment authorities and SSH Work access.
-- `marketing/`: static GitHub Pages website and GitHub Releases publication instructions.
+Forge runs locally: `forge launch` serves a read-only loopback model viewer.
+`dashboard/` documents local development. `marketing/` documents the separate static public
+website and native download publication. The public website hosts no customer model or source.
 
-These deploy Forge applications. Customer application integration examples belong in `recipes/`; repository build/release tooling belongs in `scripts/`. Secrets remain outside Git. No infrastructure is provisioned by this scaffold.
-
-The public website is [hosted on GitHub Pages](https://greyflames07.github.io/forge/).
-See [release and website operations](marketing/README.md). It has no account, billing,
-database or production Node service to deploy. `forge launch` serves a repository's
-local dashboard; `worker/` is the optional private execution target.
+Factory worker and monitor assets are historical under `future-updates/factory/deploy`.
+Repository checks and release packaging live under `scripts/`; they are not Forge runtime APIs.

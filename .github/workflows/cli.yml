@@ -32,7 +32,7 @@ jobs:
           cache-dependency-path: apps/dashboard/package-lock.json
       - run: make cli-install
       - run: npm --prefix apps/dashboard ci
-      - run: python scripts/run_product_check.py cli cross-product
+      - run: bash .forge/scripts/test/local.sh cli cross-product native-scripts
 
   macos-compatibility:
     if: github.event_name == 'workflow_dispatch'
@@ -52,4 +52,4 @@ jobs:
           cache-dependency-path: apps/dashboard/package-lock.json
       - run: make cli-install
       - run: npm --prefix apps/dashboard ci
-      - run: python scripts/run_product_check.py cli cross-product
+      - run: bash .forge/scripts/test/local.sh cli cross-product native-scripts

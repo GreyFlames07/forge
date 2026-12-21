@@ -56,14 +56,26 @@ it("disables the control while loading", () => {
   expect(screen.getByRole("combobox", { name: "Workspace" })).toBeDisabled();
   expect(screen.getByText("Loading workspaces…")).toBeVisible();
 });
-
 // @forge:test_case
-// id: suite_apps_marketing_src_components_ui_select_test_tsx
-// name: select.test verification
+// component: component:commercial_site
 // description: 'Render components or call browser helpers with mocked account/provider responses
 //   and assert user-visible state and request behavior. Authored cases: selects a project and restores
 //   the empty organisation value; opens by keyboard and dismisses with Escape without changing selection;
 //   disables the control while loading.'
-// component: component:commercial_site
+// id: suite_apps_marketing_src_components_ui_select_test_tsx
+// name: select.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: marketing_unit
+// covers:
+// - subject: code:commercial_ui_primitives_select
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

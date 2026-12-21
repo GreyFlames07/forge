@@ -27,11 +27,12 @@ function Checkbox({
 }
 
 export { Checkbox };
-
 // @forge:code
 // id: commercial_ui_primitives_checkbox
 // name: Commercial Ui Primitives Checkbox
 // description: Provide the shared checkbox presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:commercial_ui_primitives
+// verification:
+//   required: []
 // @forge:end

@@ -5,13 +5,15 @@ export const verificationLevels = ['Acceptance criteria', 'E2E flows', 'Componen
 export interface TraceNode { id: string; label: string; detail: string; ref: string }
 export interface TraceEdge { source: string; target: string; label?: string; verification?: boolean }
 export interface TraceGraph { nodes: TraceNode[]; edges: TraceEdge[] }
-
 // @forge:code
 // id: derive_verification_levels
 // name: Derive Verification Levels
 // component: component:dashboard_testing_view
-// description: Resolve scoped criteria and explicit tests, flow expansions and code ownership for a four-level verification drill-down.
+// description: Resolve scoped criteria and explicit tests, flow expansions and code ownership for
+//   a four-level verification drill-down.
 // symbol: verificationLevelsModel
+// verification:
+//   required: []
 // @forge:end
 export function verificationLevelsModel(snapshot: Snapshot) {
   const model = testingModel(snapshot);
@@ -32,7 +34,14 @@ export function verificationLevelsModel(snapshot: Snapshot) {
   const requirementsFor = (ref: string) => model.requirements.filter(requirement => scope(requirement).some(target => target === ref || target.startsWith(`${ref}/step:`)));
   const criteriaForScope = (ref: string) => requirementsFor(ref).flatMap(requirement => model.criteriaFor(requirement.id));
   const testsForCriteria = (criteria: Item[]) => model.tests.filter(test => verificationLinks(test).some(link => criteria.some(criterion => criterion.id === link.criterion)));
-  const testsForScope = (ref: string) => testsForCriteria(criteriaForScope(ref));
+  const testsForScope = (ref: string) => {
+    const criterionTests = new Set(testsForCriteria(criteriaForScope(ref)).map(test => test.id));
+    return model.tests.filter(test => criterionTests.has(test.id) || (
+      Array.isArray(test.record.covers) && test.record.covers.some((link: { subject?: unknown }) =>
+        !!link && typeof link === 'object' && typeof link.subject === 'string' && (link.subject === ref || link.subject.startsWith(`${ref}/step:`))
+      )
+    ));
+  };
   const flows = model.records.filter(item => item.kind === 'Flow' && item.record.level === 'container').sort(model.order);
   const localFlows = model.records.filter(item => item.kind === 'Flow' && item.record.level === 'component').sort(model.order);
   const expansions = (flow?: Item) => localFlows.filter(item => (item.record.expands as { flow?: string } | undefined)?.flow === flow?.id);

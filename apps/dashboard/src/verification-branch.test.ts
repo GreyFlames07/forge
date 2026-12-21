@@ -1,12 +1,31 @@
 import { expect, it } from 'vitest';
 import { componentTreeView, verificationBranch } from './verification-branch';
 import type { TraceGraph } from './verification-levels';
-
 // @forge:test_case
+// description: Selecting a tree node keeps all outgoing descendants, excludes unrelated parents
+//   and siblings, and safely handles shared descendants, cycles and leaf nodes.
 // id: verification_branch_selection
 // name: Verification branch selection
-// description: Selecting a tree node keeps all outgoing descendants, excludes unrelated parents and siblings, and safely handles shared descendants, cycles and leaf nodes.
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:focus_verification_branch
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:expand_selected_component_code
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end
 it('isolates outgoing branches without following shared descendants back into other branches', () => {
   const graph: TraceGraph = {

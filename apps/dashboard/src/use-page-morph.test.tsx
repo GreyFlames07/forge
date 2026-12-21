@@ -8,10 +8,24 @@ function Page({name}: {name:string}) {
 }
 afterEach(()=>vi.restoreAllMocks());
 // @forge:test_case
+// description: Move page panes without opacity changes, cancel interrupted transitions and respect
+//   reduced-motion preferences.
 // id: page_morph_motion
 // name: Page morph motion
-// description: Move page panes without opacity changes, cancel interrupted transitions and respect reduced-motion preferences.
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:morph_dashboard_pages
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end
 it('moves independent panes only after navigation and cancels interrupted motion',()=>{
   vi.spyOn(window,'matchMedia').mockReturnValue({matches:false} as MediaQueryList);

@@ -43,7 +43,7 @@ const topics = [
       {
         name: "Forge Workspace",
         kind: "System",
-        text: "The system boundary, members and external Forge account service.",
+        text: "The example system boundary, members and external identity provider.",
         icon: Boxes,
       },
       {
@@ -194,7 +194,7 @@ const topics = [
       {
         name: ".forge/",
         kind: "Central records",
-        text: "Central records store the model and domain knowledge.",
+        text: "Individual model files and knowledge documents live in .forge/.",
         icon: FileText,
       },
       {
@@ -295,7 +295,7 @@ const definitions: Record<string, string[]> = {
     "To links the model element affected by the decision.",
   ],
   files: [
-    "Central records store the model and domain knowledge.",
+    "Individual model files and knowledge documents live in .forge/.",
     "Source annotations describe implementation and test mappings.",
     "Generated views combine records and their links.",
     "Forge knowledge stores domain guidance in the central records.",
@@ -552,7 +552,6 @@ export function ModelGuide() {
     </div>
   );
 }
-
 // @forge:component
 // id: commercial_model_guide
 // name: Commercial Model Guide
@@ -561,11 +560,22 @@ export function ModelGuide() {
 // container: container:commercial_browser
 // responsibilities:
 // - Explain the model using interactive fictional examples; these are not live customer snapshots.
+// verification:
+//   required: []
 // @forge:end
-
 // @forge:code
 // id: render_model_guide
 // name: Render Model Guide
 // description: Explain model layers with selectable examples and section navigation.
 // component: component:commercial_model_guide
+// verification:
+//   required: []
+//   exceptions:
+//   - type: unit.negative
+//     reason: This record renders fixed or caller-supplied presentation without a validation or
+//       rejection contract. Content/semantics are tested; access decisions and invalid-domain input
+//       belong to callers.
+//     owner: Forge maintainers
+//     review_condition: The record gains input validation, permission logic, external I/O or a failure
+//       branch.
 // @forge:end

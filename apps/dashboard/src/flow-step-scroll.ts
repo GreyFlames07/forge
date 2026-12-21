@@ -18,11 +18,12 @@ export function highlightedScrollTop(
   if (bottom > current + viewportHeight) return Math.max(0, bottom - viewportHeight);
   return current;
 }
-
 // @forge:code
 // id: scroll_flow_inspector
 // name: Scroll Flow Inspector
 // description: Compute inspector scroll position to reveal source and destination steps without
 //   moving the surrounding page.
 // component: component:dashboard_system_context
+// verification:
+//   required: []
 // @forge:end

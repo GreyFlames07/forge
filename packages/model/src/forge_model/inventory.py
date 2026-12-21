@@ -16,6 +16,8 @@ from .source import ModelInputError, Repository
 #   symlinks or interpreting build files as runtime architecture.
 # component: component:model_engine
 # symbol: fingerprints
+# verification:
+#   required: []
 # @forge:end
 def fingerprints(repository: Repository) -> dict[str, str]:
     """Hash all repository paths; non-Git inputs retain inspected-file coverage.

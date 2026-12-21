@@ -1,108 +1,90 @@
 # Forge
 
-Forge is an MIT-licensed software lifecycle workbench that runs on your infrastructure.
-It includes the CLI, local dashboard, model engine and coding-agent skills, with no
-Forge account, activation or subscription.
+Forge is the architecture and model layer for software. Keep requirements, design decisions,
+C1–C4 architecture, data and flows connected to source code in one understandable model.
+Explore it in the local read-only viewer or export scoped context for your existing coding agent.
+Forge is local-only: repository files, a local CLI and a loopback viewer; no hosted backend,
+remote project connector, account or worker.
 
-[Website](https://greyflames07.github.io/forge/) · [Installation guide](https://greyflames07.github.io/forge/get-started/) · [Current release](https://github.com/GreyFlames07/forge/releases/latest)
+Forge owns architecture, requirements and design. Coding agents, software factories, CI and
+hosting platforms own implementation, execution and operations. Authored test-case mappings
+express verification design; Forge does not ingest or display runtime test/deployment results.
 
-## Install
-
-On macOS or glibc Linux, on ARM64 or x86_64:
-
-```sh
-bash -o pipefail -c 'curl -fsSL https://greyflames07.github.io/forge/install.sh | sh'
-```
-
-The native bundle includes Python, the dashboard, skills, `forge` and `forge-model`.
-Open a new terminal, enter your repository, then run:
+## Use Forge
 
 ```sh
-forge init
+forge init --agent codex
 forge doctor
+forge check
 forge launch
+forge context --task "Find the design for the change" --limit 12
+forge model show requirement:your_requirement
+forge model export --format json
+forge context --task "Design the change" --scope system:project
 ```
 
-Use `forge upgrade` to update and `forge uninstall` to remove the managed application.
-Project files, agent skills, credentials and remote workers are preserved.
-
-The current distribution is the native bundle on GitHub Releases. The former `ai-forge-cli` PyPI distribution and pre-4.0 releases belong to the
-[archived implementation](legacy/README.md). The similarly named `forge-ai-cli`
-PyPI package points to a different repository. Neither is the customer install path.
-The Python projects under `packages/` are maintained build components, not separate
-customer package installations.
-
-## Products
-
-| Path | Responsibility |
-|---|---|
-| `packages/model/` | Architecture/data models, annotations, extraction, validation and versioned evidence contracts |
-| `packages/cli/` | CLI, script runner, project lifecycle and agent handoffs |
-| `skills/` | Forge coding-agent skills; agents maintain model and docs alongside code |
-| `apps/dashboard/` | Local dashboard interface and project inspection controls |
-| `apps/marketing/` | Static GitHub Pages website and GitHub Releases installer distribution |
-| `recipes/` | Customer CLI/workflow templates adapted into `.forge/scripts/` |
-| `contracts/` | Shared execution interfaces and historical commercial contracts; model schemas remain in `packages/model/schemas/` |
-| `deploy/` | Deployment assets for Forge Dashboard and Marketing themselves |
-| `examples/` | Generic projects for hands-on development |
-| `tests/` | Cross-product acceptance and compatibility tests |
-| `scripts/` | Repository development and release tooling |
-| `legacy/` | Previous implementation, tests, skills, packaging, docs and archived workflows |
-
-Start with the [current onboarding gates](.forge/knowledge/onboarding-readiness.md) and
-[product plan](docs/product-plan.md). The [business review](docs/business-review.md)
-preserves historical commercial assumptions superseded by the open-source release. Ostire is the customer acceptance target after
-Forge-side checks and clean-install verification; development uses isolated examples.
-
-## Packaging and customer workspace
-
-The CLI distribution bundles `packages/cli/`, the model engine and schemas from `packages/model/`, project templates and canonical `skills/` resources. Source directories are development boundaries, not a requirement for separately published packages. Build outputs are generated; do not hand-maintain resource copies.
-
-Customer models, configuration, knowledge, outcomes and operation scripts live under `.forge/`, with scripts in `.forge/scripts/` and their manifest in `.forge/operations.yaml`. Local generated state is ignored under `.forge/local/`. Agent skill discovery paths and CI workflow paths follow their respective platforms.
-
-The CLI distribution includes the local dashboard assets. Run `forge launch` from a repository to open its dashboard on loopback. `apps/marketing/` generates the static GitHub Pages website and installer, with native bundles on GitHub Releases. No production Node server, accounts, subscriptions, Supabase, Stripe or database is required. Retained commercial modules are inactive history. The detailed [repository and packaging layout](docs/product-plan.md#repository-layout) contains historical product plans.
+Model files live under `.forge/`: individual containers/flows/entities use YAML; individual
+requirements and decisions use Markdown. Specifications reference requirements by ID; criteria
+stay with their requirement. Source annotations stay beside implementation. Schemas are
+canonical in `packages/model/schemas/`, and agent guidance is canonical in `skills/`. Generated
+package resources are copied only at build time. See [CLI commands](packages/cli/README.md).
 
 ## Development
-
-Run `make help` and see each product README for current status. Product runtime code does not import the archived implementation; reuse must be explicit, tested extraction.
-
-Prepare the contributor environments and validate the current product:
 
 ```sh
 make model-install
 make cli-install
-npm --prefix apps/dashboard ci
-npm --prefix apps/marketing ci
-make check
+make model-check
+make cli-check
+make dashboard-check
 ```
 
-`make check` / `make product-check` run the authoritative product inventory in
-`.forge/checks.yaml`. `make lint`, `make typecheck`, `make test`, `make build`,
-`make verify-package` and `make smoke-init` also target maintained products.
-The full inventory also requires Bash, a running Docker daemon, OpenSSH and
-Playwright Chromium for both apps (`npm --prefix apps/dashboard exec -- playwright
-install` and the equivalent command for `apps/marketing`). Native installers do not
-require this contributor toolchain.
+Use Node 24 for the dashboard and static marketing site. `make product-check` runs the authoritative
+repository check inventory in `.forge/checks.yaml`; customer `forge check` validates only the model.
+Connected distribution checks also need `uv`, Python 3.12 for native bundles, Chromium
+(`npm --prefix apps/dashboard exec -- playwright install chromium`), Java 17 and ZAP 2.17.1.
+On Linux, `python scripts/install_zap.py /tmp/forge-zap-tools` installs the pinned scanner;
+set `FORGE_ZAP_EXECUTABLE` to its printed launcher. On macOS an installed ZAP app is detected.
+Missing infrastructure fails rather than substituting mocks. See the
+[verification design](.forge/knowledge/verification-design.md) for workloads, focused commands
+and the public static site's documented framing limitation.
+The original Forge model and graphs remain the basis of the viewer. No OpenInspect or LoopForge
+runtime is embedded. Stock external factories can consume Forge context independently.
 
-Archived validation requires explicit `make legacy-install` / `make legacy-check`;
-see [legacy guidance](legacy/README.md). Local checks do not publish distributions.
+## Scope change
 
-Separate GitHub workflows validate the product model, CLI, dashboard and marketing application. The release workflow verifies and publishes native bundles, then refreshes GitHub Pages.
-See [release operations](deploy/marketing/README.md). Run local checks before a single
-consolidated CI cycle; resume only unfinished jobs when the source is unchanged.
+This branch is a breaking development refactor; it has not been published as a release. Work queues,
+agent dispatch, script/test/deploy runners, cloud workers, account pairing, monitoring and results
+views have been retired from the maintained product. Their source, tests and superseded model
+records are preserved in [the historical archive](future-updates/factory/README.md).
+Existing customer files, credentials, runtime history and installed releases are not deleted,
+stopped or upgraded by this source change. Retired CLI commands fail rather than executing work.
 
-## Simplified runtime
+The public website remains static, and native installer/lifecycle utilities remain account-free.
+[Architecture scope](.forge/knowledge/model-first-scope.md) defines the current boundary.
 
-The local dashboard uses the CLI's loopback server and reads the current repository's
-working files. The model engine is a shared library; build/release scripts are
-development tooling. Cloud dashboard sources are deferred in
-[`future-updates/cloud-dashboard`](future-updates/cloud-dashboard/README.md).
-See [dashboard deployment](deploy/dashboard/README.md).
+## Agent reading workflow
 
-## Open-source direction
+`forge context` returns a compact index of relevant files, requirements and decisions, with
+locations, reasons and explicit truncation. Read the listed files or use `forge model show REF`
+for one full record. `--task` uses local lexical matching; use native file search for unmapped code.
+Legacy authoring remains readable. Preview migration with `forge model migrate-layout --json`;
+apply with the returned digest and `--write --expected-digest DIGEST`. Originals are backed up locally.
 
-Forge does not require login, activation or paid entitlements. Install from the website, initialize a repository, and launch the local dashboard. `forge upgrade` and `forge uninstall` manage website-installed runtimes while preserving project data. Third-party agent and infrastructure credentials remain your responsibility.
+## Native tests and local startup
 
-## Licence
+External agents and software factories can use the canonical scripts through the unified CLI:
 
-Forge is distributed under the [MIT licence](LICENSE). Third-party components retain their own licences and notices.
+```sh
+forge test --list
+forge test context
+forge deploy local -- --port 4176
+```
+
+`forge test --list` lists script targets; `forge test local -- --list` lists native checks.
+Tests delegate to the single `.forge/checks.yaml` inventory. Local deployment only starts/reuses
+the read-only loopback viewer and prints URL/PID/`started`; it does not deploy a hosted service.
+Scripts work from any CWD when invoked by their actual path. Context discovery returns relevant
+script argv, targets, prerequisites, arguments and effects from source annotations. No runner
+variables, operation manifest, jobs or result ingestion are required. See
+[the native script guide](skills/forge/references/native-scripts.md).

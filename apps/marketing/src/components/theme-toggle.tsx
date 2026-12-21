@@ -128,10 +128,11 @@ export function ThemeToggle() {
     </Button>
   );
 }
-
 // @forge:code
 // id: persist_commercial_theme
 // name: Persist Commercial Theme
 // description: Resolve system or saved appearance and persist the explicitly selected theme.
 // component: component:commercial_site
+// verification:
+//   required: []
 // @forge:end

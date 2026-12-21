@@ -258,8 +258,9 @@ function Home() {
           second="Understand your software."
         />
         <p>
-          A development toolkit that connects your architecture, requirements
-          and decisions to the code you and your agents build.
+          A local architecture model that connects requirements, decisions and
+          source code. Give your coding agent a focused map of what matters
+          before it makes a change.
         </p>
         <CTA to="/product">
           Explore Forge <ArrowRight size={16} />
@@ -267,7 +268,7 @@ function Home() {
         <div
           className="hero-model-diagram"
           role="group"
-          aria-label="Forge connects requirements, architecture, decisions, agents, code, tests, run history and deployments"
+          aria-label="Forge connects requirements, architecture, decisions, source code and verification design"
         >
           <ModelDiagram
             topic="overview"
@@ -307,15 +308,15 @@ function Home() {
             <div>
               <dt>CLI</dt>
               <dd>
-                Run your scripts and tests, inspect results and trace records
-                back to code.
+                Discover relevant model and source files, then invoke your
+                project’s canonical test and deployment scripts.
               </dd>
             </div>
             <div>
               <dt>Agent skills</dt>
               <dd>
-                Guide your agent through planning, building and debugging with
-                the model.
+                Guide your agent through requirements, architecture and model
+                maintenance.
               </dd>
             </div>
             <div>
@@ -328,8 +329,8 @@ function Home() {
             <div>
               <dt>Dashboard</dt>
               <dd>
-                Review the system and follow its links to code and evidence in
-                one place.
+                Explore architecture, requirements, decisions and authored test
+                mappings in a read-only local viewer.
               </dd>
             </div>
           </dl>
@@ -345,8 +346,8 @@ function Home() {
         <div>
           <p>
             Keep your coding agent, repository and infrastructure. Your model
-            stays with your code, and the CLI and dashboard run where you
-            choose.
+            stays with your code. The CLI and read-only viewer run locally,
+            without a Forge account or hosted service.
           </p>
           <TextLink to="/ownership">Understand Ownership</TextLink>
         </div>
@@ -359,12 +360,13 @@ function Product() {
   return (
     <>
       <PageHero
-        first="A development toolkit."
-        second="For people and coding agents."
+        first="Your software model."
+        second="Context for your coding agent."
       >
-        Forge combines a CLI, agent skills, a software model and a local
-        dashboard. Install it in your development environment to describe, build
-        and review software with your existing tools.
+        Forge connects architecture, requirements and decisions to source code.
+        Use its local CLI and viewer to understand a change, give your agent
+        focused context and invoke your project’s existing test and deployment
+        scripts.
       </PageHero>
       <ProductToolkit />
       <section className="wrap section closing">
@@ -384,9 +386,8 @@ function Ownership() {
         first="Your code and project data stay on your infrastructure."
         second=""
       >
-        Your repository stores the model. Your infrastructure stores run history
-        and test results. Forge runs without an account, activation or
-        subscription.
+        Your repository stores architecture, requirements and design. Forge runs
+        without an account, activation or subscription.
       </PageHero>
       <section className="wrap first-section">
         <div className="two-columns boundary-tables">
@@ -397,9 +398,9 @@ function Ownership() {
                 ["Repository", "Code, model, annotations and decisions"],
                 [
                   "Infrastructure",
-                  "Dashboard, runtime state and audit history",
+                  "Local viewer, architecture records and source annotations",
                 ],
-                ["Storage", "Test evidence, logs and artifacts"],
+                ["Native tools", "Test reports, deployment logs and artifacts"],
                 ["Tools", "Agent, CI and cloud credentials"],
               ],
             },
@@ -429,8 +430,9 @@ function Ownership() {
         <div>
           <Heading first="Run the dashboard locally." second="" />
           <p>
-            The dashboard runs on your workstation and reads the repository you
-            choose. Hosted and shared dashboard access is deferred.
+            The read-only viewer runs on your workstation and reads the
+            repository you choose. Explore the model through your browser on
+            loopback.
           </p>
           <TextLink to="/get-started">View Installation Steps</TextLink>
         </div>
@@ -604,8 +606,7 @@ function GetStarted() {
           </p>
           <p>
             Run <code>forge uninstall</code> to remove the application. Your
-            projects, agent skills, credentials and remote workers stay in
-            place.
+            projects, agent skills and existing customer files stay in place.
           </p>
         </div>
       </section>
@@ -622,20 +623,29 @@ function GetStarted() {
             locally in your browser.
           </p>
           <p>
-            To run tests or deployment checks, add your own scripts under{" "}
-            <code>.forge/scripts/</code> and configure their environments in{" "}
-            <code>.forge/operations.yaml</code>. In Deployments, enable
-            automatic checks for configured environments and choose a frequency.
-            Checks run while the local dashboard server is running.
+            Use <code>forge check</code> to validate the model and{" "}
+            <code>forge context --task "your task"</code> to find relevant
+            files, requirements and decisions. Expand individual records with{" "}
+            <code>forge model show REF</code>.
           </p>
           <p>
-            Use <code>forge doctor</code> for local setup problems. Test
-            mappings and deployment declarations are not execution results; the
-            dashboard labels missing or stale evidence.
+            List existing script targets with <code>forge test --list</code> and{" "}
+            <code>forge deploy --list</code>. Run an explicit target with{" "}
+            <code>forge test TARGET -- ARGS</code> or{" "}
+            <code>forge deploy TARGET -- ARGS</code>. Native tools own reports
+            and release controls; the viewer displays architecture and design.
           </p>
         </div>
       </section>
       <section className="wrap section">
+        <p className="toolkit-intro">
+          Command examples describe the current source implementation.
+          Downloaded releases may lag. Check <code>forge --help</code> and the
+          installed command help before using these interfaces with an existing
+          project. Older scripts that require the retired runner protocol need
+          adapting before they work with the direct test and deployment
+          commands.
+        </p>
         <FAQ
           items={[
             [
@@ -768,7 +778,7 @@ function ScrollAndTitle() {
   const { pathname, hash } = useLocation();
   const previousPath = useRef(pathname);
   useLayoutEffect(() => {
-    document.title = `Forge: ${pathname === "/" ? "Architecture, code and test results" : pathname.slice(1).replaceAll("-", " ")}`;
+    document.title = `Forge: ${pathname === "/" ? "Architecture, requirements and design" : pathname.slice(1).replaceAll("-", " ")}`;
     if (hash) {
       document.getElementById(hash.slice(1))?.scrollIntoView({
         behavior:
@@ -844,7 +854,6 @@ export const pageRoutes = (
     />
   </>
 );
-
 // @forge:component
 // id: commercial_site
 // name: Commercial Site
@@ -852,14 +861,16 @@ export const pageRoutes = (
 //   a local prototype.
 // container: container:commercial_browser
 // responsibilities:
-// - Route public product, open-source and installation pages; the support form remains a local
-//   prototype.
+// - Route public product, open-source and installation pages; the support form remains a local prototype.
+// verification:
+//   required: []
 // @forge:end
-
 // @forge:code
 // id: route_commercial_site
 // name: Route Commercial Site
 // description: Render public product, open-source and installation routes without accounts; support
 //   submissions use a local mock.
 // component: component:commercial_site
+// verification:
+//   required: []
 // @forge:end

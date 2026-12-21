@@ -41,7 +41,7 @@ const parts = [
     id: "skills",
     icon: <BookOpen />,
     title: "Agent skills",
-    description: "Instructions and workflows for your coding agent.",
+    description: "Architecture and model guidance for your coding agent.",
   },
   {
     id: "model",
@@ -81,20 +81,54 @@ export function ProductToolkit() {
       <section className="wrap section" id="product-cli">
         <h2>A CLI in your development environment.</h2>
         <p className="toolkit-intro">
-          You and your coding agent can use the CLI to set up projects, run
-          custom scripts, tests and deployments, and inspect the results. Trace
-          model records back to the code to investigate errors and understand
-          what a change affects.
+          Use forge context to find the files, requirements and decisions
+          relevant to a task. Read more only where needed, validate the model,
+          then use forge test and forge deploy to invoke your project’s
+          canonical scripts with their native output and exit status.
         </p>
         <CliDemo />
+      </section>
+      <section className="wrap section" aria-labelledby="agent-context-heading">
+        <h2 id="agent-context-heading">
+          Give agents a map, then let them read.
+        </h2>
+        <div className="editorial-rows">
+          <div>
+            <h3>Discover relevant context</h3>
+            <p>
+              <code>forge context --task "your task" --limit 12</code> returns a
+              compact index of architecture, requirements, decisions and
+              scripts, with file and line pointers, relevance reasons and
+              coverage limits.
+            </p>
+          </div>
+          <div>
+            <h3>Read the details that matter</h3>
+            <p>
+              Follow source pointers or use <code>forge model show REF</code>.
+              Containers, flows, entities, requirements and decisions live in
+              individual files so the agent can read one record at a time.
+            </p>
+          </div>
+          <div>
+            <h3>Use one CLI for project scripts</h3>
+            <p>
+              <code>forge test --list</code> and{" "}
+              <code>forge deploy --list</code> list existing targets. Invoke one
+              with <code>forge test TARGET -- ARGS</code> or{" "}
+              <code>forge deploy TARGET -- ARGS</code>. Output and exit status
+              come directly from the native script.
+            </p>
+          </div>
+        </div>
       </section>
       <section className="wrap section" id="product-skills">
         <h2>Skills for your coding agent.</h2>
         <p className="toolkit-intro">
           Forge skills enable your coding agent to work with the model and CLI
           to plan changes, trace dependencies, record architecture decisions and
-          investigate failures. They guide it through building and checking the
-          code while keeping the model up to date.
+          review design. They help keep the model consistent with source while
+          external tools own implementation and execution.
         </p>
         <SkillsDemo />
       </section>
@@ -154,10 +188,9 @@ export function ProductToolkit() {
       <section className="wrap section" id="product-dashboard">
         <h2>A dashboard in your development environment.</h2>
         <p className="toolkit-intro">
-          Review your software in one place. See how the system fits together
-          and follow its architecture, requirements, decisions, code and test
-          evidence without piecing them together across files. Use those links
-          to understand a change and check the reasoning behind it.
+          Explore how the system fits together in a read-only local viewer.
+          Follow architecture, requirements, decisions, code and authored test
+          mappings to understand a change and its design rationale.
         </p>
         <DashboardDemo />
       </section>
@@ -179,10 +212,11 @@ export function ProductToolkit() {
             </p>
           </div>
           <div>
-            <h3>On the Forge website</h3>
+            <h3>With your existing tools</h3>
             <p>
-              Manage your account and subscription here. Set up projects from
-              your development environment without registering each one online.
+              Use Forge from your coding agent, CI or a factory such as
+              OpenInspect. Those tools own task execution and scheduling. Forge
+              supplies model context and a common CLI for project scripts.
             </p>
           </div>
         </div>
@@ -193,10 +227,19 @@ export function ProductToolkit() {
     </div>
   );
 }
-
 // @forge:code
 // id: render_product_toolkit
 // name: render product toolkit
 // description: Present product tools and their interactive demonstrations.
 // component: component:commercial_site
+// verification:
+//   required: []
+//   exceptions:
+//   - type: unit.negative
+//     reason: This record renders fixed or caller-supplied presentation without a validation or
+//       rejection contract. Content/semantics are tested; access decisions and invalid-domain input
+//       belong to callers.
+//     owner: Forge maintainers
+//     review_condition: The record gains input validation, permission logic, external I/O or a failure
+//       branch.
 // @forge:end

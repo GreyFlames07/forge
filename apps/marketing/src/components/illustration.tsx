@@ -93,11 +93,12 @@ export function Illustration({
     </div>
   );
 }
-
 // @forge:code
 // id: render_product_illustrations
 // name: Render Product Illustrations
 // description: Render original vector product illustrations explicitly distinguished from shipped
 //   screenshots.
 // component: component:commercial_site
+// verification:
+//   required: []
 // @forge:end

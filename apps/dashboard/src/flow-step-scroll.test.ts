@@ -16,15 +16,27 @@ describe("handoff visibility", () => {
     expect(highlightedScrollTop(0, 500, { top: 600, bottom: 680 }, { top: 1300, bottom: 1380 })).toBe(584);
   });
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_flow_step_scroll_test_ts
-// name: flow-step-scroll.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: reveals the destination when the
 //   source is already visible; reveals earlier destinations for backward handoffs; does not move
 //   an already visible pair; shows a single ending and keeps oversized handoffs anchored to their
 //   source.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_flow_step_scroll_test_ts
+// name: flow-step-scroll.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:scroll_flow_inspector
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

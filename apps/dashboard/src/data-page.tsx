@@ -64,22 +64,28 @@ function InspectorSection({ title, children, defaultOpen = false }: { title: str
   </Collapsible>;
 }
 const ready = () => {};
-
 // @forge:component
 // id: dashboard_data_view
 // name: Data Explorer
-// description: One read-only view of entities, structures and storage from the configured Forge snapshot.
+// description: One read-only view of entities, structures and storage from the configured Forge
+//   snapshot.
 // container: container:dashboard_browser
 // responsibilities:
 // - Display only declared data relationships and inspect lifecycle, fields, storage and source evidence.
-// - Switch between searchable entity diagrams and tables while retaining structure inspection and unassigned structures.
+// - Switch between searchable entity diagrams and tables while retaining structure inspection and
+//   unassigned structures.
+// verification:
+//   required: []
 // @forge:end
 // @forge:code
 // id: render_data_explorer
 // name: Render Data Explorer
-// description: Load the canonical data model and present searchable records, relationships and source-linked details.
+// description: Load the canonical data model and present searchable records, relationships and source-linked
+//   details.
 // component: component:dashboard_data_view
 // symbol: DataPage
+// verification:
+//   required: []
 // @forge:end
 export function DataPage({ theme, headerActions }: { theme: "light" | "dark"; headerActions?: HTMLElement | null }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(cachedModel);

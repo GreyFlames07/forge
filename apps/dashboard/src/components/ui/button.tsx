@@ -61,7 +61,6 @@ function Button({
 }
 
 export { Button, buttonVariants };
-
 // @forge:component
 // id: dashboard_ui_primitives
 // name: Dashboard Ui Primitives
@@ -71,12 +70,15 @@ export { Button, buttonVariants };
 // responsibilities:
 // - Provide shared shadcn controls, responsive sidebar and class-name composition for read-only
 //   model views.
+// verification:
+//   required: []
 // @forge:end
-
 // @forge:code
 // id: dashboard_ui_primitives_button
 // name: Dashboard Ui Primitives Button
 // description: Provide the shared button presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

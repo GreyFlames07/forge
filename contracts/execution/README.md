@@ -1,3 +1,11 @@
+# Historical execution contracts — retired
+
+The content below describes the archived factory. Current Forge does not bundle these schemas,
+dispatch operations, ingest results or require runner variables. Use
+[direct native script entrypoints](../../skills/forge/references/native-scripts.md).
+
+---
+
 # Execution contract 1.0.0
 
 Canonical configuration and result schemas live here and are bundled into CLI wheels.

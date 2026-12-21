@@ -31,11 +31,12 @@ export function testingModel(snapshot: Snapshot) {
   const gapsFor = (id: string) => criteriaFor(id).filter(item => !mapped.has(item.id));
   return { order, records, requirements, criteria, tests, mapped, criteriaFor, gapsFor };
 }
-
 // @forge:code
 // id: project_verification_links
 // name: Project Verification Links
 // description: Derive verification records from authored test-to-criterion links and expose unmapped
 //   criteria without inferring test execution.
 // component: component:dashboard_testing_view
+// verification:
+//   required: []
 // @forge:end

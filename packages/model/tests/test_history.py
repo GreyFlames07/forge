@@ -73,13 +73,24 @@ def replace_code(repo: Path) -> None:
 
 
 # @forge:test_case
+# description: Exercise history integrity against the public model pipeline.
 # id: deleted_code_resolves_at_original_relationship_revision
 # name: Deleted Code Resolves At Original Relationship Revision
-# description: Exercise history integrity against the public model pipeline.
 # symbol: test_deleted_code_resolves_at_original_relationship_revision
 # verifies:
 # - criterion: criterion:history_integrity
 #   description: Checks the stated contract with a concrete fixture or isolated repository.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: criterion:history_integrity
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
 # @forge:end
 
 

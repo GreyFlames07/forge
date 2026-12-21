@@ -1,0 +1,15 @@
+schema_version: 1.0.0
+container:
+  id: dashboard_browser
+  name: Dashboard Browser
+  system: system:forge_model
+  kind: web_application
+  technology: React, TypeScript, shadcn/ui
+  responsibilities:
+  - Present architecture, requirements, verification design, data, flows, decisions and documents.
+  - Read snapshots and source previews from the fixed local repository without mutation or execution
+    controls.
+  source_roots:
+  - apps/dashboard/src
+  verification:
+    required: []

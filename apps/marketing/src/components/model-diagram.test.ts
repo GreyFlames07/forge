@@ -279,10 +279,8 @@ describe("responsive diagram fitting", () => {
     }
   });
 });
-
 // @forge:test_case
-// id: suite_apps_marketing_src_components_model_diagram_test_ts
-// name: model-diagram.test verification
+// component: component:commercial_site
 // description: 'Render components or call browser helpers with mocked account/provider responses
 //   and assert user-visible state and request behavior. Authored cases: omits obvious assembly labels
 //   but retains actions and relationship meanings; routes vocabulary file inputs toward the model
@@ -295,6 +293,20 @@ describe("responsive diagram fitting", () => {
 //   every child inside its parent; stores verification direction from test to criterion and keeps
 //   datastore detail distinct from components; keeps all root boxes inside the canvas at desktop
 //   and phone widths.'
-// component: component:commercial_site
+// id: suite_apps_marketing_src_components_model_diagram_test_ts
+// name: model-diagram.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: marketing_unit
+// covers:
+// - subject: code:render_illustrative_diagrams
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

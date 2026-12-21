@@ -243,11 +243,11 @@ export function createModelGraph(
     add("req", "Requirements", "", 0, 0, 1, { width: 220 });
     add("component", "Architecture", "", 365, 0, 2, { width: 220 });
     add("choice", "Decisions", "", 730, 0, 3, { width: 220 });
-    add("flow", "Your agents", "", 0, 175, 4, { width: 220 });
+    add("flow", "Design context", "", 0, 175, 4, { width: 220 });
     add("code", "Your code", "", 730, 175, 5, { width: 220 });
-    add("test", "Tests", "", 0, 350, 6, { width: 220 });
-    add("review", "Run history", "", 365, 350, 7, { width: 220 });
-    add("container", "Deployments", "", 730, 350, 8, { width: 220 });
+    add("test", "Verification design", "", 0, 350, 6, { width: 220 });
+    add("review", "Design flows", "", 365, 350, 7, { width: 220 });
+    add("container", "Data model", "", 730, 350, 8, { width: 220 });
     const connections = [
       ["req", "right", "left-0"],
       ["flow", "right", "left-1"],
@@ -562,25 +562,25 @@ export function createModelGraph(
       [
         "container-record",
         "Containers",
-        "containers.yaml",
-        "Defines containers and the flows between them.",
+        "containers/ + flows/",
+        "Stores each container and cross-container flow in its own YAML file.",
       ],
       [
         "entity-record",
         "Business entities",
-        "entities.yaml",
+        "entities/",
         "Defines business meaning, ownership and entity lifecycles.",
       ],
       [
         "spec-record",
         "Specifications",
-        "specifications/",
-        "Stores requirements and acceptance criteria that tests link to.",
+        "requirements/",
+        "Specifications reference individual requirement files, which own their acceptance criteria.",
       ],
       [
         "decision-record",
         "Decisions",
-        "decisions.yaml",
+        "decisions/",
         "Records decisions, reasoning and affected model elements.",
       ],
       [
@@ -1139,11 +1139,12 @@ export function ModelDiagram(props: Parameters<typeof Diagram>[0]) {
     </ReactFlowProvider>
   );
 }
-
 // @forge:code
 // id: render_illustrative_diagrams
 // name: Render Illustrative Diagrams
 // description: Construct fictional architecture and flow graphs, interpolate their geometry and
 //   fit diagram viewports.
 // component: component:commercial_model_guide
+// verification:
+//   required: []
 // @forge:end

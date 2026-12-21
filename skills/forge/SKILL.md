@@ -1,54 +1,68 @@
 ---
 name: forge
-description: "Use Forge and its CLI, explain the model, troubleshoot commands, and coordinate the smallest appropriate specialist workflow for a Forge project."
+description: "Use Forge’s architecture model, CLI and viewer; route requirements, architecture, hydration and model maintenance."
 ---
 
 # forge
 
-## Purpose
+Forge is the local-only architecture and model layer: repository files, a local CLI and a
+read-only loopback viewer. There is no hosted backend, remote project connector or account. The existing coding agent, CI and external platforms
+own implementation, test execution, scheduling, delivery and operations. Do not introduce a Forge
+factory, ticket scheduler, worker, run store, provider account or results-ingestion workflow.
 
-Be the general Forge entry point and orchestrate delivery when the request spans skills. Explain commands as well as using them. Forge guides the user's existing coding agent; it is not a replacement agent harness. Do ordinary focused work without forcing a complete pipeline.
+For CLI usage read [the command reference](references/cli.md). For authoring read
+[the model guide](references/model-authoring.md) and only the exact schema definitions needed.
+The model covers requirements/criteria, C1–C4, authored test mappings, data, flows, decisions and
+knowledge. Authored mappings describe verification design; they are not test outcomes.
 
-Read [CLI commands and boundaries](references/cli.md) for CLI work, [model ownership](references/model.md) for model work, and [interview and delivery](references/delivery.md) when coordinating changes. Load specialist references only when their work is needed.
+Route requirements/design to `forge-architect`, reverse engineering to `forge-hydrate`, model
+reconciliation/migration to `forge-model-maintain`, model review to `forge-review`, and model/skill
+setup to `forge-setup`. These six skills cover the maintained product.
 
-## Routing
+During authorised implementation, use the existing coding agent and native project tools. Read
+scoped design context with `forge context`, update source-owned annotations alongside code, and
+use `forge-model-maintain` to reconcile affected design records. External trackers own task state;
+native CI/provider tools own tests, deployments and operations. Document resulting topology and
+constraints in the model without introducing a Forge execution runtime.
 
-| Request | Skill |
-|---|---|
-| Initialise/link a project, install skills, connect prerequisites | `forge-setup` |
-| Research users, problem, market or priorities | `forge-business` |
-| Specify behaviour, design a system/change, sequence implementation | `forge-architect` |
-| Understand and model existing code | `forge-hydrate` |
-| Threats, security review or security improvements | `forge-security` |
-| Implement an agreed change | `forge-build` |
-| Design tests or independently verify behaviour | `forge-test` |
-| Review code/model consistency and readiness | `forge-review` |
-| Infrastructure, deployment, CI, incident or operational scripts | `forge-devops` |
-| Model drift, freshness, version conversion | `forge-model-maintain` |
+Retrieve context with `forge context`; validate with `forge check` or `forge-model`.
+`forge launch` serves the read-only local model viewer. Model commands never dispatch coding agents or run project scripts. Explicit `forge test TARGET`
+and `forge deploy TARGET` transparently invoke canonical native scripts, preserving output and exit
+status. Forge does not collect results, schedule jobs or grant release authority.
 
-## Workflow
+Keep customer `.forge` content, stable record identities, source annotations and private state.
+Use the installed schema and report incomplete coverage and missing source honestly. Report which
+model/source files changed and what validation actually established; structural validity does not
+prove business intent, software correctness or deployment readiness.
 
-1. Identify the requested outcome, current project, existing model and available evidence. Use scoped context rather than loading every file.
-2. Resolve consequential unknowns using the shared interview contract. Select the smallest workflow; existing approved architecture can go directly to build.
-3. For new features, coordinate architect with security/test where material, then build, verification and review. Existing code may start with hydrate. Deployment requires an actual delivery request and target.
-4. Carry the same intent, criteria, revision and unresolved questions through handoffs. Ask test to review testability during architecture and verify actual implementation after build. A skill can be used within the same session; a separate agent is not automatically authorised or available.
-5. Classify failures before routing: implementation to build, test/oracle to test, intent/design to architect, environment/recovery to devops, model drift to maintain. Stop repeating an unchanged failed approach; after a justified bounded correction attempt, report the blocker and needed decision.
-6. Maintain a compact checkpoint in an existing project supporting document when multi-session work warrants it: scope/criteria refs, completed and pending work, revision, evidence paths, decisions, blockers and next action. Do not invent an Outcome schema or claim automatic scheduling/resumption.
+For flow verification work, require full feasible conditional coverage, not merely a branch link.
+Read [the verification contract](references/verification.md), then run strict static validation
+and the discovered native live target. Report those results separately; a green unit suite is
+not live acceptance, and a passing connected enforcement test does not close unrelated flow gaps.
 
-## Specialist routing details
+## Read context progressively
 
-Route code defects to build's debugging procedure and deployed incidents to devops' incident procedure, coordinating both when necessary. Architect owns UI/performance criteria and data migration design; build implements them; test verifies the actual behaviour; review assesses release evidence; devops owns rollout/recovery. Use their linked references rather than creating additional top-level workflows.
+Use `forge context --scope REF_OR_PATH --limit 12` to obtain a compact reading index;
+`--task "keywords"` discovers lexical candidates. Follow the relevant file/symbol pointers and
+reasons, then use `forge model show REF` for a full record when needed. Respect truncation,
+freshness and missing mappings; use native file search to fill coverage gaps. Avoid loading
+full exports or unrelated design documents as routine context.
 
-## CLI support
+Author containers/entities/flows in individual YAML files and decisions/requirements in individual
+Markdown files. Specifications reference requirements; criteria remain with their requirement.
+Use the authoring guide for exact envelopes and ownership. Preserve old layouts until an explicit
+migration is authorized; never maintain duplicate old/new copies of the same record.
 
-Understand the full shipped surface in the CLI reference. Check `forge --help`, command help and version before diagnosing a mismatch. Keep human account identity separate from project UUIDs, installation leases and automation identities. Never replace protected credentials with plaintext files to make setup succeed.
+Check the installed command help when capabilities differ. In Forge's development checkout,
+use `packages/cli/.venv/bin/python -m forge_cli` and
+`packages/model/.venv/bin/python -m forge_model` for the current source implementation.
+The separately installed release may lag this branch; do not upgrade or replace managed runtimes
+just to reconcile skill guidance.
 
-Commands perform deterministic checks and execution; skills decide and author. Explain diagnostics at their actual scope: doctor is not cloud health, status is not live monitoring, model validity is not business correctness, and launch is not infrastructure deployment.
-
-## Completion
-
-Report the delivered scope, changed artifacts, checks and observed evidence, model reconciliation or justified no-change, unresolved findings and the next concrete action. Distinguish implemented, tested locally, verified on infrastructure and not verified. Leave a resumable checkpoint when work remains; never equate a passing command with the whole outcome being complete.
-
-## Applied correctness requirements
-
-For broad quality audits, use [quality evidence](../forge-review/references/quality-evidence.md) and route applicable checks to their existing owners. Architect defines invariants, build implements idempotency, security checks replay/tenant boundaries, test verifies duplicates and recovery, and devops reconciles external effects. Do not claim repository or production compliance from checklist adoption.
+For native test/deployment work, read [the direct script guide](references/native-scripts.md).
+For verification obligations, coverage gaps or live-test environments, read
+[the verification contract](references/verification.md). Prioritize actual connected system
+journeys for product acceptance; isolated successes cannot replace missing live evidence.
+Context returns relevant scripts with exact argv, repository working directory, targets,
+prerequisites, arguments and effects. The external agent/factory invokes them through `forge test/deploy`; Forge
+never executes a script just because it is discovered. Native reports remain the outcome authority.

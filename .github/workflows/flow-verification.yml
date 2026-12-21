@@ -1,0 +1,54 @@
+name: Connected flow verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  connected-flows:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            apps/dashboard/package-lock.json
+            apps/marketing/package-lock.json
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: python -m pip install uv==0.11.19
+      - run: make cli-install model-install
+      - run: npm --prefix apps/dashboard ci
+      - run: npm --prefix apps/marketing ci
+      - run: npm --prefix apps/dashboard exec -- playwright install --with-deps chromium
+      - run: make cli-assets marketing-build
+      - name: Install the pinned application scanner
+        run: |
+          packages/cli/.venv/bin/python scripts/install_zap.py "$RUNNER_TEMP/forge-zap" >> "$RUNNER_TEMP/forge-zap-path"
+          echo "FORGE_ZAP_EXECUTABLE=$(cat "$RUNNER_TEMP/forge-zap-path")" >> "$GITHUB_ENV"
+      - name: Exercise actual connected flows and native distribution
+        run: >-
+          packages/cli/.venv/bin/python scripts/run_product_check.py
+          repository-unit flow-system flow-browser flow-compile-performance
+          flow-viewer-performance flow-install-performance flow-zap customer-install-e2e
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: connected-flow-failures
+          path: |
+            /tmp/pytest-of-runner/**/zap/alerts.json
+            /tmp/pytest-of-runner/**/zap/scanner.log
+            apps/dashboard/test-results/
+          if-no-files-found: ignore

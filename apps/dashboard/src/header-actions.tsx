@@ -92,10 +92,11 @@ export function HeaderActions({ onHost, children, requestedPage }: { requestedPa
     <div ref={attach} className="header-actions-content">{children}</div>
   </div>;
 }
-
 // @forge:code
 // id: animate_header_actions
 // name: Animate Header Actions
 // description: Measure and animate page-specific header controls while retaining their right alignment.
 // component: component:dashboard_workbench
+// verification:
+//   required: []
 // @forge:end

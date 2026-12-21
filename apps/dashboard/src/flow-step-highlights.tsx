@@ -70,11 +70,12 @@ export function FlowStepHighlights({ source, destination, children }: {
     </div>
   );
 }
-
 // @forge:code
 // id: highlight_flow_handoff
 // name: Highlight Flow Handoff
 // description: Measure inspector step bounds and animate source and destination outlines while respecting
 //   reduced motion.
 // component: component:dashboard_system_context
+// verification:
+//   required: []
 // @forge:end

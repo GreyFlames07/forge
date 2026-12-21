@@ -40,15 +40,27 @@ it("does not merge historical endpoints into the live graph", () => {
   expect(graph.records).toHaveLength(5);
   expect(graph.records.filter((record) => record.kind === "Historical reference")).toHaveLength(2);
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_decision_graph_test_ts
-// name: decision-graph.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: deduplicates shared records while
 //   retaining every decision and directed endpoint; routes cycles and self references with finite
 //   labels, unique ports and nonoverlapping cards; does not merge historical endpoints into the
 //   live graph.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_decision_graph_test_ts
+// name: decision-graph.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:layout_decision_influences
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

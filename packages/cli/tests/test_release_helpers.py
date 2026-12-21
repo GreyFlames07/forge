@@ -46,11 +46,24 @@ def test_release_contains_verifiable_hashes_and_refuses_embedded_snapshots(tmp_p
 
 
 # @forge:test_case
+# component: component:cli_interface
+# description: Build isolated wheel fixtures, verify copied files and checksum metadata
+#   are labelled as internal build evidence without nonexistent public package coordinates,
+#   and reject a wheel containing a repository snapshot before creating output.
 # id: suite_packages_cli_tests_test_release_helpers_py
 # name: test_release_helpers verification
-# description: Build isolated wheel fixtures, verify copied files and checksum metadata are
-#   labelled as internal build evidence without nonexistent public package coordinates,
-#   and reject a wheel containing a repository snapshot before creating output.
-# component: component:cli_interface
 # verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: cli_unit
+# covers:
+# - subject: code:prepare_release
+#   types:
+#   - unit.happy
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_release_contains_verifiable_hashes_and_refuses_embedded_snapshots
 # @forge:end

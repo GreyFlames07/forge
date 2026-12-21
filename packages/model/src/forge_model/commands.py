@@ -12,15 +12,18 @@ from .snapshots import load_snapshot, migrate_snapshot
 from .source import ModelInputError
 from .types import Result
 
-COMMANDS = {"crawl", "trace", "compare", "reviews", "maintain", "migrate"}
+COMMANDS = {"crawl", "trace", "compare", "reviews", "maintain", "migrate", "migrate-layout"}
 
 
 # @forge:code
 # id: model_query_commands
 # name: Model Query Commands
-# description: Expose shared trace, compare, review, maintenance and migration APIs as CLI commands.
+# description: Expose shared trace, compare, review, maintenance and migration APIs
+#   as CLI commands.
 # component: component:model_engine
 # symbol: run_command
+# verification:
+#   required: []
 # @forge:end
 def run_command(arguments: list[str]) -> int:
     """Parse subcommands and print portable JSON usable by humans and agent tools."""
@@ -61,6 +64,9 @@ def run_command(arguments: list[str]) -> int:
             child.add_argument("--actor", required=True)
             child.add_argument("--write", action="store_true")
             child.add_argument("--expected-digest")
+        if name == "migrate-layout":
+            child.add_argument("--write", action="store_true")
+            child.add_argument("--expected-digest")
         if name == "migrate":
             child.add_argument("snapshot", type=Path)
             child.add_argument("--to", default="1.1.0")
@@ -79,7 +85,11 @@ def run_command(arguments: list[str]) -> int:
         return result
 
     payload: dict[str, Any]
-    if args.command == "trace":
+    if args.command == "migrate-layout":
+        from .layout import migrate_layout
+
+        payload = migrate_layout(args.root, args.write, args.expected_digest)
+    elif args.command == "trace":
         payload = trace(
             read(args.snapshot, args.revision), args.ref, args.direction, args.depth, args.to
         )

@@ -31,11 +31,12 @@ function CollapsibleContent({
 }
 
 export { Collapsible, CollapsibleTrigger, CollapsibleContent };
-
 // @forge:code
 // id: dashboard_ui_primitives_collapsible
 // name: Dashboard Ui Primitives Collapsible
 // description: Provide the shared collapsible presentation primitive and its exported variants;
 //   authorization remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

@@ -1,4 +1,4 @@
-import { overviewPage, workPage, productPages } from "./product-pages";
+import { productPages } from "./product-pages";
 import {
   GitBranch,
   Layers,
@@ -82,8 +82,6 @@ export const modelPages: PageSection[] = [
 ];
 
 export const pages: PageSection[] = [
-  overviewPage,
-  workPage,
   ...modelPages,
   ...productPages,
 ];
@@ -96,18 +94,18 @@ export const sidebarPages = pages;
 
 // Preserve shared links to views now consolidated into one page.
 export const consolidatedPages: Record<string, string> = Object.fromEntries([
-  ...["Project management", "Maintenance"].map((name) => [name, "Work"]),
-  ...["Specification documents", "Requirements", "Acceptance criteria", "Testing", "Coverage & mappings", "Model findings"].map((name) => [name, "Testing & validation"]),
-  ...["Verification evidence", "Test execution"].map((name) => [name, "Test results"]),
+  ...["Work", "Overview", "Project management", "Maintenance", "Deployments", "Test results", "Verification evidence", "Test execution", "Environments", "Deployment history", "Deployment comparison", "Deploy & verify"].map((name) => [name, "Architecture"]),
+  ...["Specification documents", "Acceptance criteria", "Model findings"].map((name) => [name, "Requirements"]),
+  ...["Testing & validation", "Coverage & mappings"].map((name) => [name, "Testing"]),
   ...["Active decisions", "Superseded decisions"].map((name) => [name, "Decisions"]),
   ...["Guides", "Runbooks", "Glossaries", "Explanations", "Other documents"].map((name) => [name, "Supporting documents"]),
-  ...["Environments", "Deployment history", "Deployment comparison", "Deploy & verify"].map((name) => [name, "Deployments"]),
 ]);
-
 // @forge:code
 // id: declare_dashboard_navigation
 // name: Declare Dashboard Navigation
 // description: Declare documentation navigation and preserve links consolidated into the verification
 //   view.
 // component: component:dashboard_workbench
+// verification:
+//   required: []
 // @forge:end

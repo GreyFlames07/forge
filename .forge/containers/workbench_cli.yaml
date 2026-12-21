@@ -1,0 +1,18 @@
+schema_version: 1.0.0
+container:
+  id: workbench_cli
+  name: Architecture CLI and Read-only Model Server
+  system: system:forge_model
+  kind: console_application
+  technology: Python, JSON Schema, YAML
+  responsibilities:
+  - Initialize and preserve customer model files and install model-focused skills.
+  - Extract, validate and query the canonical model without executing customer code.
+  - Export scoped architecture context for external agents.
+  - Serve model snapshots and bundled viewer assets through a read-only loopback server.
+  source_roots:
+  - packages/cli/src/forge_cli
+  - packages/model/src/forge_model
+  - apps/dashboard/server
+  verification:
+    required: []

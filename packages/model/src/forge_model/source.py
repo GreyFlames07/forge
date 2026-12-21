@@ -63,6 +63,11 @@ def parse_yaml(text: str) -> Any:
 #   directory spellings for local and historical discovery.
 # component: component:model_engine
 # symbol: Repository
+# verification:
+#   required: []
+#   additional:
+#   - type: unit.boundary
+#     environment: isolated
 # @forge:end
 
 

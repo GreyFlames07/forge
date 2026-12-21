@@ -172,7 +172,7 @@ Container {
 
 Container interactions are described by flows. Derived diagram edges mean documented control progression, not necessarily a direct call or a complete dependency inventory. For example, adjacent event-driven or orchestrated steps may communicate through an intermediary; preserve that explanation rather than invent a direct dependency. Deployment entries describe the documented arrangement, not observed deployment success. Data stores can have no source roots. Overlapping source roots must not silently assign ambiguous component ownership.
 
-Monitoring is optional and belongs to a deployment environment. HTTP monitoring requires an HTTP(S) origin endpoint without credentials, query or fragment and a root-relative path (no network-path URL). Check IDs must be unique within a deployment. Expiry is 1–604800 seconds. The observer runs explicitly in customer-owned infrastructure; declarations do not execute during crawling or dashboard reads. Keep secrets in runner configuration and health results in runtime evidence. Only HTTP checks are currently executable; external-provider adapters remain future work.
+Monitoring is optional and belongs to a deployment environment. HTTP monitoring requires an HTTP(S) origin endpoint without credentials, query or fragment and a root-relative path (no network-path URL). Check IDs must be unique within a deployment. Expiry is 1–604800 seconds. These are design declarations only. Forge does not run observers, contact endpoints or collect health results during crawling or viewer reads. External operations tools own execution.
 
 ## C3 — Components
 
@@ -607,39 +607,20 @@ This is the target product layout for a **customer repository**, not the source 
 
 ```text
 customer-project/
-  .gitignore
-  .forge/                              # Authored documentation/configuration; tracked in Git
-    settings.json                      # CLI-managed identity and model/system selection
-    crawler.yaml                       # Source/test discovery, exclusions and comment profiles
-    system.yaml                        # C1 system, actors and external systems
-    containers.yaml                    # C2 containers, deployment descriptions, container flows
-    entities.yaml                      # Business entities, ownership and lifecycle
-    decisions.yaml                     # Explained two-endpoint decisions and supersession links
-    specifications/
-      knowledge_access.md                   # One specification, its requirements and criteria
-      recovery.md                      # Another specification; filenames need not equal IDs
-    knowledge/
-      project_isolation_design.md       # Shared design rationale linked to model records
-      runbooks/
-        restore_database.md            # Supporting operational guidance
-    local/                             # Generated, ignored by Git; safe to rebuild with source/history
-      model.json                       # Current merged model with schema version and source identity
-      indexes/
-        references.json                # Forward/reverse navigation, including criterion-to-test view
-        history.json                   # Historical relationship provenance derived from Git/model history
-      findings.json                    # Current validation, missing-reference and coverage findings
-
-  src/                                 # Illustrative only: retain the project's real source layout
-    api/
-      knowledge.py                         # Component, code descriptions and component-flow annotations
-    domain/
-      note.py                          # Native data structures plus their model identity/description
-    storage/
-      knowledge_repository.py               # Storage mappings and implementation-owned behaviour
-  tests/                               # Illustrative only: tests may be colocated with implementation
-    test_knowledge_access.py                # TestCase description and the ONLY stored verifies links
-  contracts/                           # Optional existing customer contracts, not duplicated into .forge
-    forge-work.schema.json                 # Referenced by DataStructure.definition.document when appropriate
+  .forge/
+    settings.json
+    crawler.yaml
+    system.yaml
+    containers/<id>.yaml
+    flows/<id>.yaml
+    entities/<id>.yaml
+    decisions/<id>.md
+    requirements/<id>.md
+    specifications/<id>.md
+    knowledge/<topic>.md
+    local/                         # Generated, ignored, rebuildable
+  src/                             # Existing real implementation and annotations
+  tests/                           # Existing native tests and authored verification links
 ```
 
 ### Authored files: one authoritative home
@@ -649,26 +630,26 @@ customer-project/
 | Project configuration | `.forge/settings.json` | CLI-managed identity and model/system selection, validated by `project_settings`. `.forge/project.yaml` remains a compatibility input for existing model-only projects; do not create a competing descriptor. |
 | Discovery configuration | `.forge/crawler.yaml` | Find both implementation and test files, including tests outside container source roots; record exclusions and comment profiles. Never assume every test has component ownership. |
 | System, actors, external systems | `.forge/system.yaml` | One System record with nested actors and external systems. |
-| Containers, deployment descriptions | `.forge/containers.yaml` | Container collection. Deployments here remain intended descriptions, not runtime results. |
-| Container flows and their steps | `.forge/containers.yaml` | Flow collection beside containers. Steps remain inside their owning flow. |
-| Entities and lifecycle | `.forge/entities.yaml` | Entity collection; each entity owns its lifecycle. No independent copy on storage records. |
+| Containers, deployment descriptions | `.forge/containers/<id>.yaml` | One container per file. Deployment design stays with its container, without runtime results. |
+| Container flows and their steps | `.forge/flows/<id>.yaml` | One cross-container flow per file; steps and branches stay together. |
+| Entities and lifecycle | `.forge/entities/<id>.yaml` | One entity per file with its shape/lifecycle; no duplicate on storage records. |
 | Components and Code records | Implementation comments/docstrings | Component ownership and code descriptions live beside implementation; file/symbol/line locations are extracted where possible rather than copied to central YAML. |
 | Component flows and their steps | Implementation annotations | One authoritative flow block beside the implementing component or coordination code. Reference other components/code by ID; do not repeat the whole flow in every participating file. |
 | Data structures | Implementation annotations/native types | Identity, ownership and selected definition live beside the relevant source. Inline fields, source definition or contract document are mutually exclusive authorities. |
 | Storage mappings | Persistence implementation annotations | Entity, physical store and location map to the actual persistence implementation. No central duplicate storage collection is hand-maintained. |
-| Specification, requirements and criteria | `.forge/specifications/<document>.md` | One Specification per file. YAML frontmatter contains its metadata, applies_to and nested requirements/criteria. Markdown body is Specification.content. |
+| Specification, requirements and criteria | `.forge/specifications/<id>.md` and `.forge/requirements/<id>.md` | Specifications reference requirements in `.forge/requirements/<id>.md`; each requirement owns its criteria. Bodies carry shared intent or optional requirement rationale. |
 | TestCase and verification links | Native test files | Test description, identity and verifies entries live beside the test. The criterion's test list is generated from these entries, never stored in specification frontmatter. |
-| Decisions | `.forge/decisions.yaml` | Decision collection, including retained superseded choices or explicit links to their preserved version history. Shared rationale can live in a linked knowledge document. |
+| Decisions | `.forge/decisions/<id>.md` | One decision per file: endpoints/metadata in frontmatter, description/reasoning in Markdown. Superseded choices and Git history remain retained. |
 | Supporting Document | `.forge/knowledge/**/*.md` | YAML frontmatter contains identity, kind and relates_to; Markdown body is Document.content. |
 | Review metadata and extensions | The owning record's file/annotation | Persist reviewed_at/reviewed_revision and declared extension payloads with the record, not solely in a disposable cache. Current freshness is derived from that metadata and current source. |
 
 Record signatures describe the merged model, not a requirement to redundantly author extracted file paths. A test's file and symbol, for example, can be obtained from its source annotation and location. Native descriptions reused from docstrings must have one selected authority; do not maintain a competing copy in YAML.
 
-Specifications keep canonical requirement statements and acceptance criteria in frontmatter so they are identifiable and machine-readable. The body explains them or references their IDs; rendered views can display those records in prose without making a second authored copy. File renames do not change IDs.
+Requirement files keep canonical statements and acceptance criteria in frontmatter so they are identifiable and machine-readable; specifications reference their IDs. The body explains them or references their IDs; rendered views can display those records in prose without making a second authored copy. File renames do not change IDs.
 
 ### Generated files and Git history
 
-The `.forge/local/` names above establish the proposed default local output locations. They contain generated views/indexes, not authoritative edits. Regeneration reads tracked records, source annotations and recorded source history. A hosted dashboard may store equivalent generated data in customer-controlled storage instead; it must not become a competing source of authored documentation.
+The `.forge/local/` names above establish the proposed default local output locations. They contain generated views/indexes, not authoritative edits. Regeneration reads tracked records, source annotations and recorded source history. The local-only viewer consumes these generated views without a hosted backend.
 
 Add this ignore rule to the customer repository during product initialization:
 
@@ -682,7 +663,7 @@ Do not ignore `.forge/` as a whole: its authored records and specification docum
 
 ### Adjacent product files, outside this glossary
 
-The broader product plan also reserves `.forge/operations.yaml`, `.forge/outcomes/` and `.forge/scripts/` for execution and delivery features. They remain separate from this documentation model; no test results, runner jobs or duplicated acceptance criteria are introduced here. Agent skill folders and CI workflow files remain at their platform-required discovery locations.
+Existing `.forge/operations.yaml`, `.forge/outcomes/` and `.forge/scripts/` files are preserved customer-owned history. The local architecture product does not execute or ingest them. Agent skill folders and CI workflows remain at platform-required locations.
 
 ### Forge's own repository
 
@@ -691,7 +672,6 @@ forge/                                 # This development repository
   docs/product-model-glossary.md             # Definitions, signatures and storage ownership
   packages/model/schemas/              # Canonical versioned schemas, bundled with products
   packages/model/                      # Extraction/validation implementation and its tests
-  packages/cli/templates/project/      # Templates used to initialize customer .forge/ files
   skills/                              # Canonical agent instructions for maintaining the model
   examples/                            # Generic customer-model fixtures
   apps/dashboard/                      # Consumes the same schemas and generated model
@@ -701,7 +681,7 @@ Schema resources ship with Forge; customers do not manually copy this repository
 
 ## Documentation model boundary
 
-C1–C4, data, flows, specifications, requirements, acceptance criteria, decisions and supporting documents form the documentation model. Runner operations, tasks, delivery outcomes, gates, run records and audit events belong to separate product contracts; their product-plan work is outside this glossary.
+C1–C4, data, flows, specifications, requirements, acceptance criteria, decisions and supporting documents form the documentation model. Implementation, scheduling, tests, delivery and operations belong to external tools. The maintained Forge product is local-only and does not ingest runtime results.
 
 ## Model integrity and next implementation work
 
@@ -717,33 +697,13 @@ Keep the implementation small, but enforce these essentials:
 
 Machine-readable schemas, generic valid/invalid fixtures and dedicated model tests now implement this documentation-model baseline. Dashboard integration and conversion from older contract versions remain separate work; structural validation does not replace semantic review or runtime verification.
 
-### HTTP response assertions
+### Verification design and legacy declarations
 
-Monitoring checks optionally accept `expect: {status: 200, json: {status: ready}}`.
-Status defaults to 200 and must be a 2xx code. JSON expectations are a nonempty map
-of top-level keys to scalar values; each key must be present and exactly equal
-(including type), while extra response keys are allowed. Responses larger than
-64 KiB or invalid JSON fail JSON assertions. Bodies are never persisted. All
-checks are required. Each observation carries the authored configuration and a
-SHA-256 fingerprint over `[container reference, environment, resolved URL, check]`
-serialized with sorted keys and compact JSON separators. This detects configuration
-drift; it is not a signature or proof against a compromised evidence publisher.
+Authored `test_case` records and their `verifies` links describe criterion coverage, not
+execution outcomes. Forge has no results views, observation runner or results ingestion API.
+Existing monitoring and deployment declarations remain readable design data; crawling and
+viewer reads never contact declared endpoints. Customer runtime files remain untouched.
 
-### Test execution evidence and local observation settings
-
-Authored `test_case` records describe what tests do; `verifies` links document their
-criterion coverage. Execution outcomes belong to the versioned execution result
-contract (`contracts/execution/result.schema.json`), not to model annotations.
-Use `.forge/operations.yaml` `case_tests` to explicitly map native framework IDs to
-`test_case:<id>`. The runner normalizes supported native reports or validates direct
-language-neutral results, preserving passed/failed/skipped/error outcomes, unknown
-durations, completion/collection timestamps and run/source/environment identity.
-Missing or unmapped results never count as passes. Dashboard execution panels mark
-results from different revisions or working trees rather than treating them as current.
-
-Legacy project `monitoring` interval/environments settings remain readable for
-compatibility but are inert. The dashboard runs checks only on explicit request.
-Check expiry remains in the container's monitoring declaration.
 Scalar fields may declare `references?: EntityRef` alongside their native `type`.
 This is an explicit identity association, not an embedded shape or a claim that
 Forge creates a database foreign key.

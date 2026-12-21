@@ -38,7 +38,6 @@ it("keeps 30 records visible while routing one branched flow out of 300", () => 
     }
   }
 });
-
 // @forge:test_case
 // id: suite_apps_dashboard_src_large_model_test_ts
 // name: large-model.test verification

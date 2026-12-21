@@ -33,11 +33,18 @@ if (typeof window !== "undefined") {
   window.HTMLElement.prototype.setPointerCapture = () => {};
   window.HTMLElement.prototype.releasePointerCapture = () => {};
 }
-
 // @forge:code
 // id: commercial_test_environment
 // name: Commercial Test Environment
 // description: Install shared DOM assertion helpers and browser substitutes for isolated component
 //   tests.
 // component: component:commercial_site
+// verification:
+//   required: []
+//   exceptions:
+//   - type: unit.negative
+//     reason: This is test-only fixture setup, not a production input/rejection boundary. The suite
+//       asserts its configured DOM/media defaults and cleanup.
+//     owner: Forge maintainers
+//     review_condition: The setup gains a parser, validation rule or failure-recovery path.
 // @forge:end

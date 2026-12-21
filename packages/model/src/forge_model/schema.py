@@ -37,6 +37,13 @@ def load_schema() -> dict[str, Any]:
 # description: Validate a public record against bundled schemas.
 # component: component:model_engine
 # symbol: schema_errors
+# verification:
+#   required: []
+#   additional:
+#   - type: unit.partition
+#     environment: isolated
+#   - type: unit.boundary
+#     environment: isolated
 # @forge:end
 
 

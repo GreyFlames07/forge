@@ -2,13 +2,15 @@ import type { TraceGraph } from './verification-levels';
 import { layoutVerificationTree, type TreeCard, type TreeEdge } from './verification-tree-layout';
 
 type Point = {x: number; y: number};
-
 // @forge:code
 // id: layout_verification_orbit
 // name: Layout Verification Orbit
 // component: component:dashboard_testing_view
-// description: Place peer containers inside one system core and arrange their component trees around its four sides with orthogonal connectors.
+// description: Place peer containers inside one system core and arrange their component trees around
+//   its four sides with orthogonal connectors.
 // symbol: layoutVerificationOrbit
+// verification:
+//   required: []
 // @forge:end
 /** Arrange container-owned trees around a shared bounded core. */
 export function layoutVerificationOrbit(graph: TraceGraph) {

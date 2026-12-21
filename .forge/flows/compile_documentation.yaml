@@ -1,0 +1,167 @@
+schema_version: 1.0.0
+flow:
+  id: compile_documentation
+  name: Compile Documentation
+  description: Compile customer documentation without executing source.
+  level: container
+  scope: system:forge_model
+  trigger:
+    description: Developer invokes forge-model
+    actor: actor:developer
+  inputs: []
+  outcomes:
+  - A snapshot and actionable findings; errors produce nonzero status.
+  steps:
+  - id: compile
+    name: Compile
+    description: Read, validate, resolve history and derive links.
+    performs: container:workbench_cli
+    inputs: []
+    outputs: []
+    code:
+    - code:crawl_model
+    next:
+    - id: valid
+      step: success
+      condition: The compiled model has no errors
+      condition_design:
+        predicates:
+        - id: has_errors
+          description: At least one emitted finding has severity error
+        expression: not has_errors
+      verification:
+        required: []
+    - id: invalid
+      step: failure
+      condition: The compiled model contains errors
+      condition_design:
+        predicates:
+        - id: has_errors
+          description: At least one emitted finding has severity error
+        expression: has_errors
+      verification:
+        required: []
+    verification:
+      required:
+      - type: system.happy
+        environment: live
+      - type: system.negative
+        environment: live
+  - id: success
+    name: Return successful compilation
+    description: Print the model snapshot and return exit status zero when no error findings exist.
+    performs: container:workbench_cli
+    inputs: []
+    outputs: []
+    code:
+    - code:model_command
+    next: []
+    verification:
+      required:
+      - type: system.happy
+        environment: live
+      - type: system.negative
+        environment: live
+  - id: failure
+    name: Return compilation failure
+    description: Print actionable findings and return nonzero status when the compiled model contains
+      errors.
+    performs: container:workbench_cli
+    inputs: []
+    outputs: []
+    code:
+    - code:model_command
+    next: []
+    verification:
+      required:
+      - type: system.happy
+        environment: live
+      - type: system.negative
+        environment: live
+  verification:
+    required:
+    - type: system.happy
+      environment: live
+    - type: system.negative
+      environment: live
+    - type: system.persisted_outcome
+      environment: live
+    - type: system.critical_path
+      environment: live
+    - type: system.pairwise
+      environment: live
+    - type: data.correctness
+      environment: live
+    - type: security.allowed
+      environment: live
+    - type: security.denied
+      environment: live
+    - type: security.cross_tenant
+      environment: live
+    - type: security.zap
+      environment: live
+    - type: resilience.retry
+      environment: live
+    - type: resilience.recovery
+      environment: live
+    - type: operational.synthetic
+      environment: live
+    - type: operational.canary
+      environment: live
+    exceptions:
+    - type: security.cross_tenant
+      reason: Forge has no accounts, tenants or shared hosted model storage; each local process serves
+        one user-configured repository.
+      owner: Forge maintainers
+      review_condition: Introduce authentication, shared hosting or multiple tenant data boundaries.
+    - type: security.zap
+      reason: This flow is a local filesystem/CLI compilation path with no HTTP application surface; HTTP
+        scanner coverage belongs to viewer and distribution flows.
+      owner: Forge maintainers
+      review_condition: Add an HTTP endpoint or remote connector to model compilation.
+    - type: operational.synthetic
+      reason: This is a user-invoked local tool with no continuously deployed service or production endpoint
+        to monitor.
+      owner: Forge maintainers
+      review_condition: Introduce a continuously running deployment or externally reachable service.
+    - type: operational.canary
+      reason: This local-only flow has no staged traffic routing or production rollout target.
+      owner: Forge maintainers
+      review_condition: Introduce a deployed service with canary rollout traffic.
+    additional:
+    - type: performance.load
+      environment: live
+      workload:
+        scenario: capacity
+        concurrent_users: 4
+        duration_seconds: 5
+        data_profile: 120 authored containers
+        action_mix:
+          compile: 1.0
+      thresholds:
+      - metric: p95_end_to_end
+        operator: <=
+        value: 5000
+        unit: milliseconds
+      - metric: error_rate
+        operator: <=
+        value: 0
+        unit: percent
+    - type: performance.soak
+      environment: live
+      workload:
+        scenario: soak
+        concurrent_users: 2
+        duration_seconds: 30
+        data_profile: 120 authored containers
+        action_mix:
+          compile: 1.0
+      thresholds:
+      - metric: p95_end_to_end
+        operator: <=
+        value: 5000
+        unit: milliseconds
+      - metric: error_rate
+        operator: <=
+        value: 0
+        unit: percent

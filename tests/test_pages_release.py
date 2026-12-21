@@ -84,16 +84,25 @@ def test_first_publication_has_no_installer(
 
     monkeypatch.setattr(release, "read_url", unavailable)
     assert not release.prepare("example/forge", tmp_path / "empty")["available"]
-
-
 # @forge:test_case
+# description: Substitute explicit GitHub API and asset bytes to check complete release
+#   staging, identity mismatches, missing assets, unpublished state and credential
+#   separation.
 # id: pages_release_discovery
 # name: Pages Release Discovery
-# description: Substitute explicit GitHub API and asset bytes to check complete release staging,
-#   identity mismatches, missing assets, unpublished state and credential separation.
-# verifies:
-# - criterion: criterion:github_pages_installation
-#   description: Static website metadata is generated only from a complete matching public release.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: repository_unit
+# covers:
+# - subject: code:prepare_pages_release_metadata
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_stage_complete_release
 # @forge:end
 
 
@@ -108,3 +117,24 @@ def test_api_failure_is_not_reported_as_unpublished(
     monkeypatch.setattr(release, "read_url", failing)
     with pytest.raises(urllib.error.HTTPError):
         release.prepare("example/forge", tmp_path / "failed")
+
+
+# @forge:test_case
+# id: coverage_tests_test_pages_release_test_reject_incomplete_release
+# name: test_pages_release.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: repository_unit
+# covers:
+# - subject: code:prepare_pages_release_metadata
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_reject_incomplete_release
+# @forge:end

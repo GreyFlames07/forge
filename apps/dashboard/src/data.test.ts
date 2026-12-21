@@ -18,12 +18,24 @@ describe("model snapshot compatibility", () => {
     expect(() => projectRecords(snapshot("2.0.0"))).toThrow("Unsupported");
   });
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_data_test_ts
-// name: data.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: rejects an unknown snapshot version.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_data_test_ts
+// name: data.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:project_dashboard_records
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

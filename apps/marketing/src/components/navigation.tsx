@@ -49,10 +49,11 @@ export function NavLink(props: ComponentProps<typeof RouterNavLink>) {
   });
   return <RouterNavLink {...props} {...navigation} />;
 }
-
 // @forge:code
 // id: navigate_commercial_pages
 // name: Navigate Commercial Pages
 // description: Wrap router links with current-destination behavior for site navigation.
 // component: component:commercial_site
+// verification:
+//   required: []
 // @forge:end

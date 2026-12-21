@@ -1,0 +1,18 @@
+schema_version: 1.0.0
+container:
+  id: repository_tools
+  name: Repository Build and Release Tools
+  system: system:forge_model
+  kind: console_application
+  technology: Bash, Python, Make, GitHub Actions
+  responsibilities:
+  - Verify and package the maintained architecture product; publish only through an explicit
+    release workflow.
+  - Expose project-owned native test and local-viewer startup entrypoints for external agents
+    and CI.
+  source_roots:
+  - scripts
+  - .forge/scripts/test
+  - .forge/scripts/deploy
+  verification:
+    required: []

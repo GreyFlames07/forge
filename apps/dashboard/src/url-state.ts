@@ -4,13 +4,14 @@ const subscribe = (listener: () => void) => {
   window.addEventListener("popstate", listener);
   return () => window.removeEventListener("popstate", listener);
 };
-
 // @forge:code
 // id: persist_dashboard_navigation
 // name: Persist Dashboard Navigation
 // description: Restore page, flow and inspection state through shareable URLs and browser history.
 // component: component:dashboard_workbench
 // symbol: useURLValue
+// verification:
+//   required: []
 // @forge:end
 /** Keep shareable viewer state in the URL, including browser Back/Forward. */
 export function useURLValue(key: string, fallback = "", push = false) {

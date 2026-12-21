@@ -14,13 +14,25 @@ it("restores deep links and browser history without discarding other selections"
   act(() => window.history.forward());
   await waitFor(() => expect(result.current[0]).toBe("flow:read"));
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_url_state_test_tsx
-// name: url-state.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: restores deep links and browser
 //   history without discarding other selections.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_url_state_test_tsx
+// name: url-state.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:persist_dashboard_navigation
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

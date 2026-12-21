@@ -1,15 +1,6 @@
 {
   "version": 1,
   "checks": {
-    "maintenance-e2e": {
-      "kind": "integration",
-      "command": [
-        "packages/cli/.venv/bin/forge",
-        "test",
-        "--maintenance"
-      ],
-      "timeout_seconds": 900
-    },
     "model": {
       "kind": "native",
       "command": [
@@ -18,21 +9,21 @@
       ]
     },
     "cli": {
-      "kind": "integration",
+      "kind": "native",
       "command": [
         "make",
         "cli-check"
       ]
     },
     "dashboard": {
-      "kind": "integration",
+      "kind": "native",
       "command": [
         "make",
         "dashboard-check"
       ]
     },
     "marketing-integration": {
-      "kind": "integration",
+      "kind": "native",
       "command": [
         "npm",
         "--prefix",
@@ -51,7 +42,7 @@
       ]
     },
     "marketing-browser": {
-      "kind": "integration",
+      "kind": "native",
       "command": [
         "npm",
         "--prefix",
@@ -61,18 +52,18 @@
       ]
     },
     "cross-product": {
-      "kind": "integration",
+      "kind": "native",
       "command": [
         "packages/cli/.venv/bin/python",
         "-m",
         "pytest",
-        "tests",
+        "tests/test_pages_release.py",
         "apps/dashboard/server/test_export_model.py",
         "-q"
       ]
     },
     "python-boundaries": {
-      "kind": "invariant",
+      "kind": "native",
       "command": [
         "packages/model/.venv/bin/python",
         "scripts/check_source_dependencies.py",
@@ -81,7 +72,7 @@
       ]
     },
     "dashboard-boundaries": {
-      "kind": "invariant",
+      "kind": "native",
       "command": [
         "packages/model/.venv/bin/python",
         "scripts/check_source_dependencies.py",
@@ -90,7 +81,7 @@
       ]
     },
     "marketing-boundaries": {
-      "kind": "invariant",
+      "kind": "native",
       "command": [
         "packages/model/.venv/bin/python",
         "scripts/check_source_dependencies.py",
@@ -99,47 +90,28 @@
       ]
     },
     "context-e2e": {
-      "kind": "integration",
+      "kind": "native",
       "command": [
-        "packages/cli/.venv/bin/forge",
-        "test",
-        "--context"
-      ],
-      "timeout_seconds": 240
-    },
-    "cloud-worker-e2e": {
-      "kind": "integration",
-      "command": [
-        "packages/cli/.venv/bin/forge",
-        "test",
-        "--cloud"
-      ],
-      "timeout_seconds": 1800
-    },
-    "cloud-cold-recovery": {
-      "kind": "integration",
-      "command": [
-        "env",
-        "FORGE_COLD_RECOVERY_E2E=1",
         "packages/cli/.venv/bin/python",
         "-m",
         "pytest",
-        "packages/cli/tests/test_cold_recovery_e2e.py",
+        "packages/cli/tests/test_model_cli.py",
+        "packages/cli/tests/test_model_viewer.py",
+        "packages/cli/tests/test_verification_live.py",
         "-q"
       ],
-      "timeout_seconds": 600
+      "timeout_seconds": 240
     },
     "customer-install-e2e": {
-      "kind": "integration",
+      "kind": "native",
       "command": [
-        "packages/cli/.venv/bin/forge",
-        "test",
-        "--install"
+        "packages/cli/.venv/bin/python",
+        "scripts/verify_customer_install.py"
       ],
       "timeout_seconds": 1800
     },
     "marketing-static": {
-      "kind": "integration",
+      "kind": "native",
       "command": [
         "npm",
         "--prefix",
@@ -148,6 +120,238 @@
         "test:static"
       ],
       "timeout_seconds": 600
+    },
+    "native-scripts": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_canonical_scripts.py",
+        "-q"
+      ],
+      "timeout_seconds": 120
+    },
+    "model-unit": {
+      "kind": "native",
+      "command": [
+        "packages/model/.venv/bin/python",
+        "-m",
+        "pytest",
+        "packages/model/tests",
+        "-k",
+        "not test_compile_documentation_reports_invalid_source_and_recovers",
+        "-q"
+      ],
+      "default": false
+    },
+    "cli-unit": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "packages/cli/tests",
+        "--ignore=packages/cli/tests/test_model_viewer.py",
+        "--ignore=packages/cli/tests/test_customer_install_e2e.py",
+        "--ignore=packages/cli/tests/test_model_viewer_load.py",
+        "--ignore=packages/cli/tests/test_verification_live.py",
+        "-k",
+        "not test_live_environment_preflight_connects_and_fails_closed and not test_real_cli_migrates_and_returns_compact_reading_index",
+        "-q"
+      ],
+      "default": false
+    },
+    "repository-unit": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_repository_units.py",
+        "tests/test_pages_release.py",
+        "tests/test_canonical_scripts.py",
+        "apps/dashboard/server/test_export_model.py",
+        "tests/test_zap_install.py",
+        "-k",
+        "not test_deployment_entrypoint_starts_only_the_local_viewer and not test_real_preflight_and_missing_toolchain",
+        "-q"
+      ],
+      "default": false
+    },
+    "dashboard-unit": {
+      "kind": "native",
+      "command": [
+        "npm",
+        "--prefix",
+        "apps/dashboard",
+        "test"
+      ],
+      "default": false
+    },
+    "marketing-unit": {
+      "kind": "native",
+      "command": [
+        "npm",
+        "--prefix",
+        "apps/marketing",
+        "test"
+      ],
+      "default": false
+    },
+    "local-system": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "packages/model/tests/test_flow_contracts.py",
+        "packages/cli/tests/test_model_viewer.py",
+        "packages/cli/tests/test_verification_live.py",
+        "packages/cli/tests/test_native_commands.py",
+        "tests/test_canonical_scripts.py",
+        "packages/cli/tests/test_model_cli.py",
+        "-k",
+        "test_compile_documentation_reports_invalid_source_and_recovers or test_model_server_is_read_only or test_live_environment_preflight_connects_and_fails_closed or test_deployment_entrypoint_starts_only_the_local_viewer or test_real_preflight_and_missing_toolchain or test_real_cli_migrates_and_returns_compact_reading_index or test_live_conditional_verification_roundtrip",
+        "-q"
+      ],
+      "default": false
+    },
+    "viewer-system": {
+      "kind": "native",
+      "command": [
+        "npm",
+        "--prefix",
+        "apps/dashboard",
+        "run",
+        "test:browser",
+        "--",
+        "self-model.spec.ts"
+      ],
+      "default": false
+    },
+    "package-system": {
+      "kind": "native",
+      "command": [
+        "make",
+        "cli-package-check"
+      ],
+      "default": false
+    },
+    "static-system": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_distribution_system.py",
+        "-q"
+      ],
+      "default": false
+    },
+    "model-package-system": {
+      "kind": "native",
+      "command": [
+        "make",
+        "model-package-check"
+      ],
+      "default": false
+    },
+    "viewer-load": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "packages/cli/tests/test_model_viewer_load.py",
+        "-q"
+      ],
+      "default": false
+    },
+    "release-system": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_release_origin_system.py",
+        "-q"
+      ],
+      "default": false
+    },
+    "flow-system": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_flow_system.py",
+        "-q"
+      ],
+      "timeout_seconds": 180
+    },
+    "flow-browser": {
+      "kind": "native",
+      "command": [
+        "npm",
+        "--prefix",
+        "apps/dashboard",
+        "run",
+        "test:browser",
+        "--",
+        "flow-verification.spec.ts"
+      ],
+      "timeout_seconds": 180
+    },
+    "flow-compile-performance": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_flow_performance.py",
+        "-k",
+        "compilation",
+        "-q"
+      ],
+      "timeout_seconds": 360
+    },
+    "flow-viewer-performance": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_flow_performance.py",
+        "-k",
+        "inspection",
+        "-q"
+      ],
+      "timeout_seconds": 360
+    },
+    "flow-install-performance": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_flow_performance.py",
+        "-k",
+        "installation",
+        "-q"
+      ],
+      "timeout_seconds": 360
+    },
+    "flow-zap": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_flow_zap.py",
+        "-q"
+      ],
+      "timeout_seconds": 720
     }
   },
   "protected_paths": [

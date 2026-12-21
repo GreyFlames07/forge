@@ -12,6 +12,8 @@ export type FlowPort = { id: string; type: "source" | "target"; side: Side; offs
 // description: Reserve ports and routing lanes, expand diagram bounds, and distinguish route crossings.
 // component: component:dashboard_system_context
 // symbol: layoutFlow
+// verification:
+//   required: []
 // @forge:end
 export function layoutFlow(nodes: ContextNode[], edges: Edge[], clearance = 1): void {
   const boundary = nodes.find((node) => node.type === "boundary");

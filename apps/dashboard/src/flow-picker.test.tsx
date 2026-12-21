@@ -37,13 +37,25 @@ describe("Flow picker", () => {
     expect(onChange).toHaveBeenLastCalledWith("");
   });
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_flow_picker_test_tsx
-// name: flow-picker.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: distinguishes an unselected flow
 //   from an empty model; searches hundreds of flows, reports no results, and selects with the keyboard.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_flow_picker_test_tsx
+// name: flow-picker.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:select_container_flow
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

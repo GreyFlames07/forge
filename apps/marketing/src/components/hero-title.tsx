@@ -18,11 +18,12 @@ export function HeroTitle({
     </h1>
   );
 }
-
 // @forge:code
 // id: render_commercial_hero_title
 // name: Render Commercial Hero Title
-// description: Give headline lines independent text-sized transition bounds so centered and
-//   left-aligned pages share an outgoing morph without moving incoming text.
+// description: Give headline lines independent text-sized transition bounds so centered and left-aligned
+//   pages share an outgoing morph without moving incoming text.
 // component: component:commercial_site
+// verification:
+//   required: []
 // @forge:end

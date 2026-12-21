@@ -84,13 +84,32 @@ describe("GitHub Pages output", () => {
   });
 });
 // @forge:test_case
-// id: github_pages_static_output
-// name: GitHub Pages Static Output
 // description: Generate route files and installer metadata with and without released manifests;
 //   reject path traversal and malformed base paths and emit no pricing or identity pages.
+// id: github_pages_static_output
+// name: GitHub Pages Static Output
 // verifies:
 // - criterion: criterion:github_pages_installation
 //   description: The build emits refreshable static public pages without pricing or identity routes.
 // - criterion: criterion:customer_install_lifecycle
 //   description: Static Pages output supplies the bootstrap without a runtime distribution API.
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: marketing_unit
+// covers:
+// - subject: code:resolve_static_site_assets
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:generate_static_website
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

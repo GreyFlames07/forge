@@ -663,10 +663,8 @@ describe("component explorer", () => {
   });
 
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_c1_page_test_tsx
-// name: c1-page.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: places the initial diagram without
 //   animating from the canvas origin; projects system, actors and external dependencies with directional
@@ -683,6 +681,38 @@ describe("component explorer", () => {
 //   details, scoped searchable flows and an empty container; opens the selected container; explains
 //   local execution and links to the exact expanded container step; does not offer a broken expansion
 //   link when the parent step is missing.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_c1_page_test_tsx
+// name: c1-page.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:project_system_context
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:project_container_context
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:project_component_context
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:render_system_context
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

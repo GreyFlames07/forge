@@ -1,0 +1,115 @@
+schema_version: 1.0.0
+flow:
+  id: install_open_source_forge
+  name: Install Open Source Forge
+  description: Use an entirely static GitHub Pages website and public GitHub Release assets to install
+    Forge without identity or application services.
+  level: container
+  scope: system:forge_model
+  trigger:
+    description: Developer copies the website installation command.
+    actor: actor:developer
+  inputs: []
+  outcomes:
+  - The native CLI initializes a project and serves its local dashboard without account services.
+  - Upgrade verifies downloaded releases; uninstall preserves project data.
+  steps:
+  - id: website
+    name: Choose Installation
+    description: Show the one-command install and lifecycle guidance without identity requests.
+    performs: container:commercial_browser
+    inputs: []
+    outputs: []
+    code:
+    - code:route_commercial_site
+    next:
+    - step: download
+    verification:
+      required:
+      - type: system.happy
+        environment: live
+      - type: system.negative
+        environment: live
+  - id: download
+    name: Download Native Runtime
+    description: Download a published platform manifest and native runtime through signed HTTPS asset
+      redirects.
+    performs: external_system:github_releases
+    inputs: []
+    outputs: []
+    code: []
+    next:
+    - step: install
+    verification:
+      required:
+      - type: system.happy
+        environment: live
+      - type: system.negative
+        environment: live
+  - id: install
+    name: Install and Initialize
+    description: Verify and relocate the runtime; initialize the customer repository without registration.
+    performs: container:workbench_cli
+    inputs: []
+    outputs: []
+    code:
+    - code:manage_customer_installation
+    - code:initialize_cli_project
+    next:
+    - step: dashboard
+    verification:
+      required:
+      - type: system.happy
+        environment: live
+      - type: system.negative
+        environment: live
+  - id: dashboard
+    name: Use Local Dashboard
+    description: Inspect local architecture, requirements and design through the bundled read-only viewer.
+    performs: container:dashboard_browser
+    inputs: []
+    outputs: []
+    code: []
+    next: []
+    verification:
+      required:
+      - type: system.happy
+        environment: live
+      - type: system.negative
+        environment: live
+  verification:
+    required:
+    - type: system.happy
+      environment: live
+    - type: system.negative
+      environment: live
+    - type: system.persisted_outcome
+      environment: live
+    - type: system.critical_path
+      environment: live
+    - type: system.pairwise
+      environment: live
+    - type: data.correctness
+      environment: live
+    - type: security.allowed
+      environment: live
+    - type: security.denied
+      environment: live
+    - type: security.cross_tenant
+      environment: live
+    - type: security.zap
+      environment: live
+    - type: resilience.retry
+      environment: live
+    - type: resilience.recovery
+      environment: live
+    - type: operational.synthetic
+      environment: live
+    - type: operational.canary
+      environment: live
+    exceptions:
+    - type: security.cross_tenant
+      reason: Forge has no accounts, tenants or shared hosted model storage; each local process serves
+        one user-configured repository.
+      owner: Forge maintainers
+      review_condition: Introduce authentication, shared hosting or multiple tenant data boundaries.

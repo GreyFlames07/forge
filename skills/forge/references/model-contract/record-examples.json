@@ -1724,5 +1724,209 @@
         }
       ]
     }
+  },
+  "container_file": {
+    "schema_version": "1.0.0",
+    "container": {
+      "id": "application",
+      "name": "Application",
+      "system": "system:forge_workspace",
+      "kind": "console_application",
+      "technology": "Python",
+      "responsibilities": [
+        "Authorize and retrieve Forge knowledge documents."
+      ],
+      "source_roots": [
+        "src"
+      ]
+    }
+  },
+  "flow_file": {
+    "schema_version": "1.0.0",
+    "flow": {
+      "id": "read_note",
+      "name": "Read Note",
+      "description": "Read an authorized note.",
+      "level": "container",
+      "scope": "system:forge_workspace",
+      "trigger": {
+        "description": "Member requests a note",
+        "actor": "actor:member"
+      },
+      "inputs": [],
+      "outcomes": [
+        "Return only a note owned by the caller project."
+      ],
+      "steps": [
+        {
+          "id": "read",
+          "name": "Read",
+          "description": "read",
+          "performs": "container:application",
+          "inputs": [],
+          "outputs": [],
+          "code": [],
+          "next": [
+            {
+              "step": "load"
+            }
+          ]
+        },
+        {
+          "id": "load",
+          "name": "Load",
+          "description": "load",
+          "performs": "container:database",
+          "inputs": [],
+          "outputs": [],
+          "code": [],
+          "next": []
+        }
+      ]
+    }
+  },
+  "entity_file": {
+    "schema_version": "1.0.0",
+    "entity": {
+      "id": "note",
+      "name": "Note",
+      "description": "An project-owned note.",
+      "owner": "component:knowledge_repository",
+      "canonical_structure": "data_structure:knowledge_record",
+      "lifecycle": {
+        "states": [
+          "active",
+          "archived"
+        ],
+        "transitions": [
+          {
+            "from": "active",
+            "to": "archived",
+            "condition": "Owner archives note."
+          }
+        ]
+      }
+    }
+  },
+  "specification_document": {
+    "id": "knowledge_access",
+    "name": "Knowledge access",
+    "applies_to": [
+      "system:forge_workspace"
+    ],
+    "requirements": [
+      "requirement:example"
+    ],
+    "content": "# Knowledge access\n\nProject ownership is enforced at the storage boundary.\n"
+  },
+  "native_script": {
+    "schema_version": "1.0.0",
+    "operation": "test",
+    "target": "local",
+    "requires": [
+      "bash"
+    ],
+    "arguments": [
+      "[CHECK_ID ...]"
+    ],
+    "effects": "Runs selected native tests.",
+    "relates_to": [
+      "component:example"
+    ]
+  },
+  "verification_type": "system.happy",
+  "verification_subject": "component:knowledge_repository/interface:read",
+  "verification_obligation": {
+    "type": "system.happy",
+    "environment": "live"
+  },
+  "verification_exception": {
+    "type": "unit.negative",
+    "reason": "No failure behaviour exists.",
+    "owner": "Architecture owner",
+    "review_condition": "Behaviour gains a failure path."
+  },
+  "verification_design": {
+    "required": [
+      {
+        "type": "unit.happy",
+        "environment": "isolated"
+      }
+    ]
+  },
+  "verification_environment": {
+    "mode": "live",
+    "dependencies": {
+      "container:application": "real"
+    },
+    "preflight": "check_beta"
+  },
+  "verification_type_definition": {
+    "environment": "live",
+    "description": "A project-specific connected check."
+  },
+  "verification_policy": {
+    "schema_version": "1.0.0",
+    "types": {},
+    "environments": {
+      "beta": {
+        "mode": "live",
+        "dependencies": {
+          "container:application": "real"
+        },
+        "preflight": "check_beta"
+      }
+    }
+  },
+  "test_coverage": {
+    "subject": "code:read_document",
+    "types": [
+      "unit.happy"
+    ],
+    "description": "Check the returned owned note."
+  },
+  "test_environment": {
+    "profile": "beta",
+    "mode": "live"
+  },
+  "test_execution": {
+    "target": "local"
+  },
+  "verification_workload": {
+    "scenario": "expected",
+    "concurrent_users": 30,
+    "duration_seconds": 120,
+    "data_profile": "Representative seeded tenants and records.",
+    "action_mix": {
+      "read": 0.8,
+      "write": 0.2
+    }
+  },
+  "verification_threshold": {
+    "metric": "journey_latency_p95",
+    "operator": "<=",
+    "value": 1500,
+    "unit": "ms"
+  },
+  "condition_design": {
+    "predicates": [
+      {
+        "id": "ready",
+        "description": "Resource is ready"
+      },
+      {
+        "id": "authorized",
+        "description": "Caller is authorized"
+      }
+    ],
+    "expression": "ready and authorized",
+    "infeasible": [
+      {
+        "case": "f_t",
+        "reason": "Authorization requires provisioning this resource first",
+        "owner": "Product maintainers",
+        "review_condition": "Provisioning or authorization invariant changes"
+      }
+    ]
   }
 }

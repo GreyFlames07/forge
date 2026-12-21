@@ -53,10 +53,20 @@ export const legalPages = {
     ],
   },
 };
-
 // @forge:code
 // id: commercial_legal_disclosures
 // name: Open Source Use and Privacy
-// description: Explain repository licensing, customer-owned data and public download request boundaries without account or billing services.
+// description: Explain repository licensing, customer-owned data and public download request boundaries
+//   without account or billing services.
 // component: component:commercial_site
+// verification:
+//   required: []
+//   exceptions:
+//   - type: unit.negative
+//     reason: This record renders fixed or caller-supplied presentation without a validation or
+//       rejection contract. Content/semantics are tested; access decisions and invalid-domain input
+//       belong to callers.
+//     owner: Forge maintainers
+//     review_condition: The record gains input validation, permission logic, external I/O or a failure
+//       branch.
 // @forge:end

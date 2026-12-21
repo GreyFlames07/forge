@@ -4,18 +4,68 @@ Implemented core contract: `1.0.0`. The [glossary](product-model-glossary.md) de
 
 ## Central files
 
-The CLI creates `.forge/settings.json` as the current project descriptor; validate it against `project_settings`. Its `model` object supplies model identity/system selection; `projectId` is the backend UUID and must not be fabricated. Preserve the CLI-managed account/project fields. `.forge/project.yaml` is a compatibility input for existing model-only projects, not a second descriptor to create alongside settings. When both exist they must describe the same project.
+The CLI creates `.forge/settings.json` as the current project descriptor; validate it against `project_settings`. Its `model` object supplies model identity/system selection; Legacy `projectId` and account fields, when present, remain preserved compatibility data; the local-only product neither requires nor fabricates backend identities. `.forge/project.yaml` is a compatibility input for existing model-only projects, not a second descriptor to create alongside settings. When both exist they must describe the same project.
 
-All central YAML envelopes carry `schema_version: "1.0.0"`:
+The default authoring layout uses one independently readable file per record. The canonical
+merged model remains core `1.0.0` / snapshot `1.1.0`; this is a storage change, not a new graph.
 
-| File | Required contents after schema_version |
+| File | Authoritative contents |
 |---|---|
-| `.forge/project.yaml` (compatibility only) | `id`, `repository_id`, `system` (typed reference) |
-| `.forge/system.yaml` | `system` (one System record) |
-| `.forge/containers.yaml` | `containers` and `flows` arrays; central flows must be container-level |
-| `.forge/entities.yaml` | `entities` array; file may be omitted for an empty collection |
-| `.forge/decisions.yaml` | `decisions` array; file may be omitted for an empty collection |
-| `.forge/crawler.yaml` | `test_roots`, `ignore_patterns`, `comment_profiles`; optional file with documented defaults |
+| `.forge/system.yaml` | `schema_version: 1.0.0`, one `system` with actors/external systems |
+| `.forge/containers/<id>.yaml` | `schema_version: 1.0.0`, one `container` |
+| `.forge/flows/<id>.yaml` | `schema_version: 1.0.0`, one container-level `flow` with its steps |
+| `.forge/entities/<id>.yaml` | `schema_version: 1.0.0`, one `entity` with its shape/lifecycle |
+| `.forge/decisions/<id>.md` | Frontmatter owns ID, `from`, `to` and metadata; Markdown body owns `description` |
+| `.forge/requirements/<id>.md` | Frontmatter owns the requirement and nested criteria; optional Markdown body owns `rationale` |
+| `.forge/specifications/<id>.md` | Frontmatter owns specification metadata, scope and `requirements: [requirement:<id>]`; body explains shared intent |
+| `.forge/knowledge/**/*.md` | Document metadata and relationships in frontmatter; Markdown body owns content |
+| `.forge/crawler.yaml` | Discovery/exclusion/comment-profile configuration |
+
+Example decision:
+
+```markdown
+---
+id: local_model_reads
+from: requirement:local_architecture
+to: component:model_reader
+---
+Read repository files locally so the architecture tool requires no hosted backend.
+```
+
+Example requirement and referring specification:
+
+```yaml
+# .forge/requirements/local_architecture.md frontmatter
+id: local_architecture
+name: Local architecture
+statement: Model reads operate on the selected local repository.
+acceptance_criteria:
+- id: local_read_only
+  description: Reading the model never contacts a remote model service.
+```
+
+```yaml
+# .forge/specifications/architecture.md frontmatter
+id: architecture
+name: Architecture
+applies_to: [system:project]
+requirements: [requirement:local_architecture]
+```
+
+Each requirement file must be referenced by a specification. The extractor resolves references
+into the existing nested canonical model and records the requirement/criterion's own file location.
+Scopes still inherit from the owning specification. IDs are independent of filenames. Duplicate
+identities, missing references and orphan requirements fail rather than silently disappearing.
+Do not maintain the same description/rationale in both frontmatter and Markdown body.
+
+Compatibility: existing `containers.yaml` (containers and flows), `entities.yaml`, `decisions.yaml`
+and embedded specification requirements remain readable, including through historical Git reads.
+Do not keep duplicate copies of a migrated record. `forge model migrate-layout` previews changes;
+apply with `--write --expected-digest DIGEST`. Migration verifies canonical model equality and
+backs up exact originals under `.forge/local/layout-migrations/`. It rejects conflicting
+output paths and stale input. Ambiguous requirement versions sharing one ID require explicit
+reconciliation rather than an automatic overwrite. Customer source/runtime files are untouched.
+`.forge/project.yaml` remains a compatibility project descriptor; initialization uses settings.
 
 Example crawler configuration:
 
@@ -51,7 +101,7 @@ The [example source](../examples/forge_workspace/src/knowledge.py) and [native t
 
 ## Markdown
 
-Specification and knowledge documents start with `---` YAML frontmatter, followed by another `---` line and the Markdown body. Frontmatter holds the appropriate Specification/Document fields, including nested requirements and criteria. The body supplies `content`; do not also put `content` in frontmatter. The project envelope supplies the contract version. Filenames do not determine IDs.
+Specification, requirement, decision and knowledge documents start with `---` YAML frontmatter, followed by another `---` line and the Markdown body. Specifications reference requirement IDs; requirement frontmatter contains its criteria. Bodies supply specification/document `content`, decision `description` or optional requirement `rationale`; never duplicate these authorities in frontmatter. The project envelope supplies the contract version. Filenames do not determine IDs.
 
 ## Generated snapshot
 
@@ -128,3 +178,33 @@ Entities may declare `category: business | technical`. The dashboard defaults to
 business entities (including uncategorized entities for compatibility); technical
 entities and standalone contracts remain available through the scope selector.
 Category is presentation metadata and never creates or removes relationships.
+
+## Canonical native script metadata
+
+Native test/deployment entrypoints are Code records beside their actual shell implementation,
+using the known, versioned `extensions.org.forge.script` namespace (`native_script` schema).
+Required fields are `schema_version: 1.0.0`, `operation: test|deploy`, `target`, `requires`,
+`arguments`, `effects` and `relates_to` references. The actual file must be
+`.forge/scripts/<operation>/<target>.sh`. Script folders need declared container source ownership
+and a shell `#` comment profile. Metadata never contains a second script body or generic command
+string. Context derives preferred forge test/deploy argv plus literal low-level Bash argv for the
+canonical path, with repository-root CWD. The CLI transparently replaces itself with the native
+script only on an explicit test/deploy request, preserving native streams and exit status.
+
+`relates_to` generates validated `script_for` model links to affected containers, components,
+flows or requirements. Compact context selects these source interfaces by relevant scope/task and
+returns prerequisites, arguments, effects, help and source locations. Extraction, graph queries
+and the viewer never execute a script. External agents/CI own invocation, permissions, reports and
+actual deployment state. The former execution contracts and operation manifests remain retired.
+
+### Conditional verification
+
+With verification enforcement enabled, conditional transitions require `condition_design`:
+ordered `predicates` (stable `id`, `description`), a Boolean `expression` using only predicate
+names and `and`/`or`/`not`, and optional case-specific `infeasible` declarations. Forge derives
+all truth vectors and their expected taken/not-taken outcome, requiring direct live
+`system.condition` mappings at `flow:ID/step:ID/branch:ID/case:f_t`. Cases follow declared
+predicate order; changes require mapping review. Decisions above eight predicates fail
+rather than degrade to pairwise sampling. Infeasible vectors retain reason, owner and
+review condition; duplicate, unknown and all-case exclusions are invalid. These checks
+cover modeled decisions only; source alignment and assertion adequacy need review.

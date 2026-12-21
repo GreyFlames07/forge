@@ -97,10 +97,50 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
 # @forge:code
 # id: verify_model_package
+# symbol: main
 # name: Verify Model Package
-# description: Verify the built model wheel from an isolated environment outside the checkout.
+# description: Verify the built model wheel from an isolated environment outside the
+#   checkout.
 # component: component:repository_release_tools
+# verification:
+#   required: []
+#   additional:
+#   - type: system.happy
+#     environment: live
+#   exceptions:
+#   - type: unit.happy
+#     reason: This record is a native verification harness. Its positive contract
+#       is executed against actual build artifacts and services; unit-level reimplementations
+#       would not establish that contract.
+#     owner: Forge maintainers
+#     review_condition: Reusable production logic is extracted from the verification
+#       harness.
+#   - type: unit.negative
+#     reason: This record is a native verification harness. Its positive contract
+#       is executed against actual build artifacts and services; unit-level reimplementations
+#       would not establish that contract.
+#     owner: Forge maintainers
+#     review_condition: Reusable production logic is extracted from the verification
+#       harness.
+# @forge:end
+# @forge:test_case
+# id: coverage_scripts_verify_model_package_main
+# name: verify_model_package.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: live
+#   profile: local_process
+# execution:
+#   target: model_package_system
+# covers:
+# - subject: code:verify_model_package
+#   types:
+#   - system.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: main
 # @forge:end

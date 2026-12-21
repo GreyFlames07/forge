@@ -1,0 +1,7 @@
+schema_version: 1.0.0
+entity:
+  id: local_project_binding
+  name: Local Project Binding
+  description: Local checkout model descriptor and identity.
+  owner: component:cli_project
+  category: technical

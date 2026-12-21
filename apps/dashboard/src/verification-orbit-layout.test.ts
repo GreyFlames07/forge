@@ -1,12 +1,25 @@
 import { expect, it } from 'vitest';
 import { layoutVerificationOrbit } from './verification-orbit-layout';
 import type { TraceGraph } from './verification-levels';
-
 // @forge:test_case
+// description: Keep peer containers inside one system boundary, place component branches outside
+//   on every side, and preserve orthogonal routes and nonoverlapping cards.
 // id: verification_orbit_layout
 // name: Verification orbit layout
-// description: Keep peer containers inside one system boundary, place component branches outside on every side, and preserve orthogonal routes and nonoverlapping cards.
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:layout_verification_orbit
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end
 it('bounds the container core and sends component trees outward without overlapping cards', () => {
   const nodes: TraceGraph['nodes'] = [], edges: TraceGraph['edges'] = [];

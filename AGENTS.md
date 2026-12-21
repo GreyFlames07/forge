@@ -5,16 +5,16 @@
 ## Repository layout
 
 - `packages/model/`: Forge model/extraction/validation.
-- `packages/cli/` and `skills/`: Forge CLI, runner and canonical agent skills.
+- `packages/cli/` and `skills/`: Forge architecture/model CLI and canonical agent skills.
 - `apps/dashboard/`: customer-hosted dashboard.
 - `apps/marketing/`: static GitHub Pages website and native installer distribution; retained commercial modules are inactive history.
 - `recipes/`: optional customer integration script/workflow templates.
-- `contracts/`: current execution interfaces and historical licensing contracts; model schemas stay in `packages/model/schemas/`.
+- `contracts/`: historical execution and licensing contracts; model schemas stay in `packages/model/schemas/`.
 - `deploy/`: Forge application deployment assets, separate from repository tooling in `scripts/`.
 - `legacy/`: previous implementation; preserve behaviour unless intentionally fixing it.
 - `docs/product-plan.md`: historical build plan; `.forge/knowledge/onboarding-readiness.md` defines current acceptance and `README.md` identifies the customer distribution.
 
-Customer project files use `.forge/`, including `.forge/scripts/`. Keep one source of truth for schemas and skills; bundle generated resources at build time.
+Customer model files use `.forge/`. Preserve existing customer scripts and runtime data. Model reads never execute project code; explicit test/deploy commands transparently hand off to canonical scripts. Keep one source of truth for schemas and skills; bundle generated resources at build time.
 
 Do not import legacy code into new runtime products. Extract reusable behaviour explicitly with tests. Agents maintain the model alongside code. Use isolated Forge workflow examples during development; Ostire is final customer acceptance only.
 
@@ -65,3 +65,13 @@ target for CLI journeys. Report missing infrastructure and substitutions explici
 - **Simplicity First**: Make every change as simple as possible. Impact minimal code.
 - **No Laziness**: Find root causes. No temporary fixes. Senior developer standards.
 - **Minimal Impact**: Changes should only touch what's necessary. Avoid introducing bugs.
+
+## Architecture product boundary
+
+Forge owns architecture, requirements and design. Do not restore factory dispatch, workers,
+monitoring, result ingestion or execution controls in the viewer. `forge check` validates the static model only.
+The local viewer is read-only. Authored test mappings are verification design, not runtime results.
+Project-owned `.forge/scripts/test|deploy/<target>.sh` wrappers remain supported native interfaces.
+External agents/CI invoke them through forge test/deploy; context only describes them. Test selection stays in
+`.forge/checks.yaml`, with no Forge operation manifest, runner variables or result ingestion.
+Retired source is preserved in `future-updates/factory/`, outside maintained runtime products.

@@ -86,10 +86,12 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
 # @forge:code
 # id: sync_skill_model_reference
 # name: Sync Skill Model Reference
-# description: Generate portable model authoring resources from canonical schemas and documentation.
+# description: Generate portable model authoring resources from canonical schemas
+#   and documentation.
 # component: component:repository_release_tools
+# verification:
+#   required: []
 # @forge:end

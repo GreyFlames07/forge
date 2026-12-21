@@ -46,6 +46,11 @@ class Result:
 # description: Represent findings and merged results; serialize deterministic snapshot
 #   1.1.0 envelopes.
 # component: component:model_engine
+# verification:
+#   required: []
+#   additional:
+#   - type: unit.property
+#     environment: isolated
 # @forge:end
 
 # @forge:entity_shape

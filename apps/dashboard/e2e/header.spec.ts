@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-const snapshot = { schema_version: '1.1.0', model: { system: { id: 'test', name: 'Test' }, entity: [{ id: 'note', name: 'Note' }] }, findings: [{ severity: 'warning', code: 'example', ref: 'entity:note', message: 'Example finding', source: '' }], links: [], locations: {}, sources: {}, source_errors: {}, freshness: {}, source: { repository: 'example', revision: '1234567890', tree_state: 'dirty' } };
+const snapshot = { schema_version: '1.1.0', model: { system: { id: 'test', name: 'Test', purpose: 'Inspect model records', boundary: 'Local test system' }, entity: [{ id: 'note', name: 'Note' }] }, findings: [{ severity: 'warning', code: 'example', ref: 'entity:note', message: 'Example finding', source: '' }], links: [], locations: {}, sources: {}, source_errors: {}, freshness: {}, source: { repository: 'example', revision: '1234567890', tree_state: 'dirty' } };
 test('header holds model information and view controls without a duplicate body toolbar', async ({ page }) => {
   await page.route('**/forge-model.json', (route) => route.fulfill({ json: snapshot }));
   await page.goto('/?page=Data');
@@ -14,7 +14,7 @@ test('header holds model information and view controls without a duplicate body 
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Supporting documents', exact: true }).click();
   await expect(page.getByRole('main', { name: 'Supporting documents page' }).getByRole('tablist')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.getByRole('button', { name: 'Architecture', exact: true }).click();
   await expect(header.getByRole('button', { name: 'Model information', exact: true })).toBeVisible();
 });
 test('header tools have focus-ring clearance and resize across pages', async ({ page }) => {
@@ -34,7 +34,7 @@ test('header tools have focus-ring clearance and resize across pages', async ({ 
   expect(spacing.bottom).toBeGreaterThanOrEqual(4);
   expect(spacing.padding).toBeGreaterThanOrEqual(4);
   const before = (await header.locator('.header-actions').boundingBox())!.width;
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.getByRole('button', { name: 'Architecture', exact: true }).click();
   await expect(header.getByRole('tablist')).toHaveCount(0);
   await expect.poll(async () => (await header.locator('.header-actions').boundingBox())!.width).toBeLessThan(before);
   const transition = await header.locator('.header-actions').evaluate(el => getComputedStyle(el).transitionDuration);
@@ -210,7 +210,6 @@ test('page-specific controls compress laterally before replacement and settle ba
     expect(Math.max(...frames.map(f=>f[1]))-Math.min(...frames.map(f=>f[1]))).toBeLessThan(1);
   }
 });
-
 // @forge:test_case
 // id: suite_apps_dashboard_e2e_header_spec_ts
 // name: header.spec verification

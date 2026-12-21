@@ -52,13 +52,24 @@ def test_annotation_in_python_string_is_not_extracted(project: Path) -> None:
 
 
 # @forge:test_case
+# description: Exercise no execution against the public model pipeline.
 # id: source_is_not_executed
 # name: Source Is Not Executed
-# description: Exercise no execution against the public model pipeline.
 # symbol: test_source_is_not_executed
 # verifies:
 # - criterion: criterion:no_execution
 #   description: Checks the stated contract with a concrete fixture or isolated repository.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: criterion:no_execution
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
 # @forge:end
 
 
@@ -67,6 +78,18 @@ def test_source_is_not_executed(project: Path) -> None:
     path = project / "src/knowledge.py"
     path.write_text(path.read_text() + '\nraise RuntimeError("must not execute")\n')
     assert not [f for f in crawl(project).findings if f.severity == "error"]
+
+
+def test_strict_verification_pinpoints_unmodeled_owned_source(project: Path) -> None:
+    """New runtime files cannot disappear from verification by omitting their annotations."""
+    (project / "src/unmapped.py").write_text("raise RuntimeError('never execute source')\n")
+    result = crawl(project, verification_strict=True)
+    assert any(
+        f.code == "verification_unmodeled_source"
+        and f.source == "src/unmapped.py"
+        and f.severity == "error"
+        for f in result.findings
+    )
 
 
 def test_missing_symbol_is_reported(project: Path) -> None:
@@ -79,13 +102,29 @@ def test_missing_symbol_is_reported(project: Path) -> None:
 
 
 # @forge:test_case
+# description: Exercise bounded paths against the public model pipeline.
 # id: symlink_source_cannot_escape_repository
 # name: Symlink Source Cannot Escape Repository
-# description: Exercise bounded paths against the public model pipeline.
 # symbol: test_symlink_source_cannot_escape_repository
 # verifies:
 # - criterion: criterion:bounded_paths
 #   description: Checks the stated contract with a concrete fixture or isolated repository.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:read_repository
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: criterion:bounded_paths
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
 # @forge:end
 
 
@@ -131,3 +170,63 @@ def test_unknown_frontmatter_field_fails(project: Path) -> None:
     path = project / ".forge/specifications/knowledge_access.md"
     path.write_text(path.read_text().replace("requirements:", "requiremnts:"))
     assert any(f.code == "input" for f in crawl(project).findings)
+
+
+def test_ignored_authored_drafts_remain_untouched(project: Path) -> None:
+    """Apply crawler exclusions consistently to authored drafts and source annotations."""
+    import yaml
+
+    config = project / ".forge/crawler.yaml"
+    value = yaml.safe_load(config.read_text())
+    value["ignore_patterns"].append(".forge/knowledge/private-draft.md")
+    config.write_text(yaml.safe_dump(value))
+    draft = project / ".forge/knowledge/private-draft.md"
+    content = "Unfinished customer-owned draft without model frontmatter.\n"
+    draft.write_text(content)
+    snapshot = crawl(project)
+    assert not [finding for finding in snapshot.findings if finding.severity == "error"]
+    assert any(
+        finding.source == ".forge/knowledge/private-draft.md" and finding.code == "excluded"
+        for finding in snapshot.findings
+    )
+    assert draft.read_text() == content
+
+
+# @forge:test_case
+# id: coverage_packages_model_tests_test_extraction_test_missing_symbol_is_reported
+# name: test_extraction.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:crawl_model
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_missing_symbol_is_reported
+# @forge:end
+# @forge:test_case
+# id: coverage_packages_model_tests_test_extraction_test_unknown_fro_3ce7ae68
+# name: test_extraction.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:extract_model
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_unknown_frontmatter_field_fails
+# @forge:end

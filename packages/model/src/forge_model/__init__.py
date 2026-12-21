@@ -14,11 +14,12 @@ __all__ = [
     "load_snapshot",
     "migrate_snapshot",
 ]
-
 # @forge:code
 # id: model_engine_init
 # name: Model Engine Init
-# description: Expose the package entry point and initialize its declared application or public
-#   API.
+# description: Expose the package entry point and initialize its declared application
+#   or public API.
 # component: component:model_engine
+# verification:
+#   required: []
 # @forge:end

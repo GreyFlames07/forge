@@ -154,11 +154,12 @@ export {
   DialogTitle,
   DialogTrigger,
 };
-
 // @forge:code
 // id: commercial_ui_primitives_dialog
 // name: Commercial Ui Primitives Dialog
 // description: Provide the shared dialog presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:commercial_ui_primitives
+// verification:
+//   required: []
 // @forge:end

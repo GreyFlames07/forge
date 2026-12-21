@@ -85,10 +85,8 @@ it('orders requirement groups consistently without alphabetizing authored steps 
   expect(graph.nodes.filter(item => item.id.startsWith('criterion:')).map(item => item.label)).toEqual(['Zulu criterion', 'Alpha criterion']);
   expect(model.steps(model.flows[0]).map(item => item.name)).toEqual(['Submit', 'Acknowledge']);
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_verification_levels_test_ts
-// name: verification-levels.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: resolves explicit flow expansions
 //   and ownership without inventing code coverage; honours requirement scope overrides and exact
@@ -96,8 +94,22 @@ it('orders requirement groups consistently without alphabetizing authored steps 
 //   full implementation ownership tree without inferring test coverage; uses singular and plural
 //   test counts in graph summaries; orders requirement groups consistently without alphabetizing
 //   authored steps or criteria.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_verification_levels_test_ts
+// name: verification-levels.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:derive_verification_levels
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end
 
 

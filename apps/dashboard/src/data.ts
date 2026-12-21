@@ -12,21 +12,7 @@ export interface Item {
   freshness: string;
   record: Record<string, unknown>;
 }
-export interface DeploymentRecord {
-  id: string;
-  environment: string;
-  target: string;
-  containers: string[];
-  action: "deploy" | "observe";
-  state: "running" | "succeeded" | "failed" | "observed";
-  started_at: string;
-  completed_at?: string;
-  source?: { revision: string | null; tree_state: string; working_tree_digest: string | null };
-  checks: { configuration?: Record<string, unknown>; fingerprint?: string; observer?: string; id?: string; expires_at?: string; duration_ms?: number; containers?: string[]; url: string; health: "healthy" | "unhealthy" | "unknown"; checked_at: string }[];
-}
 export interface Snapshot {
-  test_evidence?: {records: {test_case:string;native_id:string;message?:string|null;artifacts?:{name:string;url:string}[];status:"passed"|"failed"|"skipped"|"error";duration_ms:number|null;completed_at:string;run_id:string;environment:string|null;revision:string|null;current:boolean}[];rejected:number;unavailable:boolean};
-  deployment_evidence?: { records: DeploymentRecord[]; unavailable: boolean; rejected: number };
   schema_version: string;
   model: Record<string, unknown>;
   findings: {
@@ -67,13 +53,15 @@ function records(value: unknown): Record<string, unknown>[] {
     ? value.filter((v) => v && typeof v === "object")
     : [];
 }
-
 // @forge:code
 // id: project_dashboard_records
 // name: Project Dashboard Records
-// description: Display canonical snapshot records, declared hierarchy and engine-derived links without inventing evidence.
+// description: Display canonical snapshot records, declared hierarchy and engine-derived links without
+//   inventing evidence.
 // component: component:dashboard_workbench
 // symbol: projectRecords
+// verification:
+//   required: []
 // @forge:end
 export function projectRecords(snapshot: Snapshot): Item[] {
   if (!["1.0.0", "1.1.0"].includes(snapshot.schema_version))

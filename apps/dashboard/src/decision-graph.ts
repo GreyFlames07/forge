@@ -13,9 +13,12 @@ function recordKey(link: DecisionLink, side: "from" | "to") {
 // @forge:code
 // id: layout_decision_influences
 // name: Layout Decision Influences
-// description: Deduplicate current endpoint records and route declared decision edges with labels, parallel links and self loops.
+// description: Deduplicate current endpoint records and route declared decision edges with labels,
+//   parallel links and self loops.
 // component: component:dashboard_decisions_view
 // symbol: layoutDecisions
+// verification:
+//   required: []
 // @forge:end
 export function layoutDecisions(links: DecisionLink[]) {
   const records = new Map<string, InfluenceRecord>();

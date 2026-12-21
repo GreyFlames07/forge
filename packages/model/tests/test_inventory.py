@@ -9,13 +9,23 @@ from forge_model import compare, crawl
 
 
 # @forge:test_case
-# id: maintenance_repository_inventory
-# name: Complete repository inventory
 # description: Compare committed and working trees after out-of-root tooling additions,
 #   edits, deletion, rename and untracked changes; ignored runtime state stays excluded.
-# verifies:
-# - criterion: criterion:maintenance_changed_path_inventory
-#   description: Build and policy paths remain visible independently of annotation roots.
+# id: maintenance_repository_inventory
+# name: Complete repository inventory
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:inventory_repository_changes
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_unmodeled_paths_and_renames_are_visible
 # @forge:end
 def test_unmodeled_paths_and_renames_are_visible(repo: Path) -> None:
     (repo / "Makefile").write_text("check:\n\ttrue\n")
@@ -43,3 +53,47 @@ def test_unmodeled_symlink_is_hashed_without_reading_target(repo: Path, tmp_path
     before = crawl(repo).source["files"]["link"]
     outside.write_text("changed private contents")
     assert crawl(repo).source["files"]["link"] == before
+
+
+# @forge:test_case
+# id: coverage_packages_model_tests_test_inventory_test_unmodeled_sy_7fba12d4
+# name: test_inventory.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:inventory_repository_changes
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_unmodeled_symlink_is_hashed_without_reading_target
+# @forge:end
+
+
+# @forge:test_case
+# id: coverage_packages_model_tests_test_inventory
+# name: test_inventory.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies:
+# - criterion: criterion:repository_inventory
+#   description: Assert the stated acceptance behaviour through the implementation.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: criterion:repository_inventory
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# locator: file
+# @forge:end

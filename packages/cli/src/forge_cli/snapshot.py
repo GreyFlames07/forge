@@ -1,31 +1,21 @@
-"""Attach local execution evidence to the shared dashboard model."""
+"""Read the architecture model without execution or observation state."""
 
 from pathlib import Path
 from typing import Any
 
 from forge_model.dashboard import export_snapshot as export_model
-from forge_model.project_settings import project_record
-from forge_model.source import Repository
-
-from .deployment_evidence import deployment_evidence
-from .test_evidence import test_evidence
 
 
 # @forge:code
 # id: export_local_dashboard_snapshot
-# name: Export Local Dashboard Model
-# description: Read working files through the shared engine and attach local execution evidence.
+# name: Export local architecture model
+# description: Read current model/source files without accessing run stores, deployment
+#   evidence or execution services.
 # component: component:cli_dashboard
+# symbol: export_snapshot
+# verification:
+#   required: []
 # @forge:end
 def export_snapshot(root: Path) -> dict[str, Any]:
-    """Read current local files and private test/deployment evidence."""
-    snapshot = export_model(root)
-    return {
-        **snapshot,
-        "deployment_evidence": deployment_evidence(root),
-        "test_evidence": test_evidence(
-            root,
-            {"test_case:" + item["id"] for item in snapshot["model"].get("test_case", [])},
-            project_record(Repository(root))["repository_id"],
-        ),
-    }
+    """Return model records and bounded model-owned source previews."""
+    return export_model(root)

@@ -11,9 +11,12 @@ from forge_model.structure_preview import preview_json_schema
 # @forge:code
 # id: export_dashboard_model
 # name: Export Dashboard Snapshot
-# description: Crawl the configured repository and attach bounded source text from model locations.
+# description: Crawl the configured repository and attach bounded source text from
+#   model locations.
 # component: component:model_engine
 # symbol: export_snapshot
+# verification:
+#   required: []
 # @forge:end
 def export_snapshot(
     root: Path, history_limit: int = 20, annotation_cache: dict[str, Any] | None = None

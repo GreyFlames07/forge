@@ -18,11 +18,12 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
 }
 
 export { Input };
-
 // @forge:code
 // id: dashboard_ui_primitives_input
 // name: Dashboard Ui Primitives Input
 // description: Provide the shared input presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

@@ -32,14 +32,26 @@ it("filters status independently of record names and reasoning search", () => {
   expect(filterDecisions(links, "superseded", "")).toHaveLength(1);
   expect(filterDecisions(links, "all", "API")).toHaveLength(3);
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_decision_model_test_ts
-// name: decision-model.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: projects only authored endpoints
 //   and marks replacement relationships; keeps missing and self endpoints instead of dropping decisions;
 //   filters status independently of record names and reasoning search.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_decision_model_test_ts
+// name: decision-model.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:project_decision_influences
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

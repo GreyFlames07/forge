@@ -61,7 +61,6 @@ function Button({
 }
 
 export { Button, buttonVariants };
-
 // @forge:component
 // id: commercial_ui_primitives
 // name: Commercial Ui Primitives
@@ -69,12 +68,15 @@ export { Button, buttonVariants };
 // container: container:commercial_browser
 // responsibilities:
 // - Provide shared accessible form, dialog, selection and navigation presentation primitives.
+// verification:
+//   required: []
 // @forge:end
-
 // @forge:code
 // id: commercial_ui_primitives_button
 // name: Commercial Ui Primitives Button
 // description: Provide the shared button presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:commercial_ui_primitives
+// verification:
+//   required: []
 // @forge:end

@@ -1,27 +1,19 @@
 ---
 id: source_inventory
-name: Complete repository source inventory
+name: Architecture product source inventory
 kind: explanation
 relates_to:
 - system:forge_model
 ---
-# Source inventory
+# Current source inventory
 
-The product runtime has four containers declared in `.forge/containers.yaml`.
-The CLI and local server own `packages/cli/src/forge_cli`; the shared model library
-is in `packages/model/src/forge_model`. Development adapters in `apps/dashboard/server`
-proxy to that local server. The repository-owned audit adapter in
-`.forge/scripts/maintain` executes through the CLI's configured controller boundary. The dashboard browser uses `apps/dashboard/src`.
-Cloud dashboard sources are deferred under `future-updates/cloud-dashboard`.
-Commercial browser and API sources remain in `apps/marketing/src` and
-`apps/marketing/server`. Shared libraries are source dependencies, not separately
-deployed services.
+The local architecture CLI and read-only server own `packages/cli/src/forge_cli`,
+`packages/model/src/forge_model` and `apps/dashboard/server`. The local browser uses
+`apps/dashboard/src`; it requests only its local `forge-model.json`. No remote model source,
+hosted authentication, cloud worker, connector or results service is active.
 
-Build/release tools in `scripts`, dashboard build scripts, and marketing setup
-scripts are development tooling outside the product container model. Legacy V3
-remains archived. Tests, examples, generated references and assets are supporting
-sources; they do not establish additional runtime containers.
-
-`packages/model/tests/test_self_model.py` checks current supported runtime sources
-against extracted records. Use a fresh crawl for the authoritative inventory; a
-static file count is not maintained.
+The static public website owns `apps/marketing/src` and its static build helpers.
+Repository tooling in `scripts` verifies and packages the local product; it is not a
+customer execution API. Inactive commercial code and explicit crawler exclusions are historical.
+Factory source, tests and model records are preserved under `future-updates/factory`.
+The current crawl and source-coverage tests are authoritative; counts are not maintained here.

@@ -1,36 +1,43 @@
 ---
 name: forge-setup
-description: "Set up or attach a Forge project, configure agent skills and external prerequisites, and establish project-owned scripts for the CLI without overwriting existing work."
+description: "Initialize a Forge architecture model and install model-focused guidance without execution infrastructure."
 ---
 
 # forge-setup
 
-## Working contract
+Forge runs locally. Do not provision a hosted backend, account, connector or worker.
 
-Read [the interview and delivery contract](../forge/references/delivery.md) before substantive work and [the model contract](../forge/references/model.md) before authoring model records. Reuse established answers and authorisation; do not restart discovery at each handoff. Use the installed CLI help for version-specific syntax.
+Inspect the repository and existing `.forge` settings before setup. Use `forge init` and its
+dry-run mode to create missing model files and install guidance for the selected existing agent.
+Do not overwrite customer content or configure workers, factory runners, tickets or credentials.
+When asked to prepare native test/deployment entrypoints, follow
+[the direct script guide](../forge/references/native-scripts.md): wrap established native tools,
+model their ownership/relations and document explicit targets. Do not guess executable commands.
 
-## Purpose
+Use `forge doctor`, `forge check`, `forge model export` and `forge launch` to verify model access.
+Advanced queries and supported format migration use `forge-model`; inspect installed help.
+`forge update skills --dry-run` reports managed-file conflicts; preserve user modifications.
 
-Make a new or existing project usable with Forge. Read [CLI usage](../forge/references/cli.md) and [script authoring](../forge-devops/references/scripts.md) when wiring operations. Project-owned means files in the customer's repository, reviewable and runnable with their tooling, not provider logic embedded in Forge.
+An external factory may install and invoke Forge's CLI through its own supported setup mechanisms.
+That optional integration remains external configuration; do not make it a Forge scheduler,
+provider-account manager, sandbox host or mandatory dependency of the model.
 
-## Discovery and interview
+For verification setup, read [the verification contract](../forge/references/verification.md).
+Keep enabled obligations and full conditional coverage intact. Register real environment
+profiles and canonical preflight/test targets only from established commands. Validate model
+access without executing scripts implicitly; when live testing is authorized, invoke
+`forge test --environment PROFILE TARGET` and confirm unavailable services fail preflight.
+Do not replace missing live infrastructure with mocks or mark the model ready from static checks.
 
-Inspect Git status, `.forge/`, legacy `forge/`, agent discovery folders, package scripts, CI and existing deployment configuration. Establish the local repository, desired agents and execution targets from evidence. Ask only missing ownership, provider, spending or deployment choices; do not ask users for secrets in chat.
+## Read context progressively
 
-## Workflow
+Use `forge context --scope REF_OR_PATH --limit 12` to obtain a compact reading index;
+`--task "keywords"` discovers lexical candidates. Follow the relevant file/symbol pointers and
+reasons, then use `forge model show REF` for a full record when needed. Respect truncation,
+freshness and missing mappings; use native file search to fill coverage gaps. Avoid loading
+full exports or unrelated design documents as routine context.
 
-1. Check installed versions and `forge init --dry-run`. If competing/legacy roots exist, use model-maintain migration mode before initialisation. Preserve unrelated work.
-2. Run `forge init` for the local repository. Preserve existing `.forge/settings.json` and authored model records; do not register a remote project.
-3. Initialise missing resources and selected Codex/Claude skill discovery paths. Inspect managed-skill conflicts rather than overwriting custom edits. Account activation is separate from local setup.
-4. Configure provider access through existing official CLIs or credential systems when needed. Read-only checks first; explain missing prerequisites. Do not silently create cloud resources or grant permissions.
-5. Use `forge launch` to open the local dashboard.
-6. Reuse native scripts and test frameworks. Wire `.forge/scripts/test/<selector>.sh`, `deploy/<selector>.sh`, custom `<operation>/<selector>.sh` or `<name>.sh`. Test owns test design; devops owns infrastructure and deployment behaviour. Setup wires contracts, not fabricated passing example results.
-7. Run doctor, inspect operation lists, dry-run representative invocations and run an authorised safe smoke operation. Show exact unresolved checks and next command. An existing unmodelled codebase goes to hydrate; a new system design goes to architect.
-
-## Guardrails
-
-Commit the nonsecret project binding and authored configuration, not `.forge/local/`, tokens or run logs. Choose the target environment explicitly; scripts run locally and may invoke native provider tooling. `forge launch` serves the local dashboard on loopback. Never imply successful login means all integrations or subscription gates are ready.
-
-## Completion
-
-Report the delivered scope, changed artifacts, checks and observed evidence, model reconciliation or justified no-change, unresolved findings and the next concrete action. Distinguish implemented, tested locally, verified on infrastructure and not verified. Leave a resumable checkpoint when work remains; never equate a passing command with the whole outcome being complete.
+Author containers/entities/flows in individual YAML files and decisions/requirements in individual
+Markdown files. Specifications reference requirements; criteria remain with their requirement.
+Use the authoring guide for exact envelopes and ownership. Preserve old layouts until an explicit
+migration is authorized; never maintain duplicate old/new copies of the same record.

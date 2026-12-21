@@ -1,3 +1,4 @@
+import { DecisionLedger } from "./decision-ledger";
 import { loadSnapshot } from "./snapshot-provider";
 import { cachedModel, rememberModel } from "./model-cache";
 import { useEffect, useMemo, useState } from "react";
@@ -47,23 +48,28 @@ function InfluenceEdge(props: EdgeProps) {
 const nodeTypes = { decisionRecord: DecisionRecord };
 const edgeTypes = { influence: InfluenceEdge };
 const ready = () => {};
-
 // @forge:component
 // id: dashboard_decisions_view
 // name: Decisions Explorer
-// description: Read-only declared decision influences between model records, with a chart, matrix and source inspector.
+// description: Read-only declared decision influences between model records, with a chart, matrix
+//   and inline source context.
 // container: container:dashboard_browser
 // responsibilities:
-// - Present authored decision endpoints and reasoning without inferring runtime flows or transitive influence.
+// - Present authored decision endpoints and reasoning without inferring runtime flows or transitive
+//   influence.
 // - Distinguish active, superseded and unresolved references while preserving selection across views.
+// verification:
+//   required: []
 // @forge:end
 // @forge:code
 // id: render_decisions_explorer
 // name: Render Decisions Explorer
-// description: Inspect a readable selected decision, expand to the full chart or focus an
-//   endpoint, and retain selection through searchable chart and relationship matrix views.
+// description: Inspect a readable selected decision, expand to the full chart or focus an endpoint,
+//   and retain selection through a trace ledger, searchable chart and relationship matrix with inline context.
 // component: component:dashboard_decisions_view
 // symbol: DecisionsPage
+// verification:
+//   required: []
 // @forge:end
 export function DecisionsPage({ theme, headerActions }: { theme: "light" | "dark"; headerActions?: HTMLElement | null }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(cachedModel);
@@ -71,7 +77,7 @@ export function DecisionsPage({ theme, headerActions }: { theme: "light" | "dark
   const [loading, setLoading] = useState(() => !cachedModel());
   const [refresh, setRefresh] = useState(0);
   const [selection, select] = useURLValue("decision");
-  const [requestedView, setView] = useURLValue("decisionView", "diagram");
+  const [requestedView, setView] = useURLValue("decisionView", "ledger");
   const { view, phase } = useDataViewTransition(requestedView);
   const [status, setStatus] = useURLValue("decisionStatus", "active");
   const [search, setSearch] = useState("");
@@ -114,30 +120,9 @@ export function DecisionsPage({ theme, headerActions }: { theme: "light" | "dark
   const fromRefs = [...new Set(visible.map((link) => link.from))];
   const toRefs = [...new Set(visible.map((link) => link.to))];
   const label = (ref: string) => visible.find((link) => link.from === ref)?.source?.name ?? visible.find((link) => link.to === ref)?.target?.name ?? ref;
-  const refreshButton = <Button variant="outline" disabled={loading} onClick={() => setRefresh((value) => value + 1)}><RefreshCw  />{error ? "Retry" : "Refresh model"}</Button>;
-  const toolbar = <div className="flex shrink-0 items-center gap-2">{snapshot && <>
-        {selected ? <ModelEvidence compact snapshot={snapshot} item={selected.item} relatedRefs={[selected.item.id, selected.from, selected.to]} /> : <span className="mr-auto text-sm text-muted-foreground">{links.length} decisions</span>}
-        <div data-header-tools className="flex items-center gap-2"><Select value={status} onValueChange={(value) => { setStatus(value); select(""); setEndpoint(null); setFocusRef(null); }}><SelectTrigger data-header-control="decision-status" aria-label="Decision status" className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="superseded">Superseded</SelectItem><SelectItem value="all">All decisions</SelectItem></SelectContent></Select>
-        <Tabs data-header-control="decision-view" value={requestedView} onValueChange={setView}><TabsList aria-label="Decision view" className="data-view-toggle" data-view={requestedView === "matrix" ? "table" : "diagram"}><TabsTrigger value="diagram">Chart</TabsTrigger><TabsTrigger value="matrix">Matrix</TabsTrigger></TabsList></Tabs></div>
-      </>}{refreshButton}</div>;
-  return <section aria-label="Decisions explorer" className="context-view min-w-0 space-y-4">
-    {headerActions ? createPortal(toolbar, headerActions) : toolbar}
-    {error && <Alert variant="destructive"><AlertDescription>{error}{snapshot && " Showing the last loaded snapshot."}</AlertDescription></Alert>}
-    {!snapshot ? <p role="status">{loading ? "Loading decisions…" : "No model loaded."}</p> : <>
+  const refreshButton = <Button variant="outline" className="max-sm:w-9 max-sm:p-0" aria-label={error ? "Retry" : "Refresh model"} disabled={loading} onClick={() => setRefresh((value) => value + 1)}><RefreshCw /><span className="hidden sm:inline">{error ? "Retry" : "Refresh model"}</span></Button>;
+  const decisionDetails = snapshot ? <section aria-label="Decision details" data-endpoint={endpoint ? "true" : undefined} className="decision-inline-details space-y-4" key={`${selected?.item.id}:${endpoint?.id}`}>
 
-      <div className="context-frame grid min-w-0 overflow-hidden rounded-md border lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex min-w-0 flex-col">
-          <div className="flex shrink-0 flex-wrap items-center gap-3 border-b p-3"><Input aria-label="Search decisions" placeholder="Search decisions or records…" value={search} onChange={(event) => { setSearch(event.target.value); setEndpoint(null); setFocusRef(null); }} className="min-w-40 max-w-xs flex-1" />{view !== 'matrix' && <><Button variant="outline" size="sm" onClick={()=>{setChartScope(focusRef || chartScope !== 'all' ? 'all' : 'selected');setFocusRef(null);}}>{focusRef || chartScope !== 'all' ? 'Show all' : 'Selected decision'}</Button><Button variant="outline" size="sm" disabled={!endpoint} onClick={() => {setChartScope('all');setFocusRef(endpoint?.id ?? null);}}>Focus record</Button></>}<span className="ml-auto text-xs text-muted-foreground">{view === "matrix" ? visible.length : graphLinks.length} of {links.length}</span></div>
-          <div className="data-view-panel flex min-h-0 flex-1 flex-col" data-phase={phase}>
-          {!visible.length ? <p role="status" className="p-6 text-sm text-muted-foreground">{links.length ? "No decisions match these filters." : "No decisions documented in this model."}</p> : view === "matrix" ? <div className="min-h-0 overflow-auto"><Table aria-label="Decision influence matrix">
-            <TableHeader><TableRow><TableHead className="sticky left-0 z-10 min-w-44 bg-background">From / To →</TableHead>{toRefs.map((ref) => <TableHead key={ref} className="min-w-48 whitespace-normal" title={ref}>{label(ref)}</TableHead>)}</TableRow></TableHeader>
-            <TableBody>{fromRefs.map((from) => <TableRow key={from}><TableHead scope="row" title={from} className="sticky left-0 z-10 bg-background whitespace-normal">{label(from)}</TableHead>{toRefs.map((to) => <TableCell key={to} className="align-top"><div className="flex flex-col items-start gap-2">{visible.filter((link) => link.from === from && link.to === to).map((link) => <Button key={link.item.id} variant={selected?.item.id === link.item.id ? "secondary" : "ghost"} aria-pressed={selected?.item.id === link.item.id} className="h-auto max-w-64 whitespace-normal text-left text-xs" onClick={() => inspect(link)}>{link.item.name}{link.supersededBy.length ? " (superseded)" : ""}</Button>)}</div></TableCell>)}</TableRow>)}</TableBody>
-          </Table></div> : <div aria-label="Decision chart" className="c1-canvas min-h-[360px] min-w-0 flex-1 overflow-hidden"><ReactFlowProvider><ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} colorMode={theme} proOptions={{ hideAttribution: true }} minZoom={.001} maxZoom={1.8} nodesDraggable={false} nodesConnectable={false} nodesFocusable={false} elementsSelectable={false} deleteKeyCode={null} zoomOnDoubleClick={false} onEdgeClick={(_, edge) => { const link = visible.find((entry) => entry.item.id === edge.data?.decision); if (link) inspect(link); }}>
-            <FitContext bounds={bounds} minZoom={.7} frameKey={graphLinks.map((link) => link.item.id).join("|")} onReady={ready} /><ViewControls bounds={bounds} />
-          </ReactFlow></ReactFlowProvider></div>}
-          </div>
-        </div>
-        <aside aria-label="Decision details" className="min-w-0 space-y-5 overflow-y-auto border-t p-5 lg:border-t-0 lg:border-l" key={`${selected?.item.id}:${endpoint?.id}`}>
           {selected ? endpoint ? <>
             <Button variant="ghost" className="h-auto p-0 text-xs" onClick={() => setEndpoint(null)}>← Back to decision</Button>
             <div className="space-y-2"><h2 className="text-base font-medium">{endpoint.name}</h2><Badge variant="outline">{endpoint.kind}</Badge></div>
@@ -152,9 +137,36 @@ export function DecisionsPage({ theme, headerActions }: { theme: "light" | "dark
             <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{selected.item.description || "No reasoning documented."}</p>
             {selected.supersededBy.length > 0 && <div className="space-y-2 border-t pt-4"><h3 className="text-sm">Replaced by</h3>{selected.supersededBy.map((replacement) => <Button key={replacement.id} variant="link" className="h-auto whitespace-normal p-0 text-left" onClick={() => { setStatus("all"); setSearch(""); select(replacement.id); }}>{replacement.name}</Button>)}</div>}
             <p className="text-xs text-muted-foreground">{selected.item.freshness}</p>
+            {selected.item.file && <p className="break-all font-mono text-xs text-muted-foreground">{selected.item.file}{selected.item.line ? `:${selected.item.line}` : ""}</p>}
+            <dl className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">{["updated_at", "reviewed_at", "reviewed_revision"].filter(key => typeof selected.item.record[key] === "string").map(key => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd className="break-all">{String(selected.item.record[key])}</dd></div>)}</dl>
             <ModelEvidence snapshot={snapshot} item={selected.item} relatedRefs={[selected.item.id, selected.from, selected.to]} sourceOnly sourceLabel="View source" />
           </> : <p className="text-sm text-muted-foreground">No decision selected.</p>}
-        </aside>
+
+  </section> : null;
+  const toolbar = <div className="flex shrink-0 items-center gap-2">{snapshot && <>
+        {selected ? <ModelEvidence compact snapshot={snapshot} item={selected.item} relatedRefs={[selected.item.id, selected.from, selected.to]} /> : <span className="mr-auto text-sm text-muted-foreground">{links.length} decisions</span>}
+        <div data-header-tools className="flex items-center gap-2"><Select value={status} onValueChange={(value) => { setStatus(value); select(""); setEndpoint(null); setFocusRef(null); }}><SelectTrigger data-header-control="decision-status" aria-label="Decision status" className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="superseded">Superseded</SelectItem><SelectItem value="all">All decisions</SelectItem></SelectContent></Select>
+        <Tabs data-header-control="decision-view" value={requestedView} onValueChange={setView}><TabsList aria-label="Decision view" className="h-9" style={{ minWidth: "max-content" }}><TabsTrigger value="ledger">Ledger</TabsTrigger><TabsTrigger value="diagram">Chart</TabsTrigger><TabsTrigger value="matrix">Matrix</TabsTrigger></TabsList></Tabs></div>
+      </>}{refreshButton}</div>;
+  return <section aria-label="Decisions explorer" className="context-view decisions-view min-w-0 space-y-4">
+    {headerActions ? createPortal(toolbar, headerActions) : toolbar}
+    {error && <Alert variant="destructive"><AlertDescription>{error}{snapshot && " Showing the last loaded snapshot."}</AlertDescription></Alert>}
+    {!snapshot ? <p role="status">{loading ? "Loading decisions…" : "No model loaded."}</p> : <>
+
+      <div className="context-frame decision-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-sm border">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex shrink-0 flex-wrap items-center gap-3 border-b p-3"><Input aria-label="Search decisions" placeholder="Search decisions or records…" value={search} onChange={(event) => { setSearch(event.target.value); setEndpoint(null); setFocusRef(null); }} className="min-w-40 max-w-xs flex-1" />{view === 'diagram' && <><Button variant="outline" size="sm" onClick={()=>{setChartScope(focusRef || chartScope !== 'all' ? 'all' : 'selected');setFocusRef(null);}}>{focusRef || chartScope !== 'all' ? 'Show all' : 'Selected decision'}</Button><Button variant="outline" size="sm" disabled={!endpoint} onClick={() => {setChartScope('all');setFocusRef(endpoint?.id ?? null);}}>Focus record</Button></>}<div className="sm:hidden"><Select value={status} onValueChange={value => { setStatus(value); select(""); setEndpoint(null); }}><SelectTrigger aria-label="Filter decision status" className="w-36"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="superseded">Superseded</SelectItem><SelectItem value="all">All decisions</SelectItem></SelectContent></Select></div><span className="ml-auto text-xs text-muted-foreground">{view === "diagram" ? graphLinks.length : visible.length} of {links.length}</span></div>
+          <div className="data-view-panel flex min-h-0 flex-1 flex-col" data-phase={phase}>
+          {!visible.length ? <p role="status" className="p-6 text-sm text-muted-foreground">{links.length ? "No decisions match these filters." : "No decisions documented in this model."}</p> : view === "ledger" ? <DecisionLedger links={visible} selected={selected} inspect={inspect} details={decisionDetails}/> : view === "matrix" ? <div className="min-h-0 overflow-auto"><Table aria-label="Decision influence matrix">
+            <TableHeader><TableRow><TableHead className="sticky left-0 z-10 min-w-44 bg-background">From / To →</TableHead>{toRefs.map((ref) => <TableHead key={ref} className="min-w-48 whitespace-normal" title={ref}>{label(ref)}</TableHead>)}</TableRow></TableHeader>
+            <TableBody>{fromRefs.map((from) => <TableRow key={from}><TableHead scope="row" title={from} className="sticky left-0 z-10 bg-background whitespace-normal">{label(from)}</TableHead>{toRefs.map((to) => <TableCell key={to} className="align-top"><div className="flex flex-col items-start gap-2">{visible.filter((link) => link.from === from && link.to === to).map((link) => <Button key={link.item.id} variant={selected?.item.id === link.item.id ? "secondary" : "ghost"} aria-pressed={selected?.item.id === link.item.id} className="h-auto max-w-64 whitespace-normal text-left text-xs" onClick={() => inspect(link)}>{link.item.name}{link.supersededBy.length ? " (superseded)" : ""}</Button>)}</div></TableCell>)}</TableRow>)}</TableBody>
+          </Table></div> : <div aria-label="Decision chart" className="c1-canvas min-h-[360px] min-w-0 flex-1 overflow-hidden"><ReactFlowProvider><ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} colorMode={theme} proOptions={{ hideAttribution: true }} minZoom={.001} maxZoom={1.8} nodesDraggable={false} nodesConnectable={false} nodesFocusable={false} elementsSelectable={false} deleteKeyCode={null} zoomOnDoubleClick={false} onEdgeClick={(_, edge) => { const link = visible.find((entry) => entry.item.id === edge.data?.decision); if (link) inspect(link); }}>
+            <FitContext bounds={bounds} minZoom={.7} frameKey={graphLinks.map((link) => link.item.id).join("|")} onReady={ready} /><ViewControls bounds={bounds} />
+          </ReactFlow></ReactFlowProvider></div>}
+          </div>
+        </div>
+        {view !== "ledger" && selected && <div className="decision-inline-panel shrink-0 overflow-auto border-t p-5">{decisionDetails}</div>}
+
       </div>
     </>}
   </section>;

@@ -27,13 +27,30 @@ def cli(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 # @forge:test_case
+# description: Confirm bidirectional query paths expose authored relationship explanations.
 # id: trace_explains_paths
 # name: Trace Explains Paths
-# description: Confirm bidirectional query paths expose authored relationship explanations.
 # symbol: test_trace_roundtrip_explains_decision_and_test_paths
 # verifies:
 # - criterion: criterion:model_queries
-#   description: Follow requirement to code through a decision, and criterion to its tests.
+#   description: Follow requirement to code through a decision, and criterion to its
+#     tests.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:trace_model
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: criterion:model_queries
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
 # @forge:end
 def test_trace_roundtrip_explains_decision_and_test_paths(repo: Path) -> None:
     result = crawl(repo)
@@ -142,13 +159,24 @@ def test_update_preview_then_write_preserves_semantics(repo: Path, ref: str) -> 
 
 
 # @forge:test_case
+# description: Persist an exact-revision review with a rationale for no change.
 # id: explicit_model_review
 # name: Explicit Model Review
-# description: Persist an exact-revision review with a rationale for no change.
 # symbol: test_no_change_review_acknowledges_exact_revision
 # verifies:
 # - criterion: criterion:model_maintenance
 #   description: Confirm explicit review survives committing its metadata.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: criterion:model_maintenance
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
 # @forge:end
 def test_no_change_review_acknowledges_exact_revision(repo: Path) -> None:
     preview = maintain(
@@ -193,13 +221,29 @@ def test_maintenance_rejects_stale_digest_and_dirty_reviews(repo: Path) -> None:
 
 
 # @forge:test_case
+# description: Preserve authored data and links while upgrading snapshot format.
 # id: migrate_snapshot_without_loss
 # name: Migrate Snapshot Without Loss
-# description: Preserve authored data and links while upgrading snapshot format.
 # symbol: test_migration_preserves_authored_data_and_does_not_invent_file_hashes
 # verifies:
 # - criterion: criterion:snapshot_compatibility
 #   description: Upgrade 1.0 snapshots with null fingerprints and reject unknown versions.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:migrate_model_snapshot
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: criterion:snapshot_compatibility
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
 # @forge:end
 def test_migration_preserves_authored_data_and_does_not_invent_file_hashes(repo: Path) -> None:
     original = crawl(repo).to_dict()
@@ -362,3 +406,119 @@ def test_snapshot_cannot_hide_dependencies_with_a_stale_link_index(
     path.write_text(json.dumps(value))
     with pytest.raises(ModelInputError, match="relationships"):
         load_snapshot(path)
+
+
+# @forge:test_case
+# id: coverage_packages_model_tests_test_queries_test_revision_compa_2b8bd289
+# name: test_queries.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:compare_model
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_revision_comparison_does_not_checkout_or_ignore_dirty_changes
+# @forge:end
+# @forge:test_case
+# id: coverage_packages_model_tests_test_queries_test_comparison_rej_1835c780
+# name: test_queries.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:compare_model
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_comparison_rejects_other_repository
+# @forge:end
+# @forge:test_case
+# id: coverage_packages_model_tests_test_queries_test_unknown_trace_is_actionable
+# name: test_queries.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:trace_model
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_unknown_trace_is_actionable
+# @forge:end
+# @forge:test_case
+# id: coverage_packages_model_tests_test_queries_test_update_preview_8b5e3f09
+# name: test_queries.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:maintain_model
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_update_preview_then_write_preserves_semantics
+# @forge:end
+# @forge:test_case
+# id: coverage_packages_model_tests_test_queries_test_maintenance_re_6f9d768a
+# name: test_queries.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:maintain_model
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_maintenance_rejects_stale_digest_and_dirty_reviews
+# @forge:end
+# @forge:test_case
+# id: coverage_packages_model_tests_test_queries_test_snapshot_canno_4d1daf24
+# name: test_queries.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:migrate_model_snapshot
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_snapshot_cannot_hide_dependencies_with_a_stale_link_index
+# @forge:end

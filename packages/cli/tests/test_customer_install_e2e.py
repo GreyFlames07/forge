@@ -104,21 +104,53 @@ def patch_release(wheels: Path, output: Path) -> Path:
 
 
 # @forge:test_case
+# description: Serve the actual built static Pages website and a release-asset redirect
+#   fixture on loopback, copy its command in Chromium and execute without Python or
+#   uv on PATH. Initialize a durable project, open its packaged dashboard, upgrade
+#   a real runtime to a controlled next-version wheel, reject corrupt/mismatched releases
+#   and active-process removal, uninstall and reinstall while retaining project skills,
+#   shell edits and user state.
 # id: customer_install_connected_journey
 # name: Customer Install Connected Journey
-# description: Serve the actual built static Pages website and a release-asset redirect fixture
-#   on loopback,
-#   copy its command in Chromium and execute without Python or uv on PATH. Initialize a
-#   durable project, open its packaged dashboard, upgrade a real runtime to a controlled
-#   next-version wheel, reject corrupt/mismatched releases and active-process removal,
-#   uninstall and reinstall while retaining project skills, shell edits and user state.
 # verifies:
-# - criterion: criterion:github_pages_installation
-#   description: Run the static project-subpath installer and follow signed
-#     release-asset redirects.
 # - criterion: criterion:customer_install_lifecycle
-#   description: A connected browser, HTTP and packaged CLI journey verifies install,
-#     failed-upgrade recovery and data-preserving uninstall.
+#   description: Assert the stated acceptance behaviour through the implementation.
+# - criterion: criterion:github_pages_installation
+#   description: Assert the stated acceptance behaviour through the implementation.
+# environment:
+#   mode: live
+#   profile: local_distribution
+# execution:
+#   target: install
+# covers:
+# - subject: code:commercial_site_main
+#   types:
+#   - system.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: flow:install_open_source_forge
+#   types:
+#   - system.happy
+#   - system.negative
+#   - system.persisted_outcome
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: criterion:customer_install_lifecycle
+#   types:
+#   - system.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: criterion:github_pages_installation
+#   types:
+#   - system.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: code:build_customer_runtime
+#   types:
+#   - system.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_customer_installs_upgrades_and_uninstalls_from_the_website
 # @forge:end
 def test_customer_installs_upgrades_and_uninstalls_from_the_website(tmp_path: Path) -> None:
     artifacts = Path(os.environ["FORGE_INSTALL_ARTIFACTS"])

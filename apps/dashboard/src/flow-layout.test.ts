@@ -115,16 +115,28 @@ describe("flow routing", () => {
     }
   });
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_flow_layout_test_ts
-// name: flow-layout.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: centres badges halfway along both
 //   straight and multi-turn arrows; keeps centred badges clear of other badges, arrows and cards;
 //   keeps unrelated rows and routing channels compact; expands both axes and allocates distinct
 //   ports for dense repeated handoffs; routes across rows and columns without entering cards or
 //   sharing line segments.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_flow_layout_test_ts
+// name: flow-layout.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:layout_container_flow
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

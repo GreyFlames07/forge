@@ -23,7 +23,7 @@ test('traces requirements to authored tests and keeps controls inside the viewpo
   await expect(page.getByText('No execution result linked to this test case.')).toHaveCount(0);
   await tableView(page, 'Test cases');
   await expect(page.getByRole('columnheader', { name: 'Criteria linked' })).toBeVisible();
-  await expect(page.getByRole('tablist', {name: 'Validation view'}).getByRole('tab')).toHaveCount(2);
+  await expect(page.getByRole('tablist', {name: 'Validation view'}).getByRole('tab')).toHaveCount(3);
   await page.reload();
   await expect(page.getByRole('tab', {name: 'Table', exact: true})).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('combobox', {name: 'Table view', exact: true})).toContainText('Test cases');
@@ -52,7 +52,7 @@ test('slides through verification levels while retaining flow context', async ({
   model.model.specification[0].applies_to = ['system:demo'];
   model.model.specification[0].requirements[0].applies_to = ['flow:read/step:request'];
   await page.route('**/forge-model.json', route => route.fulfill({ json: model }));
-  await page.goto('/?page=Testing+%26+validation&validationRequirement=requirement:isolation');
+  await page.goto('/?page=Testing+%26+validation&validationView=map&validationRequirement=requirement:isolation');
   const levels = page.getByRole('navigation', { name: 'Verification levels' });
   const inspector = page.getByRole('complementary', { name: 'Verification details' });
   await expect(levels.getByRole('button', { name: 'Acceptance criteria', exact: true })).toHaveAttribute('aria-current', 'step');
@@ -122,7 +122,7 @@ test('slides through verification levels while retaining flow context', async ({
 
 test('navigates complete requirement, criterion and test details', async ({page}) => {
   await page.route('**/forge-model.json', route => route.fulfill({json: snapshot}));
-  await page.goto('/?page=Testing+%26+validation&validation=requirement:isolation');
+  await page.goto('/?page=Testing+%26+validation&validationView=map&validation=requirement:isolation');
   const details = page.getByRole('complementary', {name: 'Verification details'});
   await expect(details.getByText('Protect tenant records.', {exact:true})).toBeVisible();
   await details.getByRole('button', {name: 'Deny foreign records.', exact:true}).click();
@@ -151,7 +151,7 @@ test('refits the complete flow after switching from a manually zoomed viewport',
     })),
   });
   await page.route('**/forge-model.json', route => route.fulfill({json: model}));
-  await page.goto('/?page=Testing+%26+validation&validationLevel=1&validationFlow=flow:short');
+  await page.goto('/?page=Testing+%26+validation&validationView=map&validationLevel=1&validationFlow=flow:short');
   const canvas = page.getByRole('region', {name: 'E2E flows verification', exact: true});
   await canvas.getByRole('button', {name: 'Zoom in', exact: true}).click();
   await page.getByRole('combobox', {name: 'E2E flow', exact: true}).click();
@@ -165,7 +165,6 @@ test('refits the complete flow after switching from a manually zoomed viewport',
     });
   })).toBe(true);
 });
-
 // @forge:test_case
 // id: suite_apps_dashboard_e2e_testing_spec_ts
 // name: testing.spec verification

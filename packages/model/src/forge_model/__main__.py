@@ -16,6 +16,8 @@ from .source import ModelInputError, Repository
 # description: Expose extraction as a read-only command with optional generated output.
 # component: component:model_engine
 # symbol: main
+# verification:
+#   required: []
 # @forge:end
 
 
@@ -42,9 +44,14 @@ def main() -> int:
         "--write", action="store_true", help="Write generated .forge/local artifacts"
     )
     parser.add_argument("--history-limit", type=int, default=100)
+    parser.add_argument(
+        "--verification",
+        action="store_true",
+        help="Require verification declarations and baseline test coverage",
+    )
     args = parser.parse_args(arguments)
     try:
-        result = crawl(args.root, args.history_limit)
+        result = crawl(args.root, args.history_limit, verification_strict=args.verification)
         if args.write:
             repository = Repository(args.root)
             local = repository.safe_path(".forge/local")

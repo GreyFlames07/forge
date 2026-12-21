@@ -12,7 +12,7 @@ help:
 	@echo "make legacy-check    - verify the archived package"
 	@echo "make marketing-dev / marketing-check - static public website"
 	@echo "make model-install / model-check - product model schemas, extraction and validation"
-	@echo "make cli-install / cli-check - Forge command-line workbench and runner"
+	@echo "make cli-install / cli-check - Forge architecture and model CLI"
 	@echo "make product-check - all product checks from .forge/checks.yaml (not legacy)"
 
 .PHONY: product-check
@@ -68,9 +68,9 @@ model-lint:
 	$(MODEL_BIN)/ruff check packages/model/src packages/model/tests scripts/verify_model_package.py
 	$(MODEL_BIN)/ruff format --check packages/model/src packages/model/tests scripts/verify_model_package.py
 model-typecheck:
-	$(MODEL_BIN)/mypy --config-file packages/model/pyproject.toml packages/model/src
+	$(MODEL_PYTHON) -m mypy --config-file packages/model/pyproject.toml packages/model/src
 model-test:
-	$(MODEL_BIN)/pytest packages/model/tests examples/forge_workspace/tests examples/model_evolution/tests -q
+	$(MODEL_PYTHON) -m pytest packages/model/tests examples/forge_workspace/tests examples/model_evolution/tests -q
 model-build:
 	$(MODEL_PYTHON) -m build packages/model
 model-smoke:
@@ -91,16 +91,16 @@ cli-install:
 cli-lint:
 	$(CLI_PYTHON) scripts/sync_skill_cli_reference.py --check
 	$(CLI_PYTHON) scripts/sync_skill_model_reference.py --check
-	$(CLI_BIN)/ruff check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/sync_skill_model_reference.py
-	$(CLI_BIN)/ruff format --check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/sync_skill_model_reference.py
+	$(CLI_BIN)/ruff check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/verify_customer_install.py scripts/sync_skill_model_reference.py
+	$(CLI_BIN)/ruff format --check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/verify_customer_install.py scripts/sync_skill_model_reference.py
 	$(CLI_BIN)/ruff check --config packages/cli/pyproject.toml scripts/prepare_release.py scripts/build_customer_release.py scripts/fetch_pages_release.py
 	$(CLI_BIN)/ruff format --check --config packages/cli/pyproject.toml scripts/prepare_release.py scripts/build_customer_release.py scripts/fetch_pages_release.py
 cli-typecheck:
-	MYPYPATH=packages/model/src $(CLI_BIN)/mypy --config-file packages/cli/pyproject.toml packages/cli/src
+	MYPYPATH=packages/model/src $(CLI_PYTHON) -m mypy --config-file packages/cli/pyproject.toml packages/cli/src
 cli-assets:
 	FORGE_MODEL_PYTHON="$(abspath $(CLI_PYTHON))" npm --prefix apps/dashboard run build
 cli-test: cli-assets
-	$(CLI_BIN)/pytest packages/cli/tests -q
+	$(CLI_PYTHON) -m pytest packages/cli/tests -q
 cli-build: cli-assets
 	$(CLI_PYTHON) -m build packages/model
 	$(CLI_PYTHON) -m build packages/cli
@@ -121,4 +121,4 @@ cli-coverage: cli-assets
 
 .PHONY: cli-smoke
 cli-smoke: cli-assets
-	$(CLI_BIN)/pytest packages/cli/tests/test_smoke_workflows.py packages/cli/tests/test_malformed_commands.py -q
+	$(CLI_PYTHON) -m pytest packages/cli/tests/test_smoke_workflows.py packages/cli/tests/test_malformed_commands.py -q

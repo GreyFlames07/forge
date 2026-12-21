@@ -21,13 +21,25 @@ it("clears old arrows before expansion and reveals only the latest flow after ra
   act(() => vi.advanceTimersByTime(560));
   expect(result.current).toEqual([]);
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_use_flow_transition_test_ts
-// name: use-flow-transition.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: clears old arrows before expansion
 //   and reveals only the latest flow after rapid switching.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_use_flow_transition_test_ts
+// name: use-flow-transition.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:transition_flow_connections
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

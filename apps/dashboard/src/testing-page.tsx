@@ -1,6 +1,4 @@
-import { TestResultsPage } from './test-results-page';
-import { VerificationExecutionContext } from './verification-mode';
-import { TestControls } from './test-controls';
+import { VerificationMappings } from "./verification-mappings";
 import { VerificationTable } from "./verification-table";
 import { VerificationExplorer } from "./verification-explorer";
 import { loadSnapshot } from "./snapshot-provider";
@@ -20,15 +18,17 @@ import { projectRecords, type Snapshot } from "./data";
 import { ModelEvidence } from "./model-evidence";
 import { useURLValue } from "./url-state";
 import { verificationLinks } from "./testing-model";
-
 // @forge:component
 // id: dashboard_testing_view
 // name: Testing and Validation View
 // container: container:dashboard_browser
-// description: Separate test design and traceability from execution outcomes and diagnostics.
+// description: Inspect requirements and authored verification design without execution results.
 // responsibilities:
-// - Browse requirements, acceptance criteria, flow steps, implementation ownership and test verification mappings.
-// - Distinguish declared test mappings from unavailable execution evidence.
+// - Browse requirements, acceptance criteria, flow steps, implementation ownership and test verification
+//   mappings.
+// - Inspect declared test mappings without collecting execution evidence.
+// verification:
+//   required: []
 // @forge:end
 // @forge:code
 // id: render_testing_validation
@@ -36,23 +36,25 @@ import { verificationLinks } from "./testing-model";
 // component: component:dashboard_testing_view
 // description: Inspect verification traceability and gaps from the canonical model snapshot.
 // symbol: TestingPage
+// verification:
+//   required: []
 // @forge:end
-export function TestingPage({ headerActions, resultsView = false, onNavigate }: { headerActions?: HTMLElement | null; resultsView?: boolean; onNavigate?: (page: string) => void }) {
+export function TestingPage({ headerActions, mode = "testing" }: { headerActions?: HTMLElement | null; mode?: "requirements" | "testing" }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(cachedModel);
   const [loading, setLoading] = useState(() => !cachedModel());
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [requestedView, setView] = useURLValue("validationView", "map", true);
+  const [requestedView, setView] = useURLValue(mode === "requirements" ? "requirementsView" : "validationView", mode === "requirements" ? "requirements" : "mappings", true);
   const [lastTableView, setLastTableView] = useURLValue("validationTable", "requirements");
   const [, setLevel] = useURLValue("validationLevel", "0");
   const [, setFlow] = useURLValue("validationFlow");
   const [, setLocalFlow] = useURLValue("validationLocalFlow");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [selection, select] = useURLValue("validation", "", true);
+  const [selection, select] = useURLValue(mode === "requirements" ? "requirement" : "validation", "", true);
   const tableView = ["requirements", "tests", "flows", "units"].includes(lastTableView) ? lastTableView : "requirements";
-  const view = requestedView === "table" ? tableView : ["map", "requirements", "tests", "flows", "units"].includes(requestedView) ? requestedView : "map";
+  const view = mode === "requirements" ? "requirements" : requestedView === "table" ? tableView : ["mappings", "map", "requirements", "tests", "flows", "units"].includes(requestedView) ? requestedView : "mappings";
   useEffect(() => {
     if (!refresh && cachedModel()) { setSnapshot(cachedModel()); setLoading(false); return; }
     const controller = new AbortController();
@@ -87,8 +89,8 @@ export function TestingPage({ headerActions, resultsView = false, onNavigate }: 
   }, [view, selection]);
   const changeView = (next: string) => {
     const value = next === "table" ? tableView : next;
-    if (value !== "map") setLastTableView(value);
-    else if (view !== "map") setLastTableView(view);
+    if (!["map", "mappings"].includes(value)) setLastTableView(value);
+    else if (!["map", "mappings"].includes(view)) setLastTableView(view);
     if (value === 'map' && selection && selected) {
       if (['Requirement','Criterion'].includes(selected.kind)) setLevel('0');
       else if (['Code','Component','Container'].includes(selected.kind)) setLevel('3');
@@ -104,22 +106,21 @@ export function TestingPage({ headerActions, resultsView = false, onNavigate }: 
         }
       }
     }
-    setView(value === 'map' ? 'map' : 'table'); setFilter('all'); setSearch('');
+    setView(["map", "mappings"].includes(value) ? value : "table"); setFilter('all'); setSearch('');
   };
   const toolbar = <div className="flex shrink-0 items-center gap-2">
-    {!resultsView && snapshot && (selected ?? model?.records[0]) && <ModelEvidence compact snapshot={snapshot} item={(selected ?? model!.records[0])!} relatedRefs={selected ? [selected.id, ...selected.links] : []} />}
-    {!resultsView && <div data-header-tools><Tabs data-header-control="validation-view" value={view === "map" ? "map" : "table"} onValueChange={changeView}>
-      <TabsList aria-label="Validation view"><TabsTrigger value="map">Graph</TabsTrigger><TabsTrigger value="table">Table</TabsTrigger></TabsList>
+    {snapshot && (selected ?? model?.records[0]) && <ModelEvidence compact snapshot={snapshot} item={(selected ?? model!.records[0])!} relatedRefs={selected ? [selected.id, ...selected.links] : []} />}
+    {mode === "testing" && <div data-header-tools><Tabs data-header-control="validation-view" value={view === "mappings" ? "mappings" : view === "map" ? "map" : "table"} onValueChange={changeView}>
+      <TabsList aria-label="Validation view"><TabsTrigger value="mappings">Mappings</TabsTrigger><TabsTrigger value="map">Graph</TabsTrigger><TabsTrigger value="table">Table</TabsTrigger></TabsList>
     </Tabs></div>}
-    {resultsView && <TestControls onComplete={()=>setRefresh(value=>value+1)}/>}
-    <Button variant="outline" disabled={loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw />{error ? "Retry" : resultsView ? "Refresh results" : "Refresh model"}</Button>
+    <Button variant="outline" disabled={loading} onClick={() => setRefresh(value => value + 1)}><RefreshCw />{error ? "Retry" : "Refresh model"}</Button>
   </div>;
   return <section className="context-view min-w-0" aria-label="Testing and validation explorer">
     {headerActions ? createPortal(toolbar, headerActions) : toolbar}
 
-    {resultsView ? <>{snapshot && <><TestResultsPage snapshot={snapshot} openDesign={id => { select(id); setLastTableView("tests"); setView("table"); onNavigate?.("Testing & validation"); }}/></>}{!snapshot && <p role="status">{loading ? "Loading test results…" : error || "No results available."}</p>}{error && snapshot && <p role="alert">{error} Showing saved results.</p>}</> : <VerificationExecutionContext.Provider value={false}>
-    {view === "map" && <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-3 text-xs text-muted-foreground"><p>Authored mappings · inspect execution evidence in Test results.</p><Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={()=>changeView('table')}>Browse requirements in a table</Button></div>}
-    {view !== "map" && <div className="flex shrink-0 items-center gap-3 py-2">
+
+    {view === "map" && <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-3 text-xs text-muted-foreground"><p>Authored requirements and verification design.</p><Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={()=>changeView('table')}>Browse requirements in a table</Button></div>}
+    {mode === "testing" && !["map", "mappings"].includes(view) && <div className="flex shrink-0 items-center gap-3 py-2">
       <span id="verification-table-view-label" className="text-sm text-muted-foreground">Table view</span>
       <Select value={view} onValueChange={changeView}>
         <SelectTrigger aria-labelledby="verification-table-view-label" className="w-48"><SelectValue /></SelectTrigger>
@@ -133,7 +134,7 @@ export function TestingPage({ headerActions, resultsView = false, onNavigate }: 
     </div>}
     {error && <Alert variant="destructive"><AlertDescription>{error}{snapshot && " Showing the last loaded snapshot."}</AlertDescription></Alert>}
     {!model || !snapshot ? <p role="status">{loading ? "Loading verification model…" : "No model loaded."}</p> :
-      view === "map" ? <VerificationExplorer snapshot={snapshot} /> : view === "flows" || view === "units" ? <VerificationTable key={view} snapshot={snapshot} mode={view}/> : <div className="context-frame grid min-h-0 flex-1 overflow-hidden rounded-sm border lg:grid-cols-[minmax(0,1fr)_360px]">
+      view === "mappings" ? <VerificationMappings snapshot={snapshot} /> : view === "map" ? <VerificationExplorer snapshot={snapshot} /> : view === "flows" || view === "units" ? <VerificationTable key={view} snapshot={snapshot} mode={view}/> : <div className="context-frame grid min-h-0 flex-1 overflow-hidden rounded-sm border lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-h-0 min-w-0 flex-col">
           <div className="flex flex-wrap items-center gap-3 border-b p-3">
             <div className="relative min-w-40 flex-1"><Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Search verification" placeholder={view === "tests" ? "Search test cases…" : "Search requirements and criteria…"} className="pl-9" value={search} onChange={event => setSearch(event.target.value)} /></div>
@@ -157,6 +158,6 @@ export function TestingPage({ headerActions, resultsView = false, onNavigate }: 
           {selected ? <VerificationRecordDetails item={selected} model={model} snapshot={snapshot} inspect={inspect}/> : <p className="text-muted-foreground">{selection ? "This record is not available in the current snapshot." : "Select a record to inspect its verification."}</p>}
         </aside>
       </div>}
-    </VerificationExecutionContext.Provider>}
+
   </section>;
 }

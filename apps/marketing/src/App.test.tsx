@@ -500,7 +500,7 @@ describe("marketing journeys", () => {
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     expect(
       screen.getByRole("group", {
-        name: "Forge connects requirements, architecture, decisions, agents, code, tests, run history and deployments",
+        name: "Forge connects requirements, architecture, decisions, source code and verification design",
       }),
     ).toBeVisible();
   });
@@ -539,9 +539,7 @@ describe("marketing journeys", () => {
         screen.getByRole("button", { name: "Copy Installation Steps" }),
       ).toBeEnabled(),
     );
-    expect(
-      screen.getByText(/automatic checks for configured environments/i),
-    ).toBeVisible();
+    expect(screen.getByText(/Native tools own reports/i)).toBeVisible();
     const panels = screen.getAllByRole("tabpanel", { hidden: true });
     expect(
       screen.queryByRole("tab", { name: "Self-Hosted" }),
@@ -635,10 +633,8 @@ describe("marketing journeys", () => {
     );
   });
 });
-
 // @forge:test_case
-// id: suite_apps_marketing_src_app_test_tsx
-// name: App.test verification
+// component: component:commercial_site
 // description: 'Render components or call browser helpers with mocked account/provider responses
 //   and assert user-visible state and request behavior. Authored cases: displays fetched AUD amounts
 //   for each billing interval; shows an unavailable state rather than a placeholder price on failure;
@@ -654,6 +650,31 @@ describe("marketing journeys", () => {
 //   is unconfigured; keeps installation panels mounted and copies only the selected method; opens
 //   mobile navigation and closes it on route change; does not treat an unauthenticated workspace
 //   as an account; discloses unavailable support delivery and draft legal boundaries.'
-// component: component:commercial_site
+// id: suite_apps_marketing_src_app_test_tsx
+// name: App.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: marketing_unit
+// covers:
+// - subject: code:route_commercial_site
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:render_model_guide
+//   types:
+//   - unit.happy
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:navigate_commercial_pages
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end

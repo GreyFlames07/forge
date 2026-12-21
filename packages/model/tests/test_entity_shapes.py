@@ -15,8 +15,8 @@ EXAMPLE = Path(__file__).resolve().parents[3] / "examples/forge_workspace"
 # @forge:test_case
 # id: entity_canonical_shapes
 # name: Entity canonical shapes
-# description: Extract source-owned entity shapes, reject conflicting definitions and
-#   validate entity references while retaining legacy models.
+# description: Extract source-owned entity shapes, reject conflicting definitions
+#   and validate entity references while retaining legacy models.
 # verifies: []
 # @forge:end
 def test_shape_references_and_duplicate_fields() -> None:

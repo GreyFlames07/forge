@@ -1,12 +1,14 @@
 import { useLayoutEffect, useRef } from 'react';
 
 type Box = {left: number; top: number; width: number; height: number};
-
 // @forge:code
 // id: morph_dashboard_pages
 // name: Morph dashboard pages
 // component: component:dashboard_workbench
-// description: Move incoming page panels from their previous layout positions without fading persistent chrome; cancel interrupted motion and respect reduced motion.
+// description: Move incoming page panels from their previous layout positions without fading persistent
+//   chrome; cancel interrupted motion and respect reduced motion.
+// verification:
+//   required: []
 // @forge:end
 export function usePageMorph(page: string) {
   const root = useRef<HTMLElement>(null);

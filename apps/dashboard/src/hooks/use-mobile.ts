@@ -19,10 +19,11 @@ export function useIsMobile() {
 
   return !!isMobile;
 }
-
 // @forge:code
 // id: detect_mobile_viewport
 // name: Detect Mobile Viewport
 // description: Subscribe to the mobile media query and expose responsive sidebar state.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

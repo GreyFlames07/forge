@@ -1,4 +1,4 @@
-/** Static Pages files plus a local Release-asset redirect fixture; no application API. */
+/** Live local deployment of the built static site and native artifacts; no application API. */
 import express from "express";
 import { resolve, join } from "node:path";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
@@ -19,13 +19,13 @@ const server = app.listen(0, "127.0.0.1", () => {
     requireArchives: true,
   });
   app.use("/forge", express.static(site));
-  // GitHub asset downloads redirect to signed URLs. This exercises that HTTP handoff locally.
+  // Exercise an actual artifact redirect. Signed public HTTPS is checked separately.
   app.get("/releases/latest/download/:file", (req, res) =>
     res.redirect(
       302,
       "/release-assets/" +
         encodeURIComponent(req.params.file) +
-        "?signature=local-fixture",
+        "?download=1",
     ),
   );
   app.use("/release-assets", express.static(process.argv[2]));

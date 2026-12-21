@@ -173,11 +173,25 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
 # @forge:code
 # id: build_customer_runtime
 # name: Build Customer Runtime
-# description: Build a native relocatable Python runtime with the verified CLI/model wheels,
-#   dependencies, dashboard and canonical resources, rejecting external archive links.
+# description: Build a native relocatable Python runtime with the verified CLI/model
+#   wheels, dependencies, dashboard and canonical resources, rejecting external archive
+#   links.
 # component: component:repository_release_tools
+# verification:
+#   required: []
+#   exceptions:
+#   - type: unit.happy
+#     reason: The native build orchestrates a managed interpreter, wheels and platform
+#       archive. Positive behaviour is established by the actual build/install journey;
+#       isolated tests exercise invalid release inputs without manufacturing a fake
+#       runtime.
+#     owner: Forge maintainers
+#     review_condition: Pure artifact-planning logic is separated from the native
+#       build.
+#   additional:
+#   - type: system.happy
+#     environment: live
 # @forge:end

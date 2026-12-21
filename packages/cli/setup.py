@@ -12,15 +12,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def bundle(destination: Path) -> None:
     """Copy canonical resources or reuse resources already included in an sdist."""
-    if not (ROOT / "contracts/execution/operations.schema.json").exists():
+    if not (ROOT / "skills/forge/SKILL.md").exists():
         return
     sources = {
         "skills": ROOT / "skills",
-        "contracts": ROOT / "contracts",
         "dashboard": ROOT / "apps/dashboard/dist",
-        "templates": ROOT / "packages/cli/templates",
-        "worker": ROOT / "deploy/worker",
     }
+    if destination.exists():
+        shutil.rmtree(destination)
     for name, source in sources.items():
         if not source.is_dir() or (name == "dashboard" and not (source / "index.html").exists()):
             raise RuntimeError(f"Build canonical resource first: {source}")
@@ -36,6 +35,9 @@ class Build(build_py):
     """Generate bundled resources only in the build output tree."""
 
     def run(self) -> None:
+        target = Path(self.build_lib) / "forge_cli"
+        if target.exists():
+            shutil.rmtree(target)
         super().run()
         bundle(Path(self.build_lib) / "forge_cli/resources")
         # Retain commercial clients in source history, never in the public runtime.

@@ -9,16 +9,25 @@ from jsonschema import Draft202012Validator
 from forge_model.schema import load_schema, schema_errors
 
 SAMPLES = json.loads((Path(__file__).parent / "fixtures/schema-valid.json").read_text())
-
-
 # @forge:test_case
+# description: Exercise schema integrity against the public model pipeline.
 # id: schema_is_valid_and_every_definition_has_fixture
 # name: Schema Is Valid And Every Definition Has Fixture
-# description: Exercise schema integrity against the public model pipeline.
 # symbol: test_schema_is_valid_and_every_definition_has_fixture
 # verifies:
 # - criterion: criterion:schema_integrity
 #   description: Checks the stated contract with a concrete fixture or isolated repository.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: criterion:schema_integrity
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
 # @forge:end
 
 
@@ -101,3 +110,43 @@ def test_optional_deployment_monitoring_contract() -> None:
     sample["monitoring"]["checks"][0]["stale_after_seconds"] = 0
     assert schema_errors(sample, "deployment")
     assert schema_errors({"environment": "local"}, "deployment") == []
+
+
+# @forge:test_case
+# id: coverage_packages_model_tests_test_schemas_test_valid_definition
+# name: test_schemas.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:validate_record_schema
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_valid_definition
+# @forge:end
+# @forge:test_case
+# id: coverage_packages_model_tests_test_schemas_test_null_is_not_an_5d5a3492
+# name: test_schemas.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:validate_record_schema
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_null_is_not_an_omitted_definition
+# @forge:end

@@ -17,10 +17,6 @@ concurrency:
   group: forge-release-${{ inputs.tag }}
   cancel-in-progress: false
 jobs:
-  verify-cloud:
-    uses: ./.github/workflows/cloud.yml
-    with:
-      ref: ${{ inputs.tag }}
   verify-macos:
     runs-on: macos-latest
     strategy:
@@ -43,24 +39,6 @@ jobs:
       - run: make cli-install
       - run: npm --prefix apps/dashboard ci
       - run: make cli-check
-      - name: Retain failed maintenance fixture evidence
-        if: failure()
-        run: |
-          python - <<'PY'
-          import shutil, tempfile
-          from pathlib import Path
-          root = Path(tempfile.gettempdir()) / 'pytest-of-runner'
-          for case in root.glob('pytest-*/test_*'):
-              if any(name in case.name for name in ['public_command_recovers', 'connected_candidate']):
-                  shutil.copytree(case, Path('maintenance-failures') / case.parent.name / case.name, symlinks=True, dirs_exist_ok=True)
-          PY
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: failure()
-        with:
-          name: maintenance-failures-${{ matrix.python-version }}
-          path: maintenance-failures/
-          include-hidden-files: true
-          if-no-files-found: ignore
   verify-and-package:
     needs: verify-macos
     runs-on: ubuntu-latest
@@ -128,9 +106,7 @@ jobs:
       - run: npm --prefix apps/marketing ci
       - run: npm --prefix apps/marketing exec -- playwright install --with-deps chromium
       - name: Verify native website install, upgrade and uninstall
-        run: |
-          mkdir -p .forge/local
-          packages/cli/.venv/bin/forge test --install --json > .forge/local/native-install-result.json
+        run: packages/cli/.venv/bin/python scripts/verify_customer_install.py --output .forge/local/native-install
       - name: Collect the verified original release
         env:
           RELEASE_TAG: ${{ inputs.tag }}
@@ -139,9 +115,7 @@ jobs:
           packages/cli/.venv/bin/python - <<'PY'
           import json, os, shutil
           from pathlib import Path
-          run = json.loads(Path('.forge/local/native-install-result.json').read_text())
-          assert run['state'] == 'succeeded', run['state']
-          root = Path('.forge/local/runs') / run['id'] / 'release'
+          root = Path('.forge/local/native-install/release')
           manifest = root / (os.environ['RELEASE_PLATFORM'] + '.txt')
           assert manifest.read_text().splitlines()[0] == os.environ['RELEASE_TAG'].removeprefix('v')
           shutil.copytree(root, Path('dist/native-release'))
@@ -156,13 +130,12 @@ jobs:
         with:
           name: forge-native-evidence-${{ matrix.platform }}
           path: |
-            .forge/local/native-install-result.json
-            .forge/local/runs/
+            .forge/local/native-install/
           if-no-files-found: ignore
 
   publish-native:
     if: inputs.publish
-    needs: [verify-and-package, native-customer-install, verify-cloud]
+    needs: [verify-and-package, native-customer-install]
     runs-on: ubuntu-latest
     environment: forge-release
     permissions:

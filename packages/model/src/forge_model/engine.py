@@ -16,11 +16,26 @@ from .validation import entries, live_entries, validate_model
 # @forge:component
 # id: model_engine
 # name: Model engine
-# description: Extract and validate repository-owned documentation without executing customer code.
+# description: Extract and validate repository-owned documentation without executing
+#   customer code.
 # container: container:workbench_cli
 # responsibilities:
-#   - Compile source annotations and authored documents into versioned model data.
-#   - Preserve unknown extensions and derive navigation without duplicate authored links.
+# - Compile source annotations and authored documents into versioned model data.
+# - Preserve unknown extensions and derive navigation without duplicate authored links.
+# verification:
+#   required: []
+# interfaces:
+# - id: snapshot_exchange
+#   name: Canonical snapshot exchange
+#   kind: serialized_model
+#   entrypoint: forge_model.crawl / forge_model.snapshots.load_snapshot
+#   description: Produce schema-valid snapshots for local tools and refuse incompatible
+#     serialized versions.
+#   inputs: []
+#   outputs:
+#   - entity:model_snapshot
+#   verification:
+#     required: []
 # @forge:end
 
 
@@ -137,15 +152,19 @@ def apply_update_freshness(result: Result, dependencies: dict[str, set[str]]) ->
 # @forge:code
 # id: crawl_model
 # name: Crawl model
-# description: Read source, validate its model and resolve historical relationships from Git.
+# description: Read source, validate its model and resolve historical relationships
+#   from Git.
 # component: component:model_engine
 # symbol: crawl
+# verification:
+#   required: []
 # @forge:end
 def crawl(
     root: Path,
     history_limit: int = 100,
     revision: str | None = None,
     annotation_cache: dict[str, Any] | None = None,
+    verification_strict: bool = False,
 ) -> Result:
     """Extract and validate a repository, with bounded read-only history resolution.
 
@@ -165,7 +184,7 @@ def crawl(
         raise ModelInputError(f"Unknown Git revision: {revision}")
     if revision:
         repository = Repository(root, sha)
-    result = extract(repository, annotation_cache)
+    result = extract(repository, annotation_cache, verification_strict)
     dirty = (
         ""
         if revision
@@ -212,7 +231,7 @@ def crawl(
                 }
         return None
 
-    validated = validate_model(result.model, resolve)
+    validated = validate_model(result.model, resolve, verification_strict, repository)
     result.findings.extend(validated.findings)
     result.links = validated.links
     result.history = validated.history
@@ -289,7 +308,10 @@ def crawl(
             f.ref,
             f.message,
             f.severity,
-            f.source or result.locations.get(f.ref, {}).get("file", ""),
+            f.source
+            or result.locations.get(f.ref, result.locations.get(f.ref.split("/")[0], {})).get(
+                "file", ""
+            ),
         )
         for f in result.findings
     ]
@@ -339,6 +361,12 @@ def crawl(
 #   - code:read_model_project_settings
 #   next:
 #   - step: extract
+#   verification:
+#     required:
+#     - type: system.happy
+#       environment: live
+#     - type: system.negative
+#       environment: live
 # - id: extract
 #   name: Extract
 #   description: Parse bounded central YAML, Markdown and configured comment blocks.
@@ -349,6 +377,12 @@ def crawl(
 #   - code:extract_model
 #   next:
 #   - step: validate
+#   verification:
+#     required:
+#     - type: system.happy
+#       environment: live
+#     - type: system.negative
+#       environment: live
 # - id: validate
 #   name: Validate
 #   description: Check record shapes, ownership, references and flow topology; preserve
@@ -362,14 +396,78 @@ def crawl(
 #   - code:validate_flow
 #   next:
 #   - step: emit
+#   verification:
+#     required:
+#     - type: system.happy
+#       environment: live
+#     - type: system.negative
+#       environment: live
 # - id: emit
 #   name: Emit
-#   description: Return deterministic model envelope with locations, findings and
-#     source provenance.
+#   description: Return deterministic model envelope with locations, findings and source
+#     provenance.
 #   performs: component:model_engine
 #   inputs: []
 #   outputs: []
 #   code:
 #   - code:serialize_model_result
 #   next: []
+#   verification:
+#     required:
+#     - type: system.happy
+#       environment: live
+#     - type: system.negative
+#       environment: live
+# verification:
+#   required:
+#   - type: system.happy
+#     environment: live
+#   - type: system.negative
+#     environment: live
+#   - type: system.persisted_outcome
+#     environment: live
+#   - type: system.critical_path
+#     environment: live
+#   - type: system.pairwise
+#     environment: live
+#   - type: data.correctness
+#     environment: live
+#   - type: security.allowed
+#     environment: live
+#   - type: security.denied
+#     environment: live
+#   - type: security.cross_tenant
+#     environment: live
+#   - type: security.zap
+#     environment: live
+#   - type: resilience.retry
+#     environment: live
+#   - type: resilience.recovery
+#     environment: live
+#   - type: operational.synthetic
+#     environment: live
+#   - type: operational.canary
+#     environment: live
+#   exceptions:
+#   - type: security.cross_tenant
+#     reason: Forge has no accounts, tenants or shared hosted model storage; each local
+#       process serves one user-configured repository.
+#     owner: Forge maintainers
+#     review_condition: Introduce authentication, shared hosting or multiple tenant data
+#       boundaries.
+#   - type: security.zap
+#     reason: This flow is a local filesystem/CLI compilation path with no HTTP application
+#       surface; HTTP scanner coverage belongs to viewer and distribution flows.
+#     owner: Forge maintainers
+#     review_condition: Add an HTTP endpoint or remote connector to model compilation.
+#   - type: operational.synthetic
+#     reason: This is a user-invoked local tool with no continuously deployed service or
+#       production endpoint to monitor.
+#     owner: Forge maintainers
+#     review_condition: Introduce a continuously running deployment or externally reachable
+#       service.
+#   - type: operational.canary
+#     reason: This local-only flow has no staged traffic routing or production rollout target.
+#     owner: Forge maintainers
+#     review_condition: Introduce a deployed service with canary rollout traffic.
 # @forge:end

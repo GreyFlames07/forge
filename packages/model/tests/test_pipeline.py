@@ -18,13 +18,34 @@ def model() -> dict:
 
 
 # @forge:test_case
+# description: Exercise trace integrity against the public model pipeline.
 # id: example_extracts_traceability_without_errors
 # name: Example Extracts Traceability Without Errors
-# description: Exercise trace integrity against the public model pipeline.
 # symbol: test_example_extracts_traceability_without_errors
 # verifies:
 # - criterion: criterion:trace_integrity
 #   description: Checks the stated contract with a concrete fixture or isolated repository.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:crawl_model
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: code:extract_model
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: criterion:trace_integrity
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
 # @forge:end
 
 
@@ -73,3 +94,24 @@ def test_scope_override_does_not_merge(model: dict) -> None:
         if e["from"] == "requirement:project_isolation" and e["relation"] == "applies_to"
     ]
     assert [e["to"] for e in edges] == ["component:knowledge_repository"]
+
+
+# @forge:test_case
+# id: coverage_packages_model_tests_test_pipeline_test_duplicate_ide_eb56b2ac
+# name: test_pipeline.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:validate_relationships
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_duplicate_identity_is_rejected
+# @forge:end

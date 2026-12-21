@@ -140,11 +140,12 @@ export {
   SheetTitle,
   SheetDescription,
 };
-
 // @forge:code
 // id: dashboard_ui_primitives_sheet
 // name: Dashboard Ui Primitives Sheet
 // description: Provide the shared sheet presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

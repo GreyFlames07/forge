@@ -13,11 +13,12 @@ function PopoverContent({ className, align = "center", sideOffset = 4, ...props 
   </PopoverPrimitive.Portal>;
 }
 export { Popover, PopoverTrigger, PopoverContent };
-
 // @forge:code
 // id: dashboard_ui_primitives_popover
 // name: Dashboard Ui Primitives Popover
 // description: Provide the shared popover presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

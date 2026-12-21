@@ -195,8 +195,7 @@ def test_multiple_tests_one_criterion_and_one_test_multiple_criteria(model: dict
 
 
 # @forge:test_case
-# id: suite_packages_model_tests_test_semantics_py
-# name: test_semantics verification
+# component: component:model_engine
 # description: 'Build isolated model fixtures, extract or validate them and assert
 #   model/diagnostic behavior. Authored cases: invalid fixture; nested parallel join
 #   is valid; duplicate join rejected; branch entry from outside rejected; conditional
@@ -204,6 +203,45 @@ def test_multiple_tests_one_criterion_and_one_test_multiple_criteria(model: dict
 #   moves to replacement spec; retired requirement cannot keep active test; scope
 #   inherits and rejects empty; extensions are preserved without invented edges; multiple
 #   tests one criterion and one test multiple criteria.'
-# component: component:model_engine
+# id: suite_packages_model_tests_test_semantics_py
+# name: test_semantics verification
 # verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:validate_relationships
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: code:validate_flow
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_nested_parallel_join_is_valid
+# @forge:end
+
+
+# @forge:test_case
+# id: coverage_packages_model_tests_test_semantics_test_duplicate_join_rejected
+# name: test_semantics.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:validate_flow
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_duplicate_join_rejected
 # @forge:end

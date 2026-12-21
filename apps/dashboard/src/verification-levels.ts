@@ -5,13 +5,15 @@ export const verificationLevels = ['Acceptance criteria', 'E2E flows', 'Componen
 export interface TraceNode { id: string; label: string; detail: string; ref: string }
 export interface TraceEdge { source: string; target: string; label?: string; verification?: boolean }
 export interface TraceGraph { nodes: TraceNode[]; edges: TraceEdge[] }
-
 // @forge:code
 // id: derive_verification_levels
 // name: Derive Verification Levels
 // component: component:dashboard_testing_view
-// description: Resolve scoped criteria and explicit tests, flow expansions and code ownership for a four-level verification drill-down.
+// description: Resolve scoped criteria and explicit tests, flow expansions and code ownership for
+//   a four-level verification drill-down.
 // symbol: verificationLevelsModel
+// verification:
+//   required: []
 // @forge:end
 export function verificationLevelsModel(snapshot: Snapshot) {
   const model = testingModel(snapshot);

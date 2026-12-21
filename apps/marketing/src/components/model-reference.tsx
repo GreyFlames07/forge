@@ -31,11 +31,11 @@ const architecture = [
     text: "A system defines the software’s purpose, boundary, users and external dependencies.",
     example: "Forge Workspace",
     detail:
-      "Forge agents read project knowledge and maintain architecture context. Account pairing is an illustrative external boundary in this reduced example.",
+      "Agents read project knowledge and maintain architecture context. The identity provider is an illustrative dependency of this example application.",
     records: [
       ["Actor", "Project member"],
       ["External system", "Identity provider"],
-      ["Boundary", "Forge Workspacelication and its owned services"],
+      ["Boundary", "Forge Workspace and its owned services"],
     ],
     home: ".forge/system.yaml",
   },
@@ -52,7 +52,7 @@ const architecture = [
       ["Technology", "Python local helpers"],
       ["Source root", "examples/forge_workspace/src/"],
     ],
-    home: ".forge/containers.yaml",
+    home: ".forge/containers/<id>.yaml",
   },
   {
     id: "component",
@@ -886,11 +886,11 @@ const fileDetails: ReferenceItem[] = [
     name: "Central model",
     action: "Describe the system",
     icon: Boxes,
-    text: "Central records define system context, containers, container flows, entities, specifications, decisions and supporting documents. They live in .forge/.",
+    text: "Central records live in .forge/. Each container, cross-container flow and entity has its own YAML file. Each requirement and decision has its own Markdown file. System context stays in system.yaml.",
     rows: [
       [
         "Example files",
-        ".forge/system.yaml, .forge/containers.yaml, .forge/entities.yaml, .forge/decisions.yaml",
+        ".forge/system.yaml, .forge/containers/<id>.yaml, .forge/entities/<id>.yaml, .forge/decisions/<id>.md",
       ],
       [
         "Edit when",
@@ -903,9 +903,12 @@ const fileDetails: ReferenceItem[] = [
     name: "Specifications",
     action: "State the required behavior",
     icon: FileText,
-    text: "A specification file contains requirements and acceptance criteria in YAML frontmatter. Its Markdown body explains them. Knowledge access defines project isolation.",
+    text: "A specification file groups requirement references and shared design prose. Each requirement has its own Markdown file, with acceptance criteria in frontmatter and optional rationale in the body.",
     rows: [
-      ["Example file", ".forge/specifications/knowledge_access.md"],
+      [
+        "Example files",
+        ".forge/specifications/knowledge_access.md and .forge/requirements/project_isolation.md",
+      ],
       ["Edit when", "The behavior or acceptance conditions change."],
       [
         "Connects to",
@@ -1006,11 +1009,12 @@ const reviewDetails: ReferenceItem[] = [
     ],
   },
 ];
-
 // @forge:code
 // id: render_model_reference
 // name: Render Model Reference
 // description: Present canonical model concepts and illustrative record/flow details in expandable
 //   panels.
 // component: component:commercial_model_guide
+// verification:
+//   required: []
 // @forge:end

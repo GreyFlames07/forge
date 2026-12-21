@@ -1,42 +1,22 @@
 schema_version: 1.0.0
 system:
   id: forge_model
-  name: Forge Workbench
-  purpose: Maintain project documentation and operations as an open-source workbench without accounts or subscriptions.
-  boundary: Model engine, CLI, customer-owned dashboard and static public website. GitHub Pages and Releases host
-    public product files; no active Forge account or commercial service is required.
+  name: Forge
+  purpose: Make architecture, requirements and design understandable through a source-backed
+    model.
+  boundary: Local-only architecture CLI and read-only loopback viewer for repository files.
+    No hosted model backend, remote source connector, account or worker. A separate static
+    public website distributes local installation files.
   actors:
   - id: developer
     name: Developer
     kind: person
     role: Maintain and inspect product documentation.
-  - id: account_owner
-    name: Account Owner
-    kind: person
-    role: Manage account billing and CLI access through the website.
   - id: model_viewer
     name: Model Viewer
     kind: person
-    role: Inspect a local or authorized GitHub model without execution controls.
-  - id: automation
-    name: Customer Automation
-    kind: system
-    role: Run project-owned operation adapters with explicit source identity.
-  - id: operator
-    name: Repository Operator
-    kind: person
-    role: Prepare releases, apply commercial migrations and configure local development or GitHub App registration.
+    role: Inspect the model from local repository files in the read-only loopback viewer.
   external_systems:
-  - id: supabase
-    name: Supabase
-    description: Verified user identity and private commercial Postgres storage.
-    purpose: Verified user identity and private commercial Postgres storage.
-    interaction: Server-verified HTTPS API calls; private verified-TLS PostgreSQL for durable commercial state.
-  - id: stripe
-    name: Stripe
-    description: Hosted payment collection and authoritative account subscription state.
-    purpose: Hosted payment collection and authoritative account subscription state.
-    interaction: Server-owned prices, signed webhooks and customer-serialized subscription reconciliation.
   - id: github
     name: GitHub
     description: Customer-owned source repositories and pull request delivery.
@@ -49,6 +29,47 @@ system:
     interaction: HTTPS requests for prebuilt HTML, scripts, styles and release metadata.
   - id: github_releases
     name: GitHub Releases
-    description: Published native installer archives and three-line platform manifests.
+    description: Configured native release origin; GitHub Releases in production and a real
+      local artifact origin in connected acceptance.
     purpose: Distribute stable versioned Forge runtime bundles without customer accounts.
-    interaction: Public HTTPS downloads through stable latest-release asset links and signed asset redirects.
+    interaction: The installer downloads actual manifests and archives from its configured
+      origin, following HTTP redirects. Production uses public HTTPS GitHub Release assets;
+      local acceptance serves actual built artifacts over loopback HTTP.
+  verification_policy:
+    schema_version: 1.0.0
+    types:
+      distribution.public_origin:
+        environment: live
+        description: Read actual public release metadata and follow its provider HTTPS archive
+          redirect.
+    environments:
+      isolated:
+        mode: isolated
+        dependencies: {}
+      local_process:
+        mode: live
+        preflight: preflight_live
+        dependencies:
+          container:workbench_cli: real
+          container:repository_tools: real
+          component:model_engine: real
+      local_browser:
+        mode: live
+        preflight: preflight_live
+        dependencies:
+          container:dashboard_browser: real
+          container:workbench_cli: real
+          component:model_engine: real
+      local_distribution:
+        mode: live
+        preflight: preflight_live
+        dependencies:
+          container:commercial_browser: real
+          container:dashboard_browser: real
+          container:workbench_cli: real
+          external_system:github_releases: real
+      public_release:
+        mode: live
+        preflight: preflight_live
+        dependencies:
+          external_system:github_releases: real

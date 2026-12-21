@@ -33,3 +33,11 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+# @forge:code
+# id: check_native_dependencies
+# name: Native dependency checks
+# description: Inspect actual imports against the declared repository dependency policy.
+# component: component:repository_release_tools
+# verification:
+#   required: []
+# @forge:end

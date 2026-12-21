@@ -1,12 +1,25 @@
 import { expect, it } from 'vitest';
 import { layoutVerificationTree } from './verification-tree-layout';
 import type { TraceGraph } from './verification-levels';
-
 // @forge:test_case
+// description: Verify contiguous sibling branches, one-parent presentation instances for shared
+//   tests, canonical references, and safe cyclic input.
 // id: verification_tree_routing
 // name: Verification tree routing
-// description: Verify contiguous sibling branches, one-parent presentation instances for shared tests, canonical references, and safe cyclic input.
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:layout_verification_tree
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end
 it('keeps sibling subtrees separate and repeats shared tests under their actual parent', () => {
   const graph: TraceGraph = {

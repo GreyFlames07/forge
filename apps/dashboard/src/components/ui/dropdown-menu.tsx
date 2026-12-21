@@ -254,11 +254,12 @@ export {
   DropdownMenuSubTrigger,
   DropdownMenuSubContent,
 };
-
 // @forge:code
 // id: dashboard_ui_primitives_dropdown_menu
 // name: Dashboard Ui Primitives Dropdown Menu
 // description: Provide the shared dropdown menu presentation primitive and its exported variants;
 //   authorization remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

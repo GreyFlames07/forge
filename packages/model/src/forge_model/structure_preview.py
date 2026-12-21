@@ -12,6 +12,8 @@ from urllib.parse import unquote
 # description: Derive display fields from JSON Schema with bounded local references
 #   and explicit unsupported-feature notices.
 # symbol: preview_json_schema
+# verification:
+#   required: []
 # @forge:end
 def preview_json_schema(text: str, anchor: str = "") -> dict[str, Any]:
     """Project JSON Schema properties for display, without claiming validation."""

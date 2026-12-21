@@ -173,10 +173,13 @@ def _launcher(root: Path, module: str = "forge_cli") -> str:
 # @forge:code
 # id: launch_managed_model
 # name: Launch Managed Model CLI
-# description: Expose the bundled model CLI through the managed Python interpreter and retain
-#   the same runtime lease as Forge so uninstall cannot remove files from an active model scan.
+# description: Expose the bundled model CLI through the managed Python interpreter
+#   and retain the same runtime lease as Forge so uninstall cannot remove files from
+#   an active model scan.
 # component: component:cli_interface
 # symbol: run_model
+# verification:
+#   required: []
 # @forge:end
 def run_model() -> None:
     """Run the model CLI while this managed process holds the shared runtime lease."""
@@ -235,10 +238,13 @@ def _check_runtime(payload: Path, release: Release) -> None:
 # @forge:code
 # id: manage_customer_installation
 # name: Manage Customer Installation
-# description: Verify owned runtime releases before atomic activation, reject foreign launchers,
-#   serialize upgrades and remove only the application and exact managed PATH blocks.
+# description: Verify owned runtime releases before atomic activation, reject foreign
+#   launchers, serialize upgrades and remove only the application and exact managed
+#   PATH blocks.
 # component: component:cli_interface
 # symbol: install_payload
+# verification:
+#   required: []
 # @forge:end
 def install_payload(
     payload: Path, root: Path, bins: Path, home: Path, source: str, release: Release
@@ -449,6 +455,8 @@ def _release_runtime_lease() -> None:
 #   preventing uninstall from deleting an interpreter that is still in use.
 # component: component:cli_interface
 # symbol: acquire_runtime_lease
+# verification:
+#   required: []
 # @forge:end
 def acquire_runtime_lease() -> None:
     """Lease only a verified website installation; ordinary package imports have no effects."""

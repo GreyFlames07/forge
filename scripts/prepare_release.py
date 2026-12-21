@@ -64,22 +64,25 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
 # @forge:component
 # id: repository_release_tools
 # name: Repository Release Tools
-# description: Prepare checksummed release artifacts, verify isolated wheels and synchronize bundled
-#   CLI/model references from canonical sources.
+# description: Prepare checksummed release artifacts, verify isolated wheels and synchronize
+#   bundled CLI/model references from canonical sources.
 # container: container:repository_tools
 # responsibilities:
-# - Prepare checksummed release artifacts, verify isolated wheels and synchronize bundled CLI/model
-#   references from canonical sources.
+# - Prepare checksummed release artifacts, verify isolated wheels and synchronize
+#   bundled CLI/model references from canonical sources.
+# - Own native test and local-viewer startup scripts for external agents and CI.
+# verification:
+#   required: []
 # @forge:end
-
 # @forge:code
 # id: prepare_release
 # name: Prepare Release
 # description: Collect internal verification wheels and checksums without advertising
 #   unpublished package URLs; customer downloads are native platform bundles.
 # component: component:repository_release_tools
+# verification:
+#   required: []
 # @forge:end

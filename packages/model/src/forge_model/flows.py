@@ -10,6 +10,8 @@ from .types import Finding
 # description: Check conditional edges and structured parallel joins.
 # component: component:model_engine
 # symbol: validate_flow
+# verification:
+#   required: []
 # @forge:end
 
 

@@ -6,6 +6,7 @@ from typing import Any
 
 from .flows import validate_flow
 from .schema import COLLECTIONS, schema_errors
+from .source import Repository
 from .types import Finding, Result
 
 HistoricalResolver = Callable[[str, dict[str, Any], str], dict[str, str] | None]
@@ -97,12 +98,16 @@ def structural_refs(value: Any) -> Iterator[str]:
 # description: Check ownership, scope, identity and history while deriving navigation.
 # component: component:model_engine
 # symbol: validate_model
+# verification:
+#   required: []
 # @forge:end
 
 
 def validate_model(
     model: dict[str, Any],
     historical_resolver: HistoricalResolver | None = None,
+    verification_strict: bool = False,
+    repository: Repository | None = None,
 ) -> Result:
     """Check a merged model and derive single-authority forward/reverse links."""
     result = Result(model)
@@ -248,8 +253,26 @@ def validate_model(
     link("project:" + model["project"]["id"], model["project"]["system"], "models")
     for ref, record in records.items():
         kind = ref.split(":")[0]
-        if record.get("extensions"):
+        extensions = record.get("extensions", {})
+        if set(extensions) - ({"org.forge.script"} if kind == "code" else set()):
             finding("extension_unvalidated", ref, "Preserved namespaced extension data", "info")
+        if kind == "code" and "org.forge.script" in extensions:
+            script = extensions["org.forge.script"]
+            if "environment" in script:
+                profiles = model["system"].get("verification_policy", {}).get("environments", {})
+                if script["operation"] != "test" or script["environment"] not in profiles:
+                    finding(
+                        "script_environment",
+                        ref,
+                        "Test script environment must name a registered profile",
+                    )
+            expected = f".forge/scripts/{script['operation']}/{script['target']}.sh"
+            if record["file"] != expected:
+                finding(
+                    "script_entrypoint", ref, "Script metadata must match its canonical file path"
+                )
+            for target in script["relates_to"]:
+                link(ref, target, "script_for")
         if "/step:" in ref:
             link(ref, record["performs"], "performed_by")
             for field in ("inputs", "outputs", "code"):
@@ -395,4 +418,7 @@ def validate_model(
     for ref in records:
         if ref.startswith("criterion:") and ref not in verified:
             finding("missing_test", ref, "No test maps to this criterion", "warning")
+    from .verification import validate_verification
+
+    validate_verification(result, live_entries, verification_strict, repository)
     return result

@@ -4,9 +4,11 @@ import {resolve} from 'node:path';
 // @forge:code
 // id: parse_typescript_source_facts
 // name: Parse TypeScript source facts
-// description: Use the configured project's native TypeScript AST for imports and
-//   symbol anchors without executing application source.
+// description: Use the configured project's native TypeScript AST for imports and symbol anchors
+//   without executing application source.
 // component: component:model_engine
+// verification:
+//   required: []
 // @forge:end
 // Parse project TypeScript with its native compiler, never by importing application code.
 const [root, file] = process.argv.slice(2);

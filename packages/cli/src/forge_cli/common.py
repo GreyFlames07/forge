@@ -1,4 +1,4 @@
-"""Bounded configuration, private output, and project discovery."""
+"""Bounded model/project I/O; no execution configuration or provider state."""
 
 import hashlib
 import json
@@ -71,26 +71,6 @@ def project(path: Path | None = None) -> Path:
     raise CliError("No Forge project settings found; run forge init or set --project")
 
 
-def config(root: Path) -> dict[str, Any]:
-    """Read versioned operation configuration; discovery works without a manifest."""
-    path = safe(root, ".forge/operations.yaml")
-    value = read_object(path) if path.exists() else {"schema_version": "1.0.0"}
-    if value.get("schema_version") != "1.0.0":
-        raise CliError("Unsupported operations schema_version")
-    validate_contract(value, "operations")
-    for field in ("operations", "dashboard"):
-        if not isinstance(value.get(field, {}), dict):
-            raise CliError(f"operations.yaml {field} must be an object")
-    return value
-
-
-def identifier(value: str) -> str:
-    """Validate a portable script, run or input identifier."""
-    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}", value):
-        raise CliError(f"Invalid identifier: {value!r}")
-    return value
-
-
 def home() -> Path:
     """Return the private CLI state directory outside customer repositories."""
     path = Path(os.environ.get("FORGE_HOME", str(Path.home() / ".config/forge"))).absolute()
@@ -115,24 +95,11 @@ def redact(value: str) -> str:
     return value
 
 
-def validate_contract(value: Any, name: str) -> None:
-    """Validate against canonical bundled execution contracts without network access."""
-    import jsonschema
-
-    checkout = Path(__file__).resolve().parents[4] / "contracts/execution"
-    directory = (
-        checkout if checkout.is_dir() else Path(__file__).parent / "resources/contracts/execution"
-    )
-    schema = json.loads((directory / f"{name}.schema.json").read_text())
-    errors = sorted(jsonschema.Draft202012Validator(schema).iter_errors(value), key=str)
-    if errors:
-        raise CliError(f"Invalid {name} contract: {errors[0].json_path}: {errors[0].message}")
-
-
 # @forge:code
-# id: cli_boundary_utilities
-# name: Cli Boundary Utilities
-# description: Read bounded configuration, contain repository paths, write private files atomically,
-#   redact secrets and validate bundled contracts.
-# component: component:cli_interface
+# id: cli_model_utilities
+# name: Model CLI utilities
+# description: Read and preserve local model files and sanitize diagnostic output.
+# component: component:cli_project
+# verification:
+#   required: []
 # @forge:end

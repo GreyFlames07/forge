@@ -31,16 +31,28 @@ it("uses system theme until a preference is saved and follows cross-tab changes"
   fireEvent(window, new Event("storage"));
   expect(document.documentElement.dataset.theme).toBe("light");
 });
-
 // @forge:test_case
-// id: suite_apps_marketing_src_components_theme_toggle_test_tsx
-// name: theme-toggle.test verification
+// component: component:commercial_site
 // description: 'Render components or call browser helpers with mocked account/provider responses
 //   and assert user-visible state and request behavior. Authored cases: persists an explicit preference
 //   and restores it on remount; uses system theme until a preference is saved and follows cross-tab
 //   changes.'
-// component: component:commercial_site
+// id: suite_apps_marketing_src_components_theme_toggle_test_tsx
+// name: theme-toggle.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: marketing_unit
+// covers:
+// - subject: code:persist_commercial_theme
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end
 
 it("anchors the reveal to the button centre", async () => {

@@ -54,11 +54,12 @@ function TooltipContent({
 }
 
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };
-
 // @forge:code
 // id: dashboard_ui_primitives_tooltip
 // name: Dashboard Ui Primitives Tooltip
 // description: Provide the shared tooltip presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

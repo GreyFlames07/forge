@@ -1,42 +1,35 @@
 ---
 name: forge-hydrate
-description: "Reverse-engineer existing implementation, tests and deployment artifacts into the current Forge model with source evidence, partial coverage and explicit uncertainty."
+description: "Reverse-engineer source and documentation into an evidence-backed architecture model without executing customer code."
 ---
 
 # forge-hydrate
 
-## Working contract
+Inspect repository structure, source, contracts and existing model configuration. Read
+[the authoring guide](../forge/references/model-authoring.md) and applicable schema definitions.
+Extract only relationships supported by source. Annotate real C3/C4 symbols beside their owners;
+keep C1/C2 and authored design records in canonical model files.
 
-Read [the interview and delivery contract](../forge/references/delivery.md) before substantive work and [the model contract](../forge/references/model.md) before authoring model records. Reuse established answers and authorisation; do not restart discovery at each handoff. Use the installed CLI help for version-specific syntax.
+Distinguish documented intent, observed implementation and unresolved assumptions. Do not import
+or run customer code to discover annotations, fabricate flows from proximity, or infer test success
+from the presence of a test. Preserve customer records and stable identities. Validate the merged
+model and report partial coverage, unsupported syntax and unverified symbols explicitly.
 
-## Purpose
+When extracting flows, inspect actual guards, compound predicates, short-circuit paths, retries
+and failure exits. Use [the conditional contract](../forge/references/verification.md#full-conditional-coverage)
+to name predicates and enumerate full feasible truth vectors. Map only existing tests whose
+assertions support those vectors. Expose missing coverage without running customer code; hand
+live execution to the authorized coding agent/native CLI workflow.
 
-Describe what exists without inventing what was intended. Use [hydration evidence and ownership](references/hydration.md) for the inventory and nuanced mapping rules. Hydration may be scoped to one flow, a changed subsystem or a baseline; it need not annotate every symbol.
+## Read context progressively
 
-## Modes
+Use `forge context --scope REF_OR_PATH --limit 12` to obtain a compact reading index;
+`--task "keywords"` discovers lexical candidates. Follow the relevant file/symbol pointers and
+reasons, then use `forge model show REF` for a full record when needed. Respect truncation,
+freshness and missing mappings; use native file search to fill coverage gaps. Avoid loading
+full exports or unrelated design documents as routine context.
 
-- **Baseline:** inventory an unmodelled system and establish the smallest useful architecture/data/flow model.
-- **Enrich:** add evidence-backed detail or coverage to an existing model, preserving stable IDs.
-- **Reconcile:** compare changed implementation with the model; use model-maintain for update/review bookkeeping.
-
-## Model authoring
-
-Read [the shared authoring guide](../forge/references/model-authoring.md) and the exact schema definitions for each record you will create or change. It includes C1–C4, both flow levels, entities/lifecycles, data structures, storage, specifications/requirements/criteria, decisions and knowledge documents. Use its annotation and Markdown examples, then validate the actual authored files through extraction and semantic validation. Do not rely on remembered field names or glossary pseudocode.
-
-## Workflow
-
-1. Establish scope and exclusions. Inspect runtime entrypoints, deployment definitions, persistence, boundaries and representative tests before naming containers or components.
-2. Build a source evidence map: proposed record, owning source, observed behaviour, inference and unresolved questions. Use links and source anchors, not confidence invented from filename matches.
-3. Draft C1/C2 and data/storage boundaries centrally; place C3/C4 and test annotations with their authoritative implementation. Use annotation names and payloads from the current installed schema.
-4. Trace meaningful flows across real entrypoints and handoffs, including rejection, retries, asynchronous work and durable transitions. Distinguish configured paths from paths observed in execution.
-5. Import documented requirements as requirements. For inferred intent, present candidate statements for confirmation instead of making the current implementation its own acceptance oracle. Tests describe what is checked, not proof that the requirement is correct or currently passing.
-6. Preserve decisions and history. Record newly inferred rationale as a current inference, never as a historical fact. Follow reference rules in the hydration guide for deleted or superseded code.
-7. Extract/validate, examine trace coverage and review gaps. Ask focused questions only for consequential unknown intent or ambiguous boundaries. Report unmodelled areas and unsupported source verification.
-
-## Output
-
-Provide the model/annotation changes, evidence map, coverage boundaries, unresolved intent, validation findings and next review scope. Route new design to architect; hydration does not silently redesign working software. Follow substantial hydration with semantic review, and involve security when sensitive data or trust boundaries were modelled.
-
-## Completion
-
-Report the delivered scope, changed artifacts, checks and observed evidence, model reconciliation or justified no-change, unresolved findings and the next concrete action. Distinguish implemented, tested locally, verified on infrastructure and not verified. Leave a resumable checkpoint when work remains; never equate a passing command with the whole outcome being complete.
+Author containers/entities/flows in individual YAML files and decisions/requirements in individual
+Markdown files. Specifications reference requirements; criteria remain with their requirement.
+Use the authoring guide for exact envelopes and ownership. Preserve old layouts until an explicit
+migration is authorized; never maintain duplicate old/new copies of the same record.

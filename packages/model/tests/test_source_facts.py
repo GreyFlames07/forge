@@ -15,15 +15,24 @@ TYPESCRIPT = ROOT / "apps/dashboard/node_modules/typescript"
 
 
 # @forge:test_case
+# description: Parse actual Python/TypeScript source, reject forbidden imports and
+#   nonexistent anchors, then run the real compiler against incompatible and valid
+#   types.
 # id: native_architecture_boundary_checks
 # name: Native architecture boundary checks
-# description: Parse actual Python/TypeScript source, reject forbidden imports and
-#   nonexistent anchors, then run the real compiler against incompatible and valid types.
-# verifies:
-# - criterion: criterion:maintenance_native_contracts
-#   description: Native AST and compiler failures distinguish invalid symbols and types.
-# - criterion: criterion:maintenance_dependency_enforcement
-#   description: Real imports are rejected while strings and comments are not treated as imports.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:inspect_native_dependencies
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_python_imports_are_syntax_facts
 # @forge:end
 def test_python_imports_are_syntax_facts(tmp_path: Path) -> None:
     git(tmp_path, "init")
@@ -57,3 +66,62 @@ def test_typescript_symbols_imports_and_native_types(tmp_path: Path) -> None:
     assert subprocess.run(args, capture_output=True, check=False).returncode != 0
     source.write_text("export const actual: string = 'valid';\n")
     assert subprocess.run(args, capture_output=True, check=False).returncode == 0
+
+
+# @forge:test_case
+# id: coverage_packages_model_tests_test_source_facts_test_typescrip_e8efa148
+# name: test_source_facts.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:inspect_native_dependencies
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: code:parse_typescript_source_facts
+#   types:
+#   - unit.happy
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_typescript_symbols_imports_and_native_types
+# @forge:end
+
+
+# @forge:test_case
+# id: coverage_packages_model_tests_test_source_facts
+# name: test_source_facts.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies:
+# - criterion: criterion:native_source_contracts
+#   description: Assert the stated acceptance behaviour through the implementation.
+# - criterion: criterion:declared_dependency_boundaries
+#   description: Assert the stated acceptance behaviour through the implementation.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: criterion:native_source_contracts
+#   types:
+#   - contract.provider
+#   - contract.error
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: criterion:declared_dependency_boundaries
+#   types:
+#   - unit.happy
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# locator: file
+# @forge:end

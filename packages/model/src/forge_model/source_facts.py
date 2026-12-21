@@ -17,6 +17,8 @@ from .source import Repository
 #   import boundaries, exposing dynamic or unavailable analysis instead of guessing.
 # component: component:model_engine
 # symbol: dependency_findings
+# verification:
+#   required: []
 # @forge:end
 def dependency_findings(root: Path, rules: list[dict[str, Any]]) -> list[dict[str, str]]:
     """Return violations and unsupported analysis for configured source rules."""

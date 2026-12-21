@@ -213,10 +213,8 @@ it("switches the table scope to retain a selected standalone structure", async (
   expect(screen.getByRole("button", { name: "Detached" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("heading", { name: "Detached" })).toBeVisible();
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_data_page_test_tsx
-// name: data-page.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: shows entities with canonical fields
 //   without turning storage links into relationships; projects only explicit cross-structure type
@@ -228,8 +226,28 @@ it("switches the table scope to retain a selected standalone structure", async (
 //   as one without assigning reverse multiplicity; keeps structure, field status, storage summaries
 //   and related decisions accessible; renders recursive references with distinct loops, multiplicities
 //   and fitting bounds; switches the table scope to retain a selected standalone structure.'
-// component: component:dashboard_workbench
+// id: suite_apps_dashboard_src_data_page_test_tsx
+// name: data-page.test verification
 // verifies: []
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:project_data_context
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:render_data_explorer
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end
 
 

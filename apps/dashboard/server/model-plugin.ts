@@ -7,8 +7,10 @@ const repository = fileURLToPath(new URL("../../../", import.meta.url));
 // @forge:code
 // id: serve_dashboard_snapshot
 // name: Serve Live Dashboard Model
-// description: Proxy model and operation requests to the packaged local server.
+// description: Proxy read-only model requests to the local loopback server.
 // component: component:cli_dashboard
+// verification:
+//   required: []
 // @forge:end
 export function modelPlugin(): Plugin {
   return {

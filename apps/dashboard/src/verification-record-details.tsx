@@ -1,6 +1,3 @@
-import { useVerificationExecution } from './verification-mode';
-import { recordTestIds } from './test-health';
-import { TestExecution, ExecutionSummary } from './test-execution';
 import Markdown from 'react-markdown';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -14,11 +11,13 @@ type Model = ReturnType<typeof verificationLevelsModel>;
 // id: render_verification_record_details
 // name: Render Verification Record Details
 // component: component:dashboard_testing_view
-// description: Present complete requirements, criteria and test descriptions with parent and child navigation and authored metadata.
+// description: Present complete requirements, criteria and test descriptions with parent and child
+//   navigation and authored metadata.
 // symbol: VerificationRecordDetails
+// verification:
+//   required: []
 // @forge:end
 export function VerificationRecordDetails({item, model, snapshot, inspect}: {item: Item; model: Model; snapshot: Snapshot; inspect: (id: string) => void}) {
-  const showExecution = useVerificationExecution();
   const record = item.record;
   const link = (id: string, back = false) => {
     const target = model.byId.get(id);
@@ -35,8 +34,7 @@ export function VerificationRecordDetails({item, model, snapshot, inspect}: {ite
   const parentSection = item.parent ? references(item.kind === 'Criterion' ? 'Requirement' : 'Owner', [item.parent], true) : null;
   return <div className="min-w-0 space-y-5">
     <header><p className="text-xs text-muted-foreground">{item.kind === 'Criterion' ? 'Acceptance criterion' : item.kind}</p><h2 className="mt-2 break-words text-base font-medium">{item.kind === 'Criterion' ? item.description : item.name}</h2></header>
-    {showExecution && item.kind !== 'Test case' && <ExecutionSummary snapshot={snapshot} ids={recordTestIds(model, item.id)} inspect={inspect}/>}
-    {item.kind === 'Requirement' && <>
+        {item.kind === 'Requirement' && <>
       {prose(record.statement)}
       {record.description !== record.statement && record.description !== item.name && field('Description', record.description)}
       {field('Rationale', record.rationale)}{field('Category', record.category)}
@@ -54,7 +52,10 @@ export function VerificationRecordDetails({item, model, snapshot, inspect}: {ite
       {references('Acceptance criteria', verificationLinks(item).map(mapping => mapping.criterion))}
       {references('Requirements', [...new Set(verificationLinks(item).flatMap(mapping => { const parent = model.byId.get(mapping.criterion)?.parent; return parent ? [parent] : []; }))])}
       {verificationLinks(item).some(mapping => mapping.description) && <details><summary className="cursor-pointer">Mapping notes</summary><div className="mt-3 space-y-3">{verificationLinks(item).filter(mapping => mapping.description).map(mapping => <div key={mapping.criterion}>{link(mapping.criterion)}{prose(mapping.description)}</div>)}</div></details>}
-      {showExecution && <TestExecution snapshot={snapshot} testCase={item.id}/>}<p className="text-xs text-muted-foreground">Mappings do not establish whether this is a unit, integration or end-to-end test.</p>
+      {Array.isArray(record.covers) && record.covers.length > 0 && <section className="space-y-3"><h3 className="font-medium">Declared test coverage</h3>{record.covers.map((coverage: {subject: string; types: string[]; description: string}, index: number) => <div key={index} className="space-y-1">{link(coverage.subject)}<p className="break-words text-xs text-muted-foreground">{coverage.types.join(" · ")}</p>{prose(coverage.description)}</div>)}</section>}
+      {!!record.environment && <section className="space-y-2"><h3 className="font-medium">Declared environment</h3><p className="text-xs text-muted-foreground">{String((record.environment as {mode?: string}).mode)} · {String((record.environment as {profile?: string}).profile)}</p></section>}
+      {!!record.execution && <section className="space-y-2"><h3 className="font-medium">Canonical test command</h3><code className="break-all text-xs">forge test {String((record.execution as {target?: string}).target)}</code></section>}
+      <p className="text-xs text-muted-foreground">Test types and environments are authored design declarations, not execution results.</p>
     </>}
     {!['Requirement', 'Criterion', 'Test case'].includes(item.kind) && <>
       {item.description !== item.name && prose(item.description)}

@@ -27,11 +27,18 @@ Object.defineProperty(window, "matchMedia", {
 window.HTMLElement.prototype.hasPointerCapture = () => false;
 window.HTMLElement.prototype.setPointerCapture = () => {};
 window.HTMLElement.prototype.releasePointerCapture = () => {};
-
 // @forge:code
 // id: dashboard_test_environment
 // name: Dashboard Test Environment
 // description: Reset model cache, URL and React mounts between tests; substitute browser media,
 //   scrolling and resize APIs.
 // component: component:dashboard_workbench
+// verification:
+//   required: []
+//   exceptions:
+//   - type: unit.negative
+//     reason: This is test-only fixture setup, not a production input/rejection boundary. The suite
+//       asserts its configured DOM/media defaults and cleanup.
+//     owner: Forge maintainers
+//     review_condition: The setup gains a parser, validation rule or failure-recovery path.
 // @forge:end

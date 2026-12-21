@@ -1,11 +1,13 @@
 import type { TraceGraph } from './verification-levels';
-
 // @forge:code
 // id: focus_verification_branch
 // name: Focus Verification Branch
 // component: component:dashboard_testing_view
-// description: Retain the selected tree node and its outgoing descendants without pulling in unrelated parents or siblings.
+// description: Retain the selected tree node and its outgoing descendants without pulling in unrelated
+//   parents or siblings.
 // symbol: verificationBranch
+// verification:
+//   required: []
 // @forge:end
 /** Return a selected node's outgoing branch, preserving graph order and shared descendants. */
 export function verificationBranch(graph: TraceGraph, selection: string): TraceGraph {
@@ -26,13 +28,15 @@ export function verificationBranch(graph: TraceGraph, selection: string): TraceG
     edges: graph.edges.filter(edge => visible.has(edge.source) && visible.has(edge.target)),
   };
 }
-
 // @forge:code
 // id: expand_selected_component_code
 // name: Expand Selected Component Code
 // component: component:dashboard_testing_view
-// description: Keep the implementation overview compact by revealing code and mapped tests only for the selected component or the component owning an inspected descendant.
+// description: Keep the implementation overview compact by revealing code and mapped tests only
+//   for the selected component or the component owning an inspected descendant.
 // symbol: componentTreeView
+// verification:
+//   required: []
 // @forge:end
 /** Show containers and components, expanding only the selected component's implementation. */
 export function componentTreeView(graph: TraceGraph, selection: string): TraceGraph {

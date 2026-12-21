@@ -14,16 +14,16 @@ Read this before Architect, Hydrate, Build or Maintain writes model records. Use
 |---|---|---|
 | Project/discovery | `project_settings`, `project`, `crawler` | CLI-managed `.forge/settings.json`; optional `.forge/crawler.yaml` |
 | C1 | `system_file`, `system`, `actor`, `external_system` | `.forge/system.yaml` |
-| C2 and intended deployment | `containers_file`, `container`, `deployment` | `.forge/containers.yaml` |
+| C2 and intended deployment | `containers_file`, `container`, `deployment` | `.forge/containers/<id>.yaml` |
 | C3 and interfaces | `component`, `interface` | `@forge:component` in source |
 | C4 code | `code` | `@forge:code` in source |
 | C4 tests and coverage | `test_case`, `verification` | `@forge:test_case` in native tests; `verifies` is the sole authored criterion link |
-| Container/component flows | `flow`, `flow_step`, `edge`, `parallel` | Container flows in containers envelope; component flows in `@forge:flow` |
-| Business data and lifecycle | `entities_file`, `entity`, `lifecycle`, `transition` | `.forge/entities.yaml` |
+| Container/component flows | `flow`, `flow_step`, `edge`, `parallel` | Container flows in `.forge/flows/<id>.yaml`; component flows in `@forge:flow` |
+| Business data and lifecycle | `entities_file`, `entity`, `lifecycle`, `transition` | `.forge/entities/<id>.yaml` |
 | Representations and types | `data_structure`, `definition`, `data_field`, `data_type` | `@forge:data_structure`; choose inline fields, native source or contract document as one definition authority |
 | Physical persistence | `storage`, `storage_location` | `@forge:storage` beside persistence implementation |
-| Specifications | `specification`, `requirement`, `criterion` | `.forge/specifications/*.md`; nested requirements/criteria in frontmatter |
-| Decisions and supersession | `decisions_file`, `decision` | `.forge/decisions.yaml`; explained endpoints, not invented ADR fields |
+| Specifications | `specification`, `requirement`, `criterion` | `.forge/specifications/*.md` references `.forge/requirements/<id>.md`; criteria stay with their requirement |
+| Decisions and supersession | `decisions_file`, `decision` | `.forge/decisions/<id>.md`; endpoints in frontmatter, description/rationale in the body |
 | Knowledge, contracts, runbooks | `document` | `.forge/knowledge/**/*.md`; schema-defined `kind` and `relates_to`, body supplies `content` |
 
 Also inspect shared `id`, `reference`, `scope_ref` and the definitions referenced by each selected signature. Required fields on merged records can be supplied by extraction: do not duplicate derived file paths or put Markdown `content` in frontmatter. A snapshot is generated output, never the authored schema document.
@@ -49,8 +49,25 @@ The example retains a compatibility `project.yaml` to exercise the model-only re
 
 Report actual commands/results, unresolved warnings and unverified symbols. A partial or nonzero-error extraction is not a valid delivered model. Never run customer code merely to parse annotations.
 
-## Deployment monitoring
+## Deployment design
 
-Declare optional `deployment[].monitoring.checks` in `.forge/containers.yaml` using the canonical deployment schema. Configure only checks supported by the actual service, with unique IDs and explicit freshness limits. Do not invent readiness endpoints or put current health, credentials, or executable commands into model records. HTTP checks run only through an explicitly invoked observer in customer-owned infrastructure; monitoring declarations alone do not schedule checks.
+Declared deployment topology describes architecture and constraints. Forge does not execute probes,
+run observers, ingest deployment outcomes or schedule monitoring.
 
-Use `expect.json` for API readiness so an HTML fallback returning 200 cannot pass. Every declared check is required; deployment scripts must gate success on complete matching observations. Evidence records carry the exact check configuration and its fingerprint. Changed checks require fresh observations. Example readiness demonstration: `examples/forge_workspace/scripts/health_service.py` with the `health_demo` environment; do not describe it as the business API.
+## Progressive context reading
+
+Start with `forge context --scope REF_OR_REPO_PATH --limit 12` or `--task "keywords"`.
+The default is a compact index, not a full record bundle. Read only the listed relevant files
+and symbols, considering the stated reasons and freshness. Use `forge model show REF` to expand
+one item. Broaden scope or increase the limit only when needed; truncation and unmatched scopes
+are explicit. Use native `rg`/file traversal for unmapped source. Lexical task matching is not
+semantic search or complete dependency analysis. Do not run a full model export as routine context.
+
+New authoring uses one container/entity/flow envelope per YAML file and one decision/requirement
+per Markdown file. Keep criteria with requirements, steps with flows and lifecycle with entities.
+Specifications list requirement references rather than duplicate definitions. Legacy aggregate
+files/embedded requirements remain readable for compatibility; do not add duplicate new copies.
+Migrate with `forge model migrate-layout`, review its preview, and apply its digest-bound plan.
+Original bytes are backed up under `.forge/local/layout-migrations`; model equality is checked.
+The bundled example below intentionally remains a legacy-layout compatibility fixture; use the
+wire-format's individual-file examples for new files.

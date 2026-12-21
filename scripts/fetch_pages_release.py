@@ -30,7 +30,10 @@ class HTTPSRedirect(urllib.request.HTTPRedirectHandler):
 
 def read_url(url: str, limit: int, token: str | None = None) -> bytes:
     """Fetch bounded public metadata, using credentials only for the fixed API endpoint."""
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "forge-pages-build"}
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "forge-pages-build",
+    }
     if token:
         headers["Authorization"] = "Bearer " + token
     request = urllib.request.Request(url, headers=headers)
@@ -45,9 +48,12 @@ def read_url(url: str, limit: int, token: str | None = None) -> bytes:
 # id: prepare_pages_release_metadata
 # name: Prepare Pages Release Metadata
 # description: Read a published stable GitHub release, verify all four native manifest/archive
-#   coordinates and stage bounded manifest files for an account-free static website build.
+#   coordinates and stage bounded manifest files for an account-free static website
+#   build.
 # component: component:repository_release_tools
 # symbol: prepare
+# verification:
+#   required: []
 # @forge:end
 def prepare(repository: str, output: Path, token: str | None = None) -> dict[str, Any]:
     """Stage a complete release or an explicit unpublished state, without partial updates."""
@@ -56,7 +62,11 @@ def prepare(repository: str, output: Path, token: str | None = None) -> dict[str
     output.mkdir(parents=True, exist_ok=False)
     try:
         metadata = json.loads(
-            read_url(f"https://api.github.com/repos/{repository}/releases/latest", 2_000_000, token)
+            read_url(
+                f"https://api.github.com/repos/{repository}/releases/latest",
+                2_000_000,
+                token,
+            )
         )
     except urllib.error.HTTPError as error:
         if error.code == 404:

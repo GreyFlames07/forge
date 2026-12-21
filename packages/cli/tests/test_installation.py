@@ -98,12 +98,14 @@ def test_install_refuses_to_overwrite_an_unrelated_command(tmp_path: Path, name:
 # id: managed_installation_transactions
 # symbol: test_managed_path_is_shell_quoted_and_edits_are_preserved
 # name: Managed installation transactions
-# description: Use executable runtime substitutes in temporary directories to verify release
-#   validation, atomic upgrade failure, foreign launcher rejection and preservation of project data.
+# description: Use executable runtime substitutes in temporary directories to verify
+#   release validation, atomic upgrade failure, foreign launcher rejection and preservation
+#   of project data.
 # component: component:cli_interface
 # verifies:
 # - criterion: criterion:customer_install_lifecycle
-#   description: Install, upgrade failure and uninstall preserve ownership and customer data.
+#   description: Install, upgrade failure and uninstall preserve ownership and customer
+#     data.
 # @forge:end
 
 
@@ -184,11 +186,12 @@ def test_install_preserves_an_existing_forge_elsewhere_on_path(
 # id: signed_release_redirects
 # symbol: test_signed_asset_redirects_are_allowed_without_weakening_sources
 # name: Signed Release Redirects
-# description: Follow signed HTTPS release URLs with query parameters while rejecting insecure
-#   redirects, embedded credentials and query-bearing configured source channels.
+# description: Follow signed HTTPS release URLs with query parameters while rejecting
+#   insecure redirects, embedded credentials and query-bearing configured source channels.
 # verifies:
 # - criterion: criterion:github_pages_installation
-#   description: Upgrade follows signed GitHub asset URLs without weakening the configured source.
+#   description: Upgrade follows signed GitHub asset URLs without weakening the configured
+#     source.
 # @forge:end
 def test_signed_asset_redirects_are_allowed_without_weakening_sources() -> None:
     """Accept signed HTTPS asset redirects, reject embedded credentials and downgrades."""
@@ -278,3 +281,91 @@ def test_failed_upgrade_restores_legacy_command_ownership(
     assert not (bins / "forge-model").exists()
     assert (bins / "forge").is_file()
     assert json.loads(marker.read_text()) == metadata
+
+
+# @forge:test_case
+# id: coverage_packages_cli_tests_test_installation_test_install_upg_a3a8387a
+# name: test_installation.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: cli_unit
+# covers:
+# - subject: code:manage_customer_installation
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: code:lease_customer_runtime
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_install_upgrade_failure_and_uninstall_preserve_customer_data
+# @forge:end
+# @forge:test_case
+# id: coverage_packages_cli_tests_test_installation_test_failed_firs_a4b0bc5b
+# name: test_installation.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: cli_unit
+# covers:
+# - subject: code:manage_customer_installation
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_failed_first_install_can_be_retried
+# @forge:end
+# @forge:test_case
+# id: coverage_packages_cli_tests_test_installation_test_installs_mo_a43d8e14
+# name: test_installation.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: cli_unit
+# covers:
+# - subject: code:lease_customer_runtime
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# - subject: code:launch_managed_model
+#   types:
+#   - unit.happy
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_installs_model_command_and_preserves_foreign_model_launcher
+# @forge:end
+# @forge:test_case
+# id: coverage_packages_cli_tests_test_installation_test_failed_upgr_5c849928
+# name: test_installation.py verification
+# description: Exercise the actual implementation and assert its observable outputs,
+#   rejected inputs or missing-state behaviour.
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: cli_unit
+# covers:
+# - subject: code:launch_managed_model
+#   types:
+#   - unit.negative
+#   description: The suite exercises this implementation with expected outcomes and
+#     the indicated rejected, absent or failure conditions.
+# symbol: test_failed_upgrade_restores_legacy_command_ownership
+# @forge:end

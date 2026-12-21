@@ -187,11 +187,12 @@ export {
   SelectTrigger,
   SelectValue,
 };
-
 // @forge:code
 // id: dashboard_ui_primitives_select
 // name: Dashboard Ui Primitives Select
 // description: Provide the shared select presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

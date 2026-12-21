@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "forge-workbench-cli"
 version = "4.0.2"
-description = "Forge project CLI and script runner"
+description = "Forge architecture, requirements and model CLI"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["forge-product-model==0.1.0", "PyYAML>=6,<7", "jsonschema>=4.23,<5", "PyJWT[crypto]>=2.10,<3"]
+dependencies = ["forge-product-model==0.1.0", "PyYAML>=6,<7", "jsonschema>=4.23,<5"]
 
 [project.urls]
 Homepage = "https://greyflames07.github.io/forge/"

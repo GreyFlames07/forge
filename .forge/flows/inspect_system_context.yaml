@@ -1,0 +1,110 @@
+schema_version: 1.0.0
+flow:
+  id: inspect_system_context
+  name: Inspect System Context
+  description: Load the configured repository snapshot and inspect its declared C1 context.
+  level: container
+  scope: system:forge_model
+  trigger:
+    description: Developer opens or refreshes the C1 System page.
+    actor: actor:developer
+  inputs: []
+  outcomes:
+  - Read-only system context and source details, or an explicit load failure retaining any previous snapshot.
+  steps:
+  - id: request
+    name: Request model
+    description: Request the fixed local model endpoint from the browser.
+    performs: container:dashboard_browser
+    inputs: []
+    outputs: []
+    code:
+    - code:render_system_context
+    next:
+    - step: export
+    verification:
+      required:
+      - type: system.happy
+        environment: live
+      - type: system.negative
+        environment: live
+  - id: export
+    name: Export snapshot
+    description: Invoke the canonical model engine and bound source previews for the configured repository.
+    performs: container:workbench_cli
+    inputs: []
+    outputs:
+    - entity:model_snapshot
+    code:
+    - code:serve_dashboard_snapshot
+    next:
+    - step: inspect
+    verification:
+      required:
+      - type: system.happy
+        environment: live
+      - type: system.negative
+        environment: live
+  - id: inspect
+    name: Inspect context
+    description: Render declared C1 records and source details, or show a load error while retaining any
+      previous snapshot.
+    performs: container:dashboard_browser
+    inputs:
+    - entity:model_snapshot
+    outputs: []
+    code:
+    - code:render_system_context
+    - code:project_system_context
+    next: []
+    verification:
+      required:
+      - type: system.happy
+        environment: live
+      - type: system.negative
+        environment: live
+  verification:
+    required:
+    - type: system.happy
+      environment: live
+    - type: system.negative
+      environment: live
+    - type: system.persisted_outcome
+      environment: live
+    - type: system.critical_path
+      environment: live
+    - type: system.pairwise
+      environment: live
+    - type: data.correctness
+      environment: live
+    - type: security.allowed
+      environment: live
+    - type: security.denied
+      environment: live
+    - type: security.cross_tenant
+      environment: live
+    - type: security.zap
+      environment: live
+    - type: resilience.retry
+      environment: live
+    - type: resilience.recovery
+      environment: live
+    - type: operational.synthetic
+      environment: live
+    - type: operational.canary
+      environment: live
+    exceptions:
+    - type: security.cross_tenant
+      reason: Forge has no accounts, tenants or shared hosted model storage; each local process serves
+        one user-configured repository.
+      owner: Forge maintainers
+      review_condition: Introduce authentication, shared hosting or multiple tenant data boundaries.
+    - type: operational.synthetic
+      reason: This is a user-invoked local tool with no continuously deployed service or production endpoint
+        to monitor.
+      owner: Forge maintainers
+      review_condition: Introduce a continuously running deployment or externally reachable service.
+    - type: operational.canary
+      reason: This local-only flow has no staged traffic routing or production rollout target.
+      owner: Forge maintainers
+      review_condition: Introduce a deployed service with canary rollout traffic.

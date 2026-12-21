@@ -23,10 +23,11 @@ export function useDataViewTransition(requested: string) {
   }, [requested, displayed]);
   return { view: displayed, phase };
 }
-
 // @forge:code
 // id: transition_data_views
 // name: Transition Data Views
 // description: Fade data views while keeping the canvas measurable for viewport fitting.
 // component: component:dashboard_data_view
+// verification:
+//   required: []
 // @forge:end

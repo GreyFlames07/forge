@@ -32,9 +32,12 @@ export function flowBranchLabel(step: number, branch: number): string {
 // @forge:code
 // id: project_system_context
 // name: Project System Context
-// description: Select C1 records and lay out declared actor and dependency associations without inferring runtime calls.
+// description: Select C1 records and lay out declared actor and dependency associations without
+//   inferring runtime calls.
 // component: component:dashboard_system_context
 // symbol: createContextGraph
+// verification:
+//   required: []
 // @forge:end
 export function createContextGraph(snapshot: Snapshot) {
   const records = projectRecords(snapshot);
@@ -121,17 +124,21 @@ export function createContextGraph(snapshot: Snapshot) {
 // description: Lay out owned containers and explicit next-step connections from container flows.
 // component: component:dashboard_system_context
 // symbol: createContainerGraph
+// verification:
+//   required: []
 // @forge:end
 export function createContainerGraph(snapshot: Snapshot, flowId?: string) {
   return createScopedFlowGraph(snapshot, flowId);
 }
-
 // @forge:code
 // id: project_component_context
 // name: Project Component Context
-// description: Show code-owned components in their declared container and explicit component-flow handoffs.
+// description: Show code-owned components in their declared container and explicit component-flow
+//   handoffs.
 // component: component:dashboard_system_context
 // symbol: createComponentGraph
+// verification:
+//   required: []
 // @forge:end
 export function createComponentGraph(snapshot: Snapshot, containerId: string, flowId = "") {
   return createScopedFlowGraph(snapshot, flowId, containerId);

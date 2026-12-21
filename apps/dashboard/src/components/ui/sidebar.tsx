@@ -724,11 +724,12 @@ export {
   SidebarTrigger,
   useSidebar,
 };
-
 // @forge:code
 // id: dashboard_ui_primitives_sidebar
 // name: Dashboard Ui Primitives Sidebar
 // description: Provide the shared sidebar presentation primitive and its exported variants; authorization
 //   remains with callers and services.
 // component: component:dashboard_ui_primitives
+// verification:
+//   required: []
 // @forge:end

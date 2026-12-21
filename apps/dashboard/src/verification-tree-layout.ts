@@ -3,13 +3,16 @@ import type { TraceGraph, TraceNode, TraceEdge } from './verification-levels';
 export interface TreeEdge extends TraceEdge { route?: {x: number; y: number}[] }
 
 export interface TreeCard extends TraceNode { position: {x: number; y: number} }
-
 // @forge:code
 // id: layout_verification_tree
 // name: Layout Verification Tree
 // component: component:dashboard_testing_view
-// description: Align peer containers in one system column and arrange component grids with contiguous sibling subtrees and repeat shared records as presentation instances with canonical references, keeping direct arrows out of unrelated branches.
+// description: Align peer containers in one system column and arrange component grids with contiguous
+//   sibling subtrees and repeat shared records as presentation instances with canonical references,
+//   keeping direct arrows out of unrelated branches.
 // symbol: layoutVerificationTree
+// verification:
+//   required: []
 // @forge:end
 /** Lay out a forest with separate presentation instances for records with multiple parents. */
 export function layoutVerificationTree(graph: TraceGraph): {nodes: TreeCard[]; edges: TreeEdge[]} {

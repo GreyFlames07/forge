@@ -10,10 +10,10 @@ import {
 } from "./pages";
 
 describe("minimal dashboard outline", () => {
-  it("opens Overview with a single page title", async () => {
+  it("opens Architecture with a single page title", async () => {
     render(<App />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
-    expect(screen.getByRole("region", { name: "System overview" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 1, name: "Architecture" })).toBeVisible();
+    expect(await screen.findByRole("region", { name: "System context" })).toBeVisible();
     expect(screen.queryByRole("navigation", { name: "breadcrumb" })).not.toBeInTheDocument();
   });
   it("starts with Architecture open and lets sections expand independently", async () => {
@@ -40,7 +40,7 @@ describe("minimal dashboard outline", () => {
       "page",
     ));
   });
-  it("preserves glossary views alongside the full product workbench", () => {
+  it("preserves glossary views alongside the architecture model", () => {
     expect(modelPages.map((page) => page.name)).toEqual([
       "Architecture",
       "Data",
@@ -61,7 +61,7 @@ describe("minimal dashboard outline", () => {
         ?.children.map((page) => page.name),
     ).toEqual(["Containers", "Components"]);
   });
-  it("keeps Overview standalone and removes redundant architecture pages", () => {
+  it("keeps architecture navigation focused and removes redundant architecture pages", () => {
     render(<App />);
     expect(
       screen.queryByRole("button", { name: "Toggle Overview subpages" }),
@@ -82,18 +82,17 @@ describe("minimal dashboard outline", () => {
       within(architecture).getByRole("button", { name: "Components" }),
     ).toBeInTheDocument();
   });
-  it("shows only the agreed MVP pages with no extra subpages", () => {
+  it("shows only the agreed MVP pages without factory or results pages", () => {
     expect(sidebarPages.map((page) => page.name)).toEqual([
-      "Overview", "Work", "Architecture", "Data", "Decisions", "Supporting documents", "Testing & validation", "Deployments",
+      "Architecture", "Data", "Decisions", "Supporting documents", "Requirements", "Testing",
     ]);
-    expect(sidebarPages.find(page => page.name === "Testing & validation")?.children.map(page => page.name)).toEqual(["Test results"]);
-    expect(sidebarPages.find(page => page.name === "Deployments")?.children.map(page => page.name)).toEqual([]);
+    expect(sidebarPages.find(page => page.name === "Requirements")?.children).toEqual([]);
     expect(sidebarPages.filter(page => !["Architecture", "Testing & validation", "Deployments"].includes(page.name)).every(page => page.children.length === 0)).toBe(true);
   });
   it("opens consolidated specifications from existing links", () => {
     window.history.replaceState({}, "", "/?page=Requirements");
     render(<App />);
-    expect(screen.getByRole("heading", { level: 1, name: "Testing & validation" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Requirements" })).toBeVisible();
   });
   it("lists each section's subpages vertically at one level", async () => {
     const user = userEvent.setup();
@@ -124,7 +123,7 @@ describe("minimal dashboard outline", () => {
   it.each(["Access controls", "Sign in", "Sign out"])("does not expose %s through local deep links", (page) => {
     window.history.replaceState({}, "", `/?page=${encodeURIComponent(page)}`);
     render(<App />);
-    expect(screen.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Architecture", level: 1 })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Continue locally" })).not.toBeInTheDocument();
   });
   it("switches and persists appearance from the sidebar", async () => {
@@ -145,38 +144,50 @@ describe("minimal dashboard outline", () => {
     localStorage.clear();
   });
 });
-
 // @forge:test_case
-// id: suite_apps_dashboard_src_app_test_tsx
-// name: App.test verification
+// component: component:dashboard_workbench
 // description: 'Use Vitest with synthetic snapshots and browser geometry/network substitutes to
 //   assert projections or rendered interactions. Authored cases: shows only a bullet list for each
 //   page with a single header title; starts with Architecture open and lets sections expand independently;
-//   preserves glossary views alongside the full product workbench; keeps Overview standalone and
-//   removes redundant architecture pages; shows only the agreed MVP pages with no extra subpages;
-//   opens consolidated specifications from existing links; lists each section; shows only appearance
-//   controls in the local footer; switches and persists appearance from the sidebar.'
-// component: component:dashboard_workbench
-// verifies: []
+//   preserves glossary views alongside the architecture model; keeps architecture navigation focused
+//   and removes redundant architecture pages; shows only the agreed MVP pages without factory or
+//   results pages; opens consolidated specifications from existing links; lists each section; shows
+//   only appearance controls in the local footer; switches and persists appearance from the sidebar.'
+// id: suite_apps_dashboard_src_app_test_tsx
+// name: App.test verification
+// verifies:
+// - criterion: criterion:architecture_model_navigation
+//   description: Navigation retains model sections and removed routes cannot revive factory controls.
+// environment:
+//   mode: isolated
+//   profile: isolated
+// execution:
+//   target: dashboard_unit
+// covers:
+// - subject: code:render_workbench
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: code:requirements_navigation
+//   types:
+//   - unit.happy
+//   - unit.negative
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// - subject: criterion:architecture_model_navigation
+//   types:
+//   - unit.happy
+//   description: The suite exercises this implementation with expected outcomes and the indicated
+//     rejected, absent or failure conditions.
+// locator: file
 // @forge:end
 
-it("opens test results as a separate nested page and accepts older results links", async () => {
-  window.history.replaceState({}, "", "/?page=Testing+%26+validation&testingSection=results");
+it.each(["Work", "Deployments", "Test results", "Maintenance"])("does not revive retired %s views", async (name) => {
+  window.history.replaceState({}, "", `/?page=${encodeURIComponent(name)}`);
   render(<App />);
-  expect(await screen.findByRole("heading", { level: 1, name: "Test results" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Test results" })).toHaveAttribute("aria-current", "page");
-  await userEvent.click(screen.getByRole("button", { name: "Testing & validation" }));
-  expect(await screen.findByRole("heading", { level: 1, name: "Testing & validation" })).toBeVisible();
-  expect(screen.queryByRole("tab", { name: "Results" })).not.toBeInTheDocument();
-});
-
-it.each(["deploymentView=maintenance", "review=IMP-example"])("redirects older maintenance links to unified Work: %s", async (query) => {
-  window.history.replaceState({}, "", `/?page=Deployments&${query}`);
-  render(<App />);
-  expect(await screen.findByRole("heading", { level: 1, name: "Work" })).toBeVisible();
-  if (query.includes("review=")) await userEvent.keyboard("{Escape}");
-  expect(await screen.findByRole("button", { name: "Work" })).toHaveAttribute("aria-current", "page");
-  expect(new URLSearchParams(location.search).get("page")).toBe("Work");
-  expect(new URLSearchParams(location.search).has("deploymentView")).toBe(false);
-  expect(screen.queryByRole("tab", { name: "Maintenance" })).not.toBeInTheDocument();
+  expect(await screen.findByRole("heading", {level: 1, name: "Architecture"})).toBeVisible();
+  expect(screen.queryByRole("button", {name: "Run tests"})).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", {name: "Deployments"})).not.toBeInTheDocument();
 });

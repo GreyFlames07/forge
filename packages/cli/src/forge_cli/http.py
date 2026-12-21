@@ -80,8 +80,10 @@ def request(
 # @forge:code
 # id: request_customer_services
 # name: Request Customer Services
-# description: Bound customer-owned HTTP responses, refuse credential-forwarding redirects and
-#   validate secure URLs without importing account, keyring or entitlement clients.
+# description: Bound customer-owned HTTP responses, refuse credential-forwarding redirects
+#   and validate secure URLs without importing account, keyring or entitlement clients.
 # component: component:cli_interface
 # symbol: request
+# verification:
+#   required: []
 # @forge:end

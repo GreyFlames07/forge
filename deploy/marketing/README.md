@@ -64,7 +64,7 @@ and installs dependencies only into a temporary copy; customers need neither uv 
 
 `npm --prefix apps/marketing run test:static` builds and tests both base paths with a
 strict local file server. It verifies all public routes at desktop/phone widths,
-refreshes, in-app navigation, removed-page 404s and no API calls. `forge test --install`
+refreshes, in-app navigation, removed-page 404s and no API calls. `python scripts/verify_customer_install.py`
 verifies the copied command against the real static build and a local release-asset
 redirect fixture, then exercises the bundled dashboard, upgrade failures and
 uninstall/reinstall preservation. The fixture substitutes GitHub hosting and signed

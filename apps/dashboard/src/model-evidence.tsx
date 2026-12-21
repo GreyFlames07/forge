@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-
 // @forge:code
 // id: inspect_dashboard_evidence
 // name: Inspect Model Evidence
 // description: Show snapshot provenance, scoped diagnostics and bounded source previews.
 // component: component:dashboard_workbench
 // symbol: ModelEvidence
+// verification:
+//   required: []
 // @forge:end
 /** Inspect snapshot provenance, diagnostics and bounded model-owned source previews. */
 export function ModelEvidence({ snapshot, item, relatedRefs, sourceOnly = false, sourceLabel, compact = false }: { snapshot: Snapshot; item: Item; relatedRefs: string[]; sourceOnly?: boolean; sourceLabel?: string; compact?: boolean }) {

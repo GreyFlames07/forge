@@ -75,3 +75,57 @@ Future authored-core changes require their own versioned conversion, fixtures, d
 CLI exits: 0 for successful reporting, 1 for model errors or an explicitly requested unmet check, and 2 for invalid requests/input/IO failures. Findings remain visible in query output. The original `forge-model ROOT [--write]` command remains supported, with `forge-model crawl ROOT` as an explicit alias.
 
 The evolution example runs an isolated end-to-end scenario covering these capabilities.
+
+## Compact agent discovery and expansion
+
+```sh
+forge context --scope component:model_engine --limit 12
+forge context --task "local model validation" --limit 8 --json
+forge context --scope packages/model/src/forge_model --json
+forge model show requirement:validate_records
+forge model show decision:offline_schema_validation
+```
+
+Context format `3.0.0` returns a bounded reading index: relevant architecture, requirements,
+decisions, documents and authored verification design, with file/line locations, summaries,
+freshness and reasons. Explicit scope and local lexical task matches seed the selection;
+ownership and typed design relationships explain relevance. Matching is deterministic, not
+semantic search or complete program analysis. Document bodies and nested records are omitted.
+Unmapped explicit source paths are listed honestly; use native search to inspect unmodeled code.
+
+`--limit` is 1–100 (default 12); selection reports candidate counts and truncation.
+`forge model show REF` reads one live record in full, without traversing its neighbors.
+`--detail full` explicitly expands the bounded context selection; it can be much larger.
+The compact diagnostics summary points to `forge model validate --json` for full findings.
+Markdown context is a human/agent reading guide, not fenced raw JSON.
+
+## Migrate authored storage
+
+```sh
+forge model migrate-layout --json
+forge model migrate-layout --write --expected-digest DIGEST --json
+# Equivalent engine entry point:
+forge-model migrate-layout --root /path/to/project
+```
+
+Preview is read-only. Apply requires the preview digest, validates that records/relationships
+and Markdown bodies preserve the canonical model, and saves original source bytes in a local
+backup before replacing files. Destination conflicts, invalid inputs or concurrent changes fail.
+A failed application restores touched originals. Git retains historical source locations;
+old aggregate layouts remain readable. No runtime data is migrated or removed.
+
+## Find project-native test and deployment scripts
+
+```sh
+forge context --scope code:shared_agent_context --limit 8
+forge context --task "start local viewer" --json
+forge model show code:canonical_deploy_local
+forge test context
+```
+
+Relevant scripts are indexed under `index.scripts`, sharing the context item limit. Their preferred CLI argv and low-level native argv,
+repository-root working directory, target, prerequisites, arguments and effects derive from
+validated source-owned metadata. Matching never invokes help or executes shell code. The caller
+reads the script/help and invokes the native tools directly. CLI/viewer routes remain read-only;
+test/deploy are transparent native handoffs, with no factory execution service or results ingestion. If a project has no modeled entrypoint,
+use ordinary file discovery and native project configuration rather than inventing a command.

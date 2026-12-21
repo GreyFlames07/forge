@@ -33,7 +33,8 @@ def find_record(payload: dict[str, Any], ref: str, source_kind: str) -> dict[str
         }
         for field, child_kind in fields.get(current, {}).items():
             for child in record.get(field, []):
-                visit(child, child_kind)
+                if isinstance(child, dict):
+                    visit(child, child_kind)
 
     if source_kind == "envelope":
         for field, current in {
@@ -68,6 +69,8 @@ def find_record(payload: dict[str, Any], ref: str, source_kind: str) -> dict[str
 # description: Record update/review metadata with rationale and source identity.
 # component: component:model_engine
 # symbol: maintain
+# verification:
+#   required: []
 # @forge:end
 def maintain(
     root: Path,
@@ -105,11 +108,30 @@ def maintain(
     if path.suffix == ".md":
         front, suffix = original[4:].split("\n---\n", 1)
         payload = parse_yaml(front)
-        source_kind = "specification" if "/specifications/" in location["file"] else "document"
+        source_kind = next(
+            (
+                kind
+                for folder, kind in [
+                    ("specifications", "specification"),
+                    ("requirements", "requirement"),
+                    ("decisions", "decision"),
+                ]
+                if f"/{folder}/" in location["file"]
+            ),
+            "document",
+        )
         prefix = "---\n"
         suffix = "---\n" + suffix
     elif path.suffix in {".yaml", ".yml"}:
-        payload, source_kind = parse_yaml(original), "envelope"
+        payload = parse_yaml(original)
+        source_kind = "envelope"
+        for kind in ("container", "flow", "entity"):
+            if kind in payload:
+                source_kind = kind
+                break
+        if source_kind != "envelope":
+            payload = payload[source_kind]
+            prefix = "schema_version: 1.0.0\n" + source_kind + ":\n"
     else:
         lines = original.splitlines(keepends=True)
         start = location["line"] - 1
@@ -141,6 +163,8 @@ def maintain(
         "input_digest": result.source["input_digest"],
     }
     body = yaml.safe_dump(payload, sort_keys=False, allow_unicode=True)
+    if path.suffix in {".yaml", ".yml"} and source_kind != "envelope":
+        body = "".join("  " + line for line in body.splitlines(keepends=True))
     if comment:
         body = "".join(comment + line for line in body.splitlines(keepends=True))
     replacement = prefix + body + suffix

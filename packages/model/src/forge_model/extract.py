@@ -10,6 +10,7 @@ import tokenize
 from pathlib import PurePosixPath
 from typing import Any
 
+from .authored import read_authored
 from .project_settings import project_record
 from .schema import COLLECTIONS, VERSION, schema_errors
 from .source import ModelInputError, Repository, parse_yaml
@@ -28,7 +29,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "schema_version": VERSION,
     "test_roots": ["tests"],
     "ignore_patterns": ["**/__pycache__/**", "**/node_modules/**", "**/.venv/**"],
-    "comment_profiles": {".py": ["#"], ".ts": ["//"], ".js": ["//"]},
+    "comment_profiles": {".py": ["#"], ".sh": ["#"], ".ts": ["//"], ".js": ["//"]},
 }
 
 
@@ -110,10 +111,16 @@ def symbol_names(text: str) -> set[str]:
 #   relative source roots consistently for discovery and architectural ownership.
 # component: component:model_engine
 # symbol: extract
+# verification:
+#   required: []
 # @forge:end
 
 
-def extract(repository: Repository, annotation_cache: dict[str, Any] | None = None) -> Result:
+def extract(
+    repository: Repository,
+    annotation_cache: dict[str, Any] | None = None,
+    verification_strict: bool = False,
+) -> Result:
     """Merge central YAML, specification/knowledge Markdown and source annotations."""
     model: dict[str, Any] = {"schema_version": VERSION, **{k: [] for k in COLLECTIONS}}
     result = Result(model)
@@ -131,12 +138,6 @@ def extract(repository: Repository, annotation_cache: dict[str, Any] | None = No
     try:
         model["project"] = project_record(repository)
         model["system"] = load(".forge/system.yaml", "system_file")["system"]
-        containers = load(".forge/containers.yaml", "containers_file")
-        model["container"], model["flow"] = containers["containers"], containers["flows"]
-        for plural, kind in (("entities", "entity"), ("decisions", "decision")):
-            path = f".forge/{plural}.yaml"
-            if repository.exists(path):
-                model[kind] = load(path, f"{plural}_file")[plural]
         config = (
             load(".forge/crawler.yaml", "crawler")
             if repository.exists(".forge/crawler.yaml")
@@ -156,44 +157,7 @@ def extract(repository: Repository, annotation_cache: dict[str, Any] | None = No
     ):
         for record in records:
             locate(kind, record, ".forge/system.yaml")
-    for kind, filename in (
-        ("container", "containers"),
-        ("flow", "containers"),
-        ("entity", "entities"),
-        ("decision", "decisions"),
-    ):
-        for record in model[kind]:
-            locate(kind, record, f".forge/{filename}.yaml")
-
-    for directory, kind in (("specifications", "specification"), ("knowledge", "document")):
-        try:
-            paths = repository.paths(f".forge/{directory}")
-        except ModelInputError as exc:
-            problem("input", str(exc), directory)
-            continue
-        for path in paths:
-            if not path.endswith(".md"):
-                continue
-            try:
-                text = repository.read(path)
-                parts = text.split("\n---\n", 1) if text.startswith("---\n") else []
-                if len(parts) != 2:
-                    raise ModelInputError("Markdown needs YAML frontmatter bounded by ---")
-                record = parse_yaml(parts[0][4:])
-                if not isinstance(record, dict) or "content" in record:
-                    raise ModelInputError("Frontmatter must be an object; body owns content")
-                record["content"] = parts[1]
-                errors = schema_errors(record, kind)
-                if errors:
-                    raise ModelInputError("; ".join(errors))
-                model[kind].append(record)
-                locate(kind, record, path)
-                for requirement in record.get("requirements", []):
-                    locate("requirement", requirement, path)
-                    for criterion in requirement["acceptance_criteria"]:
-                        locate("criterion", criterion, path)
-            except (ModelInputError, RecursionError) as exc:
-                problem("input", str(exc), path)
+    read_authored(repository, result, config)
 
     roots: dict[str, list[str]] = {}
     for container in model["container"]:
@@ -243,7 +207,14 @@ def extract(repository: Repository, annotation_cache: dict[str, Any] | None = No
                 for owner in values
             ]
             if not blocks:
-                problem("coverage", "Source has no model annotations", path, "info")
+                if owners and (verification_strict or model["system"].get("verification_policy")):
+                    problem(
+                        "verification_unmodeled_source",
+                        "Owned source has no model annotations: " + ", ".join(owners),
+                        path,
+                    )
+                else:
+                    problem("coverage", "Source has no model annotations", path, "info")
             for kind, record, line in blocks:
                 if not isinstance(record, dict):
                     raise ModelInputError("Annotation payload must be an object")
@@ -288,7 +259,7 @@ def extract(repository: Repository, annotation_cache: dict[str, Any] | None = No
                             "info",
                         )
                 if kind == "flow" and record.get("level") != "component":
-                    raise ModelInputError("Container flows belong in central containers.yaml")
+                    raise ModelInputError("Container flows belong in .forge/flows/<id>.yaml")
                 errors = schema_errors(record, kind)
                 if errors:
                     raise ModelInputError(f"{kind}: {'; '.join(errors)}")
@@ -333,7 +304,9 @@ def extract(repository: Repository, annotation_cache: dict[str, Any] | None = No
     for record in model["code"] + model["test_case"]:
         anchors.setdefault(record["file"], []).append(record)
     for path, records in anchors.items():
-        if len(records) > 1 and any("symbol" not in record for record in records):
+        if len(records) > 1 and any(
+            "symbol" not in record and record.get("locator") != "file" for record in records
+        ):
             problem("source_anchor", "Multiple code records need distinct symbol locators", path)
     for flow in model["flow"]:
         location = result.locations.get(f"flow:{flow['id']}", {})

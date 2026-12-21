@@ -1,8 +1,9 @@
-# Cross-product contracts
+# Historical product contracts
 
-Versioned execution specifications shared by the CLI and dashboard.
+`execution/` and `work/` preserve retired factory configuration/result/ticket formats;
+`licensing/` preserves older commercial contracts. None is bundled or consumed by the maintained
+architecture CLI or viewer. They are not the interface for current native scripts.
 
-- `execution/`: local script configuration and optional result/evidence formats.
-- `licensing/`: archived commercial entitlement/activation contracts and test vectors. These are not required by the open-source CLI or website.
-
-Architecture/model schemas have one source of truth in `packages/model/schemas/`; reference them rather than copying them here. Product implementations consume or generate types from the canonical specifications. The CLI and dashboard validate execution evidence against these schemas.
+Canonical model schemas, including descriptive native-script metadata, live only in
+`packages/model/schemas/`. Direct script invocation is documented in
+[the native script guide](../skills/forge/references/native-scripts.md).

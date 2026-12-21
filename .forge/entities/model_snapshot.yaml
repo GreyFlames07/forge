@@ -1,0 +1,8 @@
+schema_version: 1.0.0
+entity:
+  id: model_snapshot
+  name: Model Snapshot
+  description: Versioned model, findings, links, locations, history and source provenance
+    envelope.
+  owner: component:model_engine
+  category: technical

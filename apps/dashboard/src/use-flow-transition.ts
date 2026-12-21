@@ -22,10 +22,11 @@ export function useFlowTransition(edges: Edge[], layoutKey: string): Edge[] {
     data: { ...edge.data, opacity: visible ? 1 : 0 },
   })), [displayed, visible]);
 }
-
 // @forge:code
 // id: transition_flow_connections
 // name: Transition Flow Connections
 // description: Retain outgoing connections during fade, then expose new edges after layout settles.
 // component: component:dashboard_system_context
+// verification:
+//   required: []
 // @forge:end

@@ -29,13 +29,10 @@ jobs:
       - run: npm --prefix apps/dashboard ci
       - run: npm --prefix apps/dashboard exec -- playwright install --with-deps chromium
       - run: python scripts/run_product_check.py dashboard dashboard-boundaries
-      - run: python scripts/run_product_check.py maintenance-e2e
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
           name: dashboard-browser-failures
           path: |
             apps/dashboard/test-results/
-            .forge/local/runs/*/browser*
-            .forge/local/runs/*/interruption.*
           if-no-files-found: ignore

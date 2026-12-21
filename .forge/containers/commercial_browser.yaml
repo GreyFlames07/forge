@@ -1,0 +1,17 @@
+schema_version: 1.0.0
+container:
+  id: commercial_browser
+  name: Public Forge Website
+  system: system:forge_model
+  kind: web_application
+  technology: React, TypeScript, static HTML, GitHub Pages
+  responsibilities:
+  - Explain the open-source toolkit and account-free local workflows.
+  - Provide one-command installation, upgrade and uninstall guidance.
+  - Provide direct-loadable static routes and repository-base-aware installer metadata without
+    API calls.
+  source_roots:
+  - apps/marketing/src
+  - apps/marketing/scripts
+  verification:
+    required: []

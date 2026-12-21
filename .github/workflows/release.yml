@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Reviewed application release tag (for example v4.0.4)
+        description: Reviewed application release tag (for example v4.0.5)
         required: true
         type: string
       publish:

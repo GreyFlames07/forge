@@ -35,6 +35,11 @@ versioned standards, model trust boundaries and abuse cases, and turn controls i
 criteria. Explain applicability and exclusions; a standards citation is not evidence of compliance.
 
 For verification design, read [journeys and verification](references/verification-design.md).
+For CI/CD and release architecture, read
+[deployed acceptance](../forge/references/deployed-acceptance.md). Design a hard pre-merge gate
+on real deployed journeys and post-merge promotion of validated artifacts, including candidate
+identity, independent enforcement, failure paths and production recovery. Record the design and
+implementation handoff; configure infrastructure only within an authorized implementation scope.
 Read [verification annotations and enforcement](../forge/references/verification.md) before
 authoring obligations, test mappings, environment profiles or native live-test entrypoints.
 Make connected user journeys on representative deployed infrastructure the primary product

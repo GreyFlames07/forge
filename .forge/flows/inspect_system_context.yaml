@@ -108,3 +108,40 @@ flow:
       reason: This local-only flow has no staged traffic routing or production rollout target.
       owner: Forge maintainers
       review_condition: Introduce a deployed service with canary rollout traffic.
+    additional:
+    - type: performance.load
+      environment: live
+      workload:
+        scenario: capacity
+        concurrent_users: 4
+        duration_seconds: 5
+        data_profile: 120 authored containers
+        action_mix:
+          viewer: 1.0
+      thresholds:
+      - metric: p95_end_to_end
+        operator: <=
+        value: 10000
+        unit: milliseconds
+      - metric: error_rate
+        operator: <=
+        value: 0
+        unit: percent
+    - type: performance.soak
+      environment: live
+      workload:
+        scenario: soak
+        concurrent_users: 1
+        duration_seconds: 30
+        data_profile: 120 authored containers
+        action_mix:
+          viewer: 1.0
+      thresholds:
+      - metric: p95_end_to_end
+        operator: <=
+        value: 10000
+        unit: milliseconds
+      - metric: error_rate
+        operator: <=
+        value: 0
+        unit: percent

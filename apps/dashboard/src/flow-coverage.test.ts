@@ -34,6 +34,11 @@ it('maps every self-model flow and step and exposes removed verification links',
   const removed = structuredClone(snapshot);
   const criteria = new Set(model.criteriaForScope('flow:inspect_system_context').map(item => item.id));
   const cases = removed.model.test_case as { verifies: { criterion: string }[] }[];
-  for (const test of cases) test.verifies = test.verifies.filter(link => !criteria.has(link.criterion));
+  for (const test of cases) {
+    test.verifies = test.verifies.filter(link => !criteria.has(link.criterion));
+    const record = test as typeof test & {covers?: {subject: string}[]};
+    record.covers = record.covers?.filter(link => link.subject !== 'flow:inspect_system_context'
+      && !link.subject.startsWith('flow:inspect_system_context/step:'));
+  }
   expect(verificationLevelsModel(removed).testsForScope('flow:inspect_system_context')).toEqual([]);
 }, 30_000);

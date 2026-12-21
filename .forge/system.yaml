@@ -68,6 +68,7 @@ system:
           container:dashboard_browser: real
           container:workbench_cli: real
           external_system:github_releases: real
+          component:model_engine: real
       public_release:
         mode: live
         preflight: preflight_live

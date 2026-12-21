@@ -41,6 +41,13 @@ make dashboard-check
 
 Use Node 24 for the dashboard and static marketing site. `make product-check` runs the authoritative
 repository check inventory in `.forge/checks.yaml`; customer `forge check` validates only the model.
+Connected distribution checks also need `uv`, Python 3.12 for native bundles, Chromium
+(`npm --prefix apps/dashboard exec -- playwright install chromium`), Java 17 and ZAP 2.17.1.
+On Linux, `python scripts/install_zap.py /tmp/forge-zap-tools` installs the pinned scanner;
+set `FORGE_ZAP_EXECUTABLE` to its printed launcher. On macOS an installed ZAP app is detected.
+Missing infrastructure fails rather than substituting mocks. See the
+[verification design](.forge/knowledge/verification-design.md) for workloads, focused commands
+and the public static site's documented framing limitation.
 The original Forge model and graphs remain the basis of the viewer. No OpenInspect or LoopForge
 runtime is embedded. Stock external factories can consume Forge context independently.
 

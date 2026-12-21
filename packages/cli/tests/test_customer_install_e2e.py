@@ -104,12 +104,12 @@ def patch_release(wheels: Path, output: Path) -> Path:
 
 
 # @forge:test_case
-# description: Serve the actual built static Pages website and a release-asset redirect
-#   fixture on loopback, copy its command in Chromium and execute without Python or
-#   uv on PATH. Initialize a durable project, open its packaged dashboard, upgrade
-#   a real runtime to a controlled next-version wheel, reject corrupt/mismatched releases
-#   and active-process removal, uninstall and reinstall while retaining project skills,
-#   shell edits and user state.
+# description: Serve the actual built static Pages website and a release-asset redirect fixture
+#   on loopback, copy its command in Chromium and execute without Python or uv on PATH. Initialize
+#   a durable project, open its packaged dashboard, upgrade a real runtime to a controlled
+#   next-version
+#   wheel, reject corrupt/mismatched releases and active-process removal, uninstall and reinstall
+#   while retaining project skills, shell edits and user state.
 # id: customer_install_connected_journey
 # name: Customer Install Connected Journey
 # verifies:
@@ -126,30 +126,73 @@ def patch_release(wheels: Path, output: Path) -> Path:
 # - subject: code:commercial_site_main
 #   types:
 #   - system.happy
-#   description: The suite exercises this implementation with expected outcomes and
-#     the indicated rejected, absent or failure conditions.
+#   description: The suite exercises this implementation with expected outcomes and the indicated
+#     rejected, absent or failure conditions.
 # - subject: flow:install_open_source_forge
 #   types:
 #   - system.happy
 #   - system.negative
 #   - system.persisted_outcome
-#   description: The suite exercises this implementation with expected outcomes and
-#     the indicated rejected, absent or failure conditions.
+#   - system.critical_path
+#   - system.pairwise
+#   - data.correctness
+#   - security.allowed
+#   - security.denied
+#   - resilience.retry
+#   - resilience.recovery
+#   - operational.synthetic
+#   - operational.canary
+#   description: Use the actual website and native runtimes; test all manifest-coordinate/checksum
+#     pairs in isolated cohorts, repeat rejected installs, recover, browser-probe a valid canary
+#     before promoting the original user, and verify byte-preserved state across upgrade,
+#     uninstall and reinstall.
 # - subject: criterion:customer_install_lifecycle
 #   types:
 #   - system.happy
-#   description: The suite exercises this implementation with expected outcomes and
-#     the indicated rejected, absent or failure conditions.
+#   description: The suite exercises this implementation with expected outcomes and the indicated
+#     rejected, absent or failure conditions.
 # - subject: criterion:github_pages_installation
 #   types:
 #   - system.happy
-#   description: The suite exercises this implementation with expected outcomes and
-#     the indicated rejected, absent or failure conditions.
+#   description: The suite exercises this implementation with expected outcomes and the indicated
+#     rejected, absent or failure conditions.
 # - subject: code:build_customer_runtime
 #   types:
 #   - system.happy
-#   description: The suite exercises this implementation with expected outcomes and
-#     the indicated rejected, absent or failure conditions.
+#   description: The suite exercises this implementation with expected outcomes and the indicated
+#     rejected, absent or failure conditions.
+# - subject: flow:install_open_source_forge/step:website
+#   types:
+#   - system.happy
+#   - system.negative
+#   description: Exercise actual website 200/404 responses, valid/corrupt archive delivery and
+#     activation, and the packaged browser/model endpoint with accepted reads and rejected
+#     writes/foreign
+#     hosts.
+# - subject: flow:install_open_source_forge/step:download
+#   types:
+#   - system.happy
+#   - system.negative
+#   description: Exercise actual website 200/404 responses, valid/corrupt archive delivery and
+#     activation, and the packaged browser/model endpoint with accepted reads and rejected
+#     writes/foreign
+#     hosts.
+# - subject: flow:install_open_source_forge/step:install
+#   types:
+#   - system.happy
+#   - system.negative
+#   description: Exercise actual website 200/404 responses, valid/corrupt archive delivery and
+#     activation, and the packaged browser/model endpoint with accepted reads and rejected
+#     writes/foreign
+#     hosts.
+# - subject: flow:install_open_source_forge/step:dashboard
+#   types:
+#   - system.happy
+#   - system.negative
+#   description: Exercise actual website 200/404 responses, valid/corrupt archive delivery and
+#     activation, and the packaged browser/model endpoint with accepted reads and rejected
+#     writes/foreign
+#     hosts.
 # symbol: test_customer_installs_upgrades_and_uninstalls_from_the_website
 # @forge:end
 def test_customer_installs_upgrades_and_uninstalls_from_the_website(tmp_path: Path) -> None:
@@ -339,6 +382,94 @@ def test_customer_installs_upgrades_and_uninstalls_from_the_website(tmp_path: Pa
         next_manifest = patch_release(tmp_path / "patch-wheels", tmp_path / "patch-release")
         newer, new_file, new_sha = next_manifest.read_text().splitlines()
         shutil.copyfile(next_manifest.parent / new_file, published / new_file)
+        manifest.write_text(next_manifest.read_text())
+        # A separate canary cohort validates the candidate before the original user upgrades.
+        # All version/checksum pairs use actual archive downloads, extraction and runtime checks.
+        for coordinate_ok in (False, True):
+            for checksum_ok in (False, True):
+                canary_home = (tmp_path / f"canary-{coordinate_ok}-{checksum_ok}").resolve()
+                canary_home.mkdir()
+                canary_env = dict(
+                    env, HOME=str(canary_home), FORGE_HOME=str(canary_home / "user-state")
+                )
+                declared = (
+                    newer
+                    if coordinate_ok
+                    else f"{newer.rsplit('.', 1)[0]}.{int(newer.rsplit('.', 1)[1]) + 1}"
+                )
+                archive_name = f"forge-{declared}-{target}.tar.gz"
+                if not (published / archive_name).exists():
+                    shutil.copyfile(published / new_file, published / archive_name)
+                manifest.write_text(
+                    f"{declared}\n{archive_name}\n{new_sha if checksum_ok else '0' * 64}\n"
+                )
+                attempt = run(["/bin/bash", "-c", command], canary_env, success=False)
+                canary_forge = canary_home / ".local/bin/forge"
+                if coordinate_ok and checksum_ok:
+                    assert attempt.returncode == 0, attempt.stdout + attempt.stderr
+                    assert (
+                        run([str(canary_forge), "--version"], canary_env).stdout.strip()
+                        == f"forge {newer}"
+                    )
+                    canary_project = canary_home / "project"
+                    canary_project.mkdir()
+                    run([str(canary_forge), "--project", str(canary_project), "init"], canary_env)
+                    with socket.socket() as listener:
+                        listener.bind(("127.0.0.1", 0))
+                        canary_port = listener.getsockname()[1]
+                    candidate = json.loads(
+                        run(
+                            [
+                                str(canary_forge),
+                                "--project",
+                                str(canary_project),
+                                "launch",
+                                "--port",
+                                str(canary_port),
+                                "--no-browser",
+                                "--json",
+                            ],
+                            canary_env,
+                        ).stdout
+                    )
+                    try:
+                        run(
+                            [
+                                "node",
+                                "e2e/customer-install-driver.mjs",
+                                "dashboard",
+                                f"http://127.0.0.1:{canary_port}",
+                                str(artifacts),
+                            ],
+                            cwd=ROOT / "apps/marketing",
+                        )
+                    finally:
+                        os.kill(candidate["pid"], signal.SIGTERM)
+                        for _ in range(100):
+                            try:
+                                urllib.request.urlopen(
+                                    f"http://127.0.0.1:{canary_port}/api/health", timeout=0.1
+                                ).close()
+                            except OSError:
+                                break
+                            time.sleep(0.05)
+                    run([str(canary_forge), "uninstall", "--json"], canary_env)
+                else:
+                    assert attempt.returncode != 0, attempt.stdout
+                    assert not canary_forge.exists()
+                    # Repeat failure, restore the manifest and recover the actual cohort.
+                    assert (
+                        run(["/bin/bash", "-c", command], canary_env, success=False).returncode != 0
+                    )
+                    manifest.write_text(next_manifest.read_text())
+                    run(["/bin/bash", "-c", command], canary_env)
+                    assert (
+                        run([str(canary_forge), "--version"], canary_env).stdout.strip()
+                        == f"forge {newer}"
+                    )
+                    run([str(canary_forge), "uninstall", "--json"], canary_env)
+                assert run([str(forge), "--version"], env).stdout.strip() == f"forge {version}"
+                assert sentinel.read_text() == "customer project data"
         manifest.write_text(next_manifest.read_text())
         run([str(forge), "upgrade", "--json"], env)
         assert run([str(forge), "--version"], env).stdout.strip() == f"forge {newer}"

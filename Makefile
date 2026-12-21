@@ -89,6 +89,8 @@ cli-install:
 	$(PYTHON) -m venv packages/cli/.venv
 	$(CLI_PYTHON) -m pip install -e './packages/model' -e './packages/cli[dev]'
 cli-lint:
+	$(CLI_BIN)/ruff check --config packages/cli/pyproject.toml scripts/install_zap.py tests/flow_support.py tests/zap_support.py tests/test_flow_system.py tests/test_flow_performance.py tests/test_flow_zap.py tests/test_zap_install.py
+	$(CLI_BIN)/ruff format --check --config packages/cli/pyproject.toml scripts/install_zap.py tests/flow_support.py tests/zap_support.py tests/test_flow_system.py tests/test_flow_performance.py tests/test_flow_zap.py tests/test_zap_install.py
 	$(CLI_PYTHON) scripts/sync_skill_cli_reference.py --check
 	$(CLI_PYTHON) scripts/sync_skill_model_reference.py --check
 	$(CLI_BIN)/ruff check packages/cli/src packages/cli/tests packages/cli/setup.py scripts/verify_cli_package.py scripts/verify_customer_install.py scripts/sync_skill_model_reference.py

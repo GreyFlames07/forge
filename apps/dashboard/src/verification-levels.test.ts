@@ -120,3 +120,23 @@ it('distinguishes component ownership from explicit coverage', () => {
   expect(graph.nodes.find(node => node.id === 'component:policy')?.detail).toBe('2 mapped tests · 1 owned');
   expect(graph.edges.some(edge => edge.target === 'test_case:owned_only')).toBe(false);
 });
+
+it('includes explicit obligation coverage with exact scope and deduplicates criterion links', () => {
+  const copy = structuredClone(snapshot);
+  const cases = copy.model.test_case as any[];
+  cases[0].covers = [null, 'malformed', {subject: 7},
+    {subject: 'component:policy', types: ['unit.happy']},
+    {subject: 'flow:cross/step:run', types: ['system.happy']},
+  ];
+  cases.push({id: 'direct_flow', name: 'Direct flow', verifies: [], covers: [
+    {subject: 'flow:cross', types: ['system.negative']},
+  ]});
+  const model = verificationLevelsModel(copy);
+  expect(model.testsForScope('flow:cross').map(item => item.id).sort()).toEqual([
+    'test_case:direct_flow', 'test_case:unit',
+  ]);
+  expect(model.testsForScope('flow:cross/step:run').map(item => item.id)).toEqual(['test_case:unit']);
+  expect(model.testsForScope('component:policy')).toHaveLength(2);
+  expect(model.testsForScope('code:check')).toEqual([]);
+  expect(model.testsForScope('flow:local')).toEqual([]);
+});

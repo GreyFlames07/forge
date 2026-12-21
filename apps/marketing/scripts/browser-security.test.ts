@@ -8,6 +8,8 @@ describe("static browser policy", () => {
     expect(headers["Content-Security-Policy"]).toContain("frame-ancestors 'none'");
     expect(headers["Content-Security-Policy"]).toContain("object-src 'none'");
     expect(headers["Content-Security-Policy"]).not.toContain("script-src *");
+    expect(headers["Content-Security-Policy"]).not.toContain("unsafe-inline");
+    expect(headers["Content-Security-Policy"]).toContain("style-src 'self'");
     expect(headers["Permissions-Policy"]).toContain("camera=()");
   });
 });

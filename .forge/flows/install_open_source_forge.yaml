@@ -113,3 +113,42 @@ flow:
         one user-configured repository.
       owner: Forge maintainers
       review_condition: Introduce authentication, shared hosting or multiple tenant data boundaries.
+    additional:
+    - type: performance.load
+      environment: live
+      workload:
+        scenario: capacity
+        concurrent_users: 2
+        duration_seconds: 5
+        data_profile: Actual source-built native archive and static website; new isolated
+          customer home/project per journey
+        action_mix:
+          install: 1.0
+      thresholds:
+      - metric: p95_end_to_end
+        operator: <=
+        value: 30000
+        unit: milliseconds
+      - metric: error_rate
+        operator: <=
+        value: 0
+        unit: percent
+    - type: performance.soak
+      environment: live
+      workload:
+        scenario: soak
+        concurrent_users: 1
+        duration_seconds: 30
+        data_profile: Actual source-built native archive and static website; new isolated
+          customer home/project per journey
+        action_mix:
+          install: 1.0
+      thresholds:
+      - metric: p95_end_to_end
+        operator: <=
+        value: 30000
+        unit: milliseconds
+      - metric: error_rate
+        operator: <=
+        value: 0
+        unit: percent

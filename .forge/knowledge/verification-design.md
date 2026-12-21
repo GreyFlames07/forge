@@ -39,11 +39,51 @@ toolchains/assets/services fail; no silent mocked fallback is permitted. Aggrega
 
 ## Capacity
 
-The initial local viewer gate uses four concurrent protocol clients for three
-seconds against 120 authored containers. It checks correct error-free snapshots,
-p95 refresh latency at most five seconds and unchanged authored bytes. This is a
-bounded capacity smoke check, not production sizing, a long soak or a source-heavy
-dataset benchmark. Browser acceptance independently exercises the real UI/backend.
+The protocol-level viewer gate retains four concurrent clients over 120 containers.
+Flow acceptance additionally measures these complete, real transactions:
+
+| Flow | Load | Bounded soak | p95 limit |
+|---|---|---|---|
+| Compilation (both entry points) | 4 fresh CLI clients, 5 seconds | 2 clients, 30 seconds | 5 seconds |
+| Model inspection | 4 Chromium clients, 5 seconds | 1 client, 30 seconds | 10 seconds |
+| Native installation | 2 isolated customer homes, 5 seconds | 1 home, 30 seconds | 30 seconds |
+
+Compilation and inspection use 120 authored containers. Installation measures the actual
+website, downloaded native archive, installed CLI, browser/viewer and uninstall, with
+project preservation. Every client completes at least two transactions. All errors fail;
+authored model bytes must remain unchanged. These are bounded regression workloads, not
+production sizing or evidence of multi-hour endurance. Matching numeric budgets live on
+the four flow records; measurements remain in native test output.
+
+## Application scanning and distribution cohorts
+
+`flow_zap` runs actual ZAP against disposable loopback viewer/site services after real
+Chromium journeys. Spider/passive inspection and selected application rules (traversal,
+XSS and SQL injection) stay on the owned origin. Unexpected high/medium findings fail.
+The viewer emits a complete restrictive CSP header. The static website emits its CSP
+in HTML, as GitHub Pages does not support custom response headers. Two precise framing
+alerts (10020-1 and 10055-13 for missing frame-ancestors only) are retained in reports
+and accepted exclusively for that public static site: HTML CSP cannot enforce ancestor
+restrictions. No authenticated or mutating service is hosted there. Revisit this hosting
+limitation if the site gains either. Other CSP gaps, including unsafe-inline styles,
+fail. Viewer scans have no such acceptance exception.
+
+CI installs ZAP 2.17.1 from the official release archive with its pinned SHA256 and
+Java 17. On macOS set `FORGE_ZAP_EXECUTABLE` to an installed `zap.sh`; absence fails.
+Linux setup: `python scripts/install_zap.py /tmp/forge-zap-tools` prints the launcher.
+The scanner owns a separate temporary home and API key; it never reuses a running
+user session. Reports stay in pytest temporary directories and CI failure artifacts.
+
+Native acceptance tests every pair of version agreement/disagreement and checksum
+agreement/disagreement before upgrading an existing installation. A valid cohort must
+initialize and render its packaged viewer before promotion. Rejected cohorts retry,
+recover using a repaired manifest and preserve the original user's version and files.
+
+Focused commands: `forge test --environment local_process flow_system`,
+`flow_browser`, `flow_compile_performance`, `flow_viewer_performance`,
+`flow_install_performance` and `flow_zap`. Each selects the same native inventory ID
+used in CI. The named environment performs CLI preflight; each suite owns its actual
+process, browser or distribution infrastructure as declared on its model test cases.
 
 ## Explicit applicability
 
@@ -57,8 +97,9 @@ has isolated tests. Each exception records its owner and review trigger and rema
 visible in findings. These are applicability decisions, not external approval or
 waivers for missing infrastructure. Revisit them when behavior changes.
 
-Focused native aliases are excluded from default inventory selection to avoid
-repeating aggregate suites. Explicit selection executes them. CI/agents own runtime
+Existing unit and package aliases are excluded from default inventory selection to avoid
+repeating aggregate suites. The additional connected flow gates are included by default;
+explicit selection can run any inventory entry. CI/agents own runtime
 reports; the architecture model contains neither execution results nor run history.
 
 ## Required flow dimensions
@@ -70,8 +111,9 @@ conditional or fan-out transitions require stable branch identities and direct c
 Performance needs explicit numeric workload and thresholds. Missing tests and budgets remain
 validation errors, even when older minimum obligations were mapped. Local-only applicability
 exceptions are authored with rationale, owner and review condition; they do not waive missing
-infrastructure or claim passing execution. The model is intentionally not verification-ready
-until the remaining applicable coverage and performance design gaps are implemented.
+infrastructure or claim passing execution. Applicable obligations map to executable test
+cases and explicit workloads. A complete static mapping does not substitute for executing
+those checks against their declared infrastructure.
 
 ## Full conditional decisions
 

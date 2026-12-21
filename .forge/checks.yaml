@@ -172,6 +172,7 @@
         "tests/test_pages_release.py",
         "tests/test_canonical_scripts.py",
         "apps/dashboard/server/test_export_model.py",
+        "tests/test_zap_install.py",
         "-k",
         "not test_deployment_entrypoint_starts_only_the_local_viewer and not test_real_preflight_and_missing_toolchain",
         "-q"
@@ -277,6 +278,80 @@
         "-q"
       ],
       "default": false
+    },
+    "flow-system": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_flow_system.py",
+        "-q"
+      ],
+      "timeout_seconds": 180
+    },
+    "flow-browser": {
+      "kind": "native",
+      "command": [
+        "npm",
+        "--prefix",
+        "apps/dashboard",
+        "run",
+        "test:browser",
+        "--",
+        "flow-verification.spec.ts"
+      ],
+      "timeout_seconds": 180
+    },
+    "flow-compile-performance": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_flow_performance.py",
+        "-k",
+        "compilation",
+        "-q"
+      ],
+      "timeout_seconds": 360
+    },
+    "flow-viewer-performance": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_flow_performance.py",
+        "-k",
+        "inspection",
+        "-q"
+      ],
+      "timeout_seconds": 360
+    },
+    "flow-install-performance": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_flow_performance.py",
+        "-k",
+        "installation",
+        "-q"
+      ],
+      "timeout_seconds": 360
+    },
+    "flow-zap": {
+      "kind": "native",
+      "command": [
+        "packages/cli/.venv/bin/python",
+        "-m",
+        "pytest",
+        "tests/test_flow_zap.py",
+        "-q"
+      ],
+      "timeout_seconds": 720
     }
   },
   "protected_paths": [

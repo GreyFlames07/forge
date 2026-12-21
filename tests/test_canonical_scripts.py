@@ -451,3 +451,75 @@ def test_native_default_selection_avoids_duplicate_aliases(
 #     the indicated rejected, absent or failure conditions.
 # symbol: test_deploy_argument_contract
 # @forge:end
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "flow_system",
+        "flow_browser",
+        "flow_compile_performance",
+        "flow_viewer_performance",
+        "flow_install_performance",
+        "flow_zap",
+    ],
+)
+def test_focused_verification_aliases(native_project: Path, tmp_path: Path, target: str) -> None:
+    """Focused aliases select one native check, preserve failure and reject arbitrary args."""
+    inventory = native_project / ".forge/checks.yaml"
+    data = json.loads(inventory.read_text())
+    key = target.replace("_", "-")
+    data["checks"][key] = {
+        "command": [sys.executable, "-c", "from pathlib import Path; Path('selected.keep').write_text('native')"]
+    }
+    inventory.write_text(json.dumps(data))
+    script = native_project / f".forge/scripts/test/{target}.sh"
+    listing = run_script(script, "--list", cwd=tmp_path)
+    assert listing.returncode == 0, listing.stderr
+    assert list(json.loads(listing.stdout)["checks"]) == [key]
+    assert run_script(script, "--help", cwd=tmp_path).returncode == 0
+    rejected = run_script(script, "--arbitrary-shell-argument", cwd=tmp_path)
+    assert rejected.returncode == 2
+    assert "Use --help or --list" in rejected.stderr
+    marker = native_project / "selected.keep"
+    assert not marker.exists()
+    executed = run_script(script, cwd=tmp_path)
+    assert executed.returncode == 0, executed.stderr
+    assert marker.read_text() == "native"
+    data["checks"][key]["command"] = [sys.executable, "-c", "raise SystemExit(7)"]
+    inventory.write_text(json.dumps(data))
+    assert run_script(script, cwd=tmp_path).returncode == 1
+
+
+# @forge:test_case
+# id: focused_flow_verification_aliases
+# name: Focused flow verification alias boundaries
+# description: Run canonical aliases in an isolated project; list/help never execute work,
+#   default invocation executes exactly the selected check, native failures propagate and
+#   undeclared arguments fail before native work executes.
+# symbol: test_focused_verification_aliases
+# verifies: []
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: repository_unit
+# covers:
+# - subject: code:canonical_test_flow_system
+#   types: [unit.happy, unit.negative]
+#   description: Check list/help, native execution and failure forwarding, and argument rejection.
+# - subject: code:canonical_test_flow_browser
+#   types: [unit.happy, unit.negative]
+#   description: Check list/help, native execution and failure forwarding, and argument rejection.
+# - subject: code:canonical_test_flow_compile_performance
+#   types: [unit.happy, unit.negative]
+#   description: Check list/help, native execution and failure forwarding, and argument rejection.
+# - subject: code:canonical_test_flow_viewer_performance
+#   types: [unit.happy, unit.negative]
+#   description: Check list/help, native execution and failure forwarding, and argument rejection.
+# - subject: code:canonical_test_flow_install_performance
+#   types: [unit.happy, unit.negative]
+#   description: Check list/help, native execution and failure forwarding, and argument rejection.
+# - subject: code:canonical_test_flow_zap
+#   types: [unit.happy, unit.negative]
+#   description: Check list/help, native execution and failure forwarding, and argument rejection.
+# @forge:end

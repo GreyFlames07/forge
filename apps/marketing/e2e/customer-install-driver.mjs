@@ -9,6 +9,8 @@ try {
  const page=await context.newPage();
  await page.goto(url);
  if(mode==='website') {
+  const missing=await context.request.get(new URL('unavailable-installation/',url).href);
+  expect(missing.status()).toBe(404);
   const copy=page.getByRole('button',{name:'Copy Installation Steps',exact:true});
   await expect(copy).toBeEnabled();
   await copy.click();
@@ -29,6 +31,11 @@ try {
  } else {
   await expect(page.getByRole('heading',{name:'Architecture',level:1,exact:true})).toBeVisible();
   await expect(page.getByRole('region',{name:'System context',exact:true})).toBeVisible();
+  const model=await context.request.get(new URL('/forge-model.json',url).href);
+  expect(model.status()).toBe(200);
+  expect((await model.json()).findings.filter(finding=>finding.severity==='error')).toEqual([]);
+  expect((await context.request.post(new URL('/api/forge/work',url).href,{data:'{}'})).status()).toBe(405);
+  expect((await context.request.get(new URL('/forge-model.json',url).href,{headers:{Host:'foreign.invalid'}})).status()).toBe(403);
   await expect(page.getByRole('button',{name:'Deployments',exact:true})).toHaveCount(0);
   await page.screenshot({path:join(artifacts,'installed-dashboard.png'),fullPage:true});
  }

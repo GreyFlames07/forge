@@ -25,6 +25,12 @@ live obligations. Record genuine non-applicability with an owner and review trig
 missing infrastructure or fabricate mappings to clear the gate. Run strict validation and the
 affected native tests; distinguish declared completeness from observed execution.
 
+When CI/CD, deployment topology, test selection or release policy changes, reconcile the contract
+in [deployed acceptance](../forge/references/deployed-acceptance.md). Preserve required real
+infrastructure journeys, candidate/artifact identity and independent merge/production gates.
+Update affected requirements, flows, decisions and test mappings; surface weakened enforcement
+and missing live evidence as gaps rather than silently reducing the acceptance obligations.
+
 When predicates, guards, conditions or transitions change, reconcile their full truth-vector
 mappings using [the conditional contract](../forge/references/verification.md#full-conditional-coverage).
 Check both taken and not-taken outcomes, including short-circuit inputs. Revalidate case identities,

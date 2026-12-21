@@ -19,6 +19,12 @@ Route requirements/design to `forge-architect`, reverse engineering to `forge-hy
 reconciliation/migration to `forge-model-maintain`, model review to `forge-review`, and model/skill
 setup to `forge-setup`. These six skills cover the maintained product.
 
+For CI/CD, merge gates or release design, route to `forge-architect` and read
+[deployed acceptance](references/deployed-acceptance.md). Prioritize mandatory journeys against
+real deployed infrastructure before merge, then production promotion of the validated artifacts.
+During authorized pipeline implementation, apply that contract using native CI/provider tools;
+review and maintenance must preserve its enforcement independently of the coding agent.
+
 During authorised implementation, use the existing coding agent and native project tools. Read
 scoped design context with `forge context`, update source-owned annotations alongside code, and
 use `forge-model-maintain` to reconcile affected design records. External trackers own task state;

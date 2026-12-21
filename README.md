@@ -53,7 +53,7 @@ runtime is embedded. Stock external factories can consume Forge context independ
 
 ## Scope change
 
-Forge 4.0.4 is a breaking scope reduction. Work queues,
+Forge 4.0.5 is a breaking scope reduction. Work queues,
 agent dispatch, script/test/deploy runners, cloud workers, account pairing, monitoring and results
 views have been retired from the maintained product. Their source, tests and superseded model
 records are preserved in [the historical archive](future-updates/factory/README.md).
@@ -97,6 +97,10 @@ macOS Apple Silicon, macOS Intel, Linux arm64 and Linux x86-64. The website inst
 install/upgrade/uninstall acceptance on each target before publication, downloads only those
 four platform artifacts and rejects unexpected files or mismatched checksums.
 
-Version 4.0.3 was a local development installation. Public release 4.0.4 advances both that
+Version 4.0.3 was a local development installation; 4.0.4 was an unpublished validation
+candidate. Public release 4.0.5 advances both that
 installation and the previous public 4.0.2 runtime to the architecture-focused CLI. Native
 release and website publication remain protected by their existing environment approvals.
+
+The viewer binds loopback without reverse DNS, so offline or slow hostname infrastructure
+cannot delay startup. Release verification retains its bounded readiness checks.

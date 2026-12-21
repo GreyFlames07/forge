@@ -13,6 +13,7 @@ import urllib.parse
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from typing import Any
 
 from forge_model.project_settings import project_record
@@ -138,6 +139,28 @@ def allowed_host(root: Path, port: int, host: str | None) -> bool:
     return host in {f"127.0.0.1:{port}", f"localhost:{port}", f"{project_hostname(root)}:{port}"}
 
 
+class _LoopbackHTTPServer(ThreadingHTTPServer):
+    """Bind the numeric loopback interface without HTTPServer's reverse-DNS lookup."""
+
+    def server_bind(self) -> None:
+        """Retain normal socket checks and derive HTTP metadata from the bound address."""
+        TCPServer.server_bind(self)
+        self.server_name = str(self.server_address[0])
+        self.server_port = self.server_address[1]
+
+
+# @forge:code
+# id: bind_loopback_viewer
+# name: Bind Loopback Viewer Without DNS
+# description: Bind the numeric loopback interface with ordinary OS port checks; derive
+#   HTTP metadata directly rather than waiting on unrelated reverse-DNS infrastructure.
+# component: component:cli_dashboard
+# symbol: _LoopbackHTTPServer
+# verification:
+#   required: []
+# @forge:end
+
+
 def serve(root: Path, port: int, watch_parent: bool = False) -> None:
     """Serve read-only model/asset requests; no factory services are imported or started."""
     asset_root = assets()
@@ -219,7 +242,7 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
         do_PATCH = do_POST
         do_DELETE = do_POST
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = _LoopbackHTTPServer(("127.0.0.1", port), Handler)
     print(json.dumps({"port": server.server_port}), flush=True)
     parent = os.getppid()
 

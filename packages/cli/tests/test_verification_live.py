@@ -158,15 +158,27 @@ def test_live_vectors():
             [sys.executable, "-m", "forge_cli.dashboard", str(root), "0", "--parent-stdin"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
             text=True,
         )
-        assert process.stdout
-        with selectors.DefaultSelector() as selector:
-            selector.register(process.stdout, selectors.EVENT_READ)
-            assert selector.select(15), "Viewer did not announce readiness"
-        port = json.loads(process.stdout.readline())["port"]
-        return f"http://127.0.0.1:{port}"
+        try:
+            assert process.stdout
+            with selectors.DefaultSelector() as selector:
+                selector.register(process.stdout, selectors.EVENT_READ)
+                assert selector.select(15), "Viewer did not announce readiness"
+            line = process.stdout.readline()
+            assert line, "Viewer exited before announcing readiness"
+            port = json.loads(line)["port"]
+            return f"http://127.0.0.1:{port}"
+        except Exception as error:
+            if process.poll() is None:
+                process.terminate()
+            try:
+                output, diagnostic = process.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                output, diagnostic = process.communicate(timeout=5)
+            raise AssertionError(f"{error}\n{output}\n{diagnostic}") from error
 
     def invoke(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(

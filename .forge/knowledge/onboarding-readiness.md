@@ -25,3 +25,6 @@ requires native installation, upgrade and uninstall on all four
 macOS/Linux architecture targets. Publication consumes only the exact platform artifacts,
 then validates the eight-file asset set, stable tag, bounded manifests and archive checksums.
 The website is rebuilt from the complete published release after its environment approval.
+
+Loopback viewer startup must not depend on reverse DNS. Its numeric bind preserves OS
+port-conflict rejection and announces readiness before native clients use the service.

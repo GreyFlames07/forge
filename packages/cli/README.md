@@ -39,7 +39,7 @@ The viewer reads one server-configured repository on loopback. It serves canonic
 bundled assets, with no mutation APIs or background factory services. Requirements and authored
 verification mappings describe design; there are no test-results or deployment-results views.
 
-Forge 4.0.4 is a breaking scope reduction. Retired source/tests are preserved under
+Forge 4.0.5 is a breaking scope reduction. Retired source/tests are preserved under
 `future-updates/factory` and are not part of maintained or installed products. Older installed
 runtimes and customer operation/run data are not remotely stopped, deleted or migrated by this
 source change. Updating a source checkout never replaces an installed runtime; native installation

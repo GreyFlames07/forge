@@ -74,13 +74,28 @@ Fixed baselines under enforcement:
 
 | Subject | Required types |
 |---|---|
-| C4 code | `unit.happy`, `unit.negative` |
+| Production C4 code | `unit.happy`, `unit.negative` |
+| Test-support C4 code | No recursive verification obligations; keep product-test mappings. |
 | Interface operation | `contract.consumer`, `contract.provider`, `contract.error` |
 | Flow | Happy, negative, persisted outcome, critical path, pairwise, data correctness; allowed/denied/cross-tenant/ZAP security; load/soak; retry/recovery; synthetic/canary. All live. |
 | Flow step | Direct `system.happy` and `system.negative`, both live. |
 | Conditional/fan-out branch | Stable transition `id`, explicit verification declaration and direct `system.happy` coverage of its condition/destination, live. |
 | Criterion | Explicitly declare at least one verification type suited to its observable outcome. |
 | Component/container | Explicit declaration; `required: []` is valid for aggregate-only coverage. Child gaps roll up. |
+
+### Test code and support helpers
+
+Test implementations remain discoverable model records and can verify product requirements;
+Forge does not require recursive tests of those implementations. Code in `test`, `tests`,
+`__tests__` or `e2e` directories, `*.test.*` / `*.spec.*` files, and Python `test_*.py` /
+`*_test.py` files is classified as test support automatically. Its own verification declarations,
+including unit requirements left by older generators, do not create obligations.
+
+For helpers outside those locations, add `role: test_support` to their `@forge:code` annotation
+and omit the `verification` block. Set `role: implementation` when a record in a conventional
+test path actually implements shipped functionality and should retain normal enforcement.
+Classification uses the source path or explicit role, never the function/component name.
+Product criteria, flows, interfaces and `test_case` mappings still undergo normal validation.
 
 Interfaces need unique stable `id` values within their component. Their verification subject is
 `component:COMPONENT_ID/interface:INTERFACE_ID`. Flow steps use `flow:FLOW_ID/step:STEP_ID`.

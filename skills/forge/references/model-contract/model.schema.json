@@ -611,6 +611,14 @@
         },
         "verification": {
           "$ref": "#/$defs/verification_design"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "implementation",
+            "test_support"
+          ],
+          "description": "Code purpose. Test-support code remains modeled but has no recursive verification obligations. If omitted, conventional test source paths are inferred; implementation explicitly retains normal enforcement."
         }
       },
       "required": [

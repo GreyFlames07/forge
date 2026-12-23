@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { isTestSupportCode } from './testing-model';
 import { verificationLevelsModel } from './verification-levels';
 import { VerificationRecordDetails } from './verification-record-details';
 import { useURLValue } from './url-state';
@@ -62,7 +63,7 @@ export function VerificationTable({snapshot, mode}: {snapshot: Snapshot; mode: '
         </div></TableCell>
         {mode === 'flows' && <TableCell className="whitespace-normal break-words px-4 py-3 align-top text-xs text-muted-foreground">{item.kind === 'step' ? model.byId.get(String(item.record.performs))?.name : model.byId.get(String(item.record.scope))?.name ?? '—'}</TableCell>}
         <TableCell className="whitespace-normal px-4 py-3 align-top">
-          {mapped.length > 0 ? <details><summary className="cursor-pointer text-xs">{mapped.length} mapped {mapped.length === 1 ? 'test' : 'tests'}</summary><div className="mt-2 space-y-2">{mapped.map(test => <div key={test.id}>{link(test)}</div>)}</div></details> : !owned(item).length && <span className="text-xs text-muted-foreground">No mapped tests</span>}
+          {mapped.length > 0 ? <details><summary className="cursor-pointer text-xs">{mapped.length} mapped {mapped.length === 1 ? 'test' : 'tests'}</summary><div className="mt-2 space-y-2">{mapped.map(test => <div key={test.id}>{link(test)}</div>)}</div></details> : !owned(item).length && <span className="text-xs text-muted-foreground">{isTestSupportCode(item) ? 'Test support' : 'No mapped tests'}</span>}
           {owned(item).length > 0 && <details className={mapped.length ? "mt-2" : undefined}><summary className="cursor-pointer text-xs">Component-owned ({owned(item).length})</summary><p className="my-2 text-xs text-muted-foreground">Not mapped to individual code.</p>{owned(item).map(test => <div key={test.id}>{link(test)}</div>)}</details>}
         </TableCell>
 

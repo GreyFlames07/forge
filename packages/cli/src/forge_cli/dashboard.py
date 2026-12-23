@@ -11,6 +11,7 @@ import threading
 import time
 import urllib.parse
 import webbrowser
+from concurrent.futures import Future
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from socketserver import TCPServer
@@ -161,11 +162,35 @@ class _LoopbackHTTPServer(ThreadingHTTPServer):
 # @forge:end
 
 
+class _ModelReader:
+    """Share an in-flight read; each later refresh still reads current source."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.lock = threading.Lock()
+        self.pending: Future[dict[str, Any]] | None = None
+
+    def read(self) -> dict[str, Any]:
+        """Return one shared model for overlapping requests, without retaining stale results."""
+        with self.lock:
+            owner = self.pending is None or self.pending.done()
+            if owner:
+                self.pending = Future()
+            pending = self.pending
+        assert pending is not None
+        if owner:
+            try:
+                pending.set_result(export_snapshot(self.root))
+            except BaseException as error:
+                pending.set_exception(error)
+        return pending.result()
+
+
 def serve(root: Path, port: int, watch_parent: bool = False) -> None:
     """Serve read-only model/asset requests; no factory services are imported or started."""
     asset_root = assets()
     identity = project_record(Repository(root))["repository_id"]
-    crawl_lock = threading.Lock()
+    model_reader = _ModelReader(root)
 
     class Handler(BaseHTTPRequestHandler):
         def end_headers(self) -> None:
@@ -207,11 +232,10 @@ def serve(root: Path, port: int, watch_parent: bool = False) -> None:
                 )
             if path == "/forge-model.json":
                 try:
-                    with crawl_lock:
-                        snapshot = export_snapshot(root)
-                    return self.reply(200, snapshot)
+                    snapshot = model_reader.read()
                 except (ValueError, OSError):
                     return self.reply(503, {"error": "Could not read the configured model"})
+                return self.reply(200, snapshot)
             if path.startswith("/api/") or asset_root is None:
                 return self.reply(404, {"error": "Unknown model viewer endpoint"})
             import mimetypes

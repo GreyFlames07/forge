@@ -31,6 +31,13 @@ infeasibility claims, predicate-order changes, assertions and actual native test
 Check real service preflight and connected execution evidence separately from static completeness;
 reject mocked substitutions presented as live acceptance. Report unmodeled source conditions.
 
+For CI/CD, merge gates or release changes, review against
+[deployed acceptance](../forge/references/deployed-acceptance.md). Check the actual configuration
+for required deployed journeys before merge, fail-closed completeness, current candidate identity,
+protected policy/identities and post-merge promotion of tested artifacts. Flag skipped or stale
+evidence, agent-controlled clearance, unverified rebuilds and missing rollout recovery. Distinguish
+a proposed design from configured enforcement and from a pipeline actually exercised.
+
 ## Read context progressively
 
 Use `forge context --scope REF_OR_PATH --limit 12` to obtain a compact reading index;

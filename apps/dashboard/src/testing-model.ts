@@ -1,5 +1,18 @@
 import { projectRecords, type Item, type Snapshot } from "./data";
 
+
+/** Mirror the model's code applicability for presentation; product findings stay authoritative. */
+export function isTestSupportCode(item?: Item): boolean {
+  if (item?.kind !== 'Code') return false;
+  if (item.record.role != null) return item.record.role === 'test_support';
+  const path = String(item.record.file ?? item.file ?? '').replaceAll('\\', '/');
+  const parts = path.split('/');
+  const name = parts.pop() ?? '';
+  return parts.some(part => ['test', 'tests', '__tests__', 'e2e'].includes(part)) ||
+    name.includes('.test.') || name.includes('.spec.') ||
+    (name.endsWith('.py') && (name.startsWith('test_') || name.endsWith('_test.py')));
+}
+
 export function verificationLinks(test: Item): { criterion: string; description: string }[] {
   return Array.isArray(test.record.verifies) ? test.record.verifies.filter(
     (link): link is { criterion: string; description: string } =>

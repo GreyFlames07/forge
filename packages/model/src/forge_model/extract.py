@@ -124,6 +124,37 @@ def extract(
     """Merge central YAML, specification/knowledge Markdown and source annotations."""
     model: dict[str, Any] = {"schema_version": VERSION, **{k: [] for k in COLLECTIONS}}
     result = Result(model)
+    if repository.revision is not None:
+        repository.prefetch(
+            [
+                path
+                for path in repository.paths(".forge")
+                if path
+                in {
+                    ".forge/settings.json",
+                    ".forge/project.yaml",
+                    ".forge/system.yaml",
+                    ".forge/crawler.yaml",
+                    ".forge/containers.yaml",
+                    ".forge/entities.yaml",
+                    ".forge/decisions.yaml",
+                }
+                or (
+                    path.startswith(
+                        (
+                            ".forge/containers/",
+                            ".forge/flows/",
+                            ".forge/entities/",
+                            ".forge/requirements/",
+                            ".forge/decisions/",
+                            ".forge/specifications/",
+                            ".forge/knowledge/",
+                        )
+                    )
+                    and PurePosixPath(path).suffix in {".yaml", ".yml", ".md"}
+                )
+            ]
+        )
 
     def problem(code: str, message: str, path: str, severity: str = "error") -> None:
         result.findings.append(Finding(code, "", message, severity, path))
@@ -175,15 +206,28 @@ def extract(
     paths_set: set[str] = set()
     for root in sorted(set(roots) | set(config["test_roots"])):
         try:
-            paths = repository.paths(root)
+            paths = repository.paths(root, config["ignore_patterns"])
             if not paths:
                 problem("coverage", f"No source files under {root}", root, "warning")
             paths_set.update(paths)
         except ModelInputError as exc:
             problem("input", str(exc), root)
+    repository.prefetch(
+        [
+            path
+            for path in sorted(paths_set)
+            if PurePosixPath(path).suffix in config["comment_profiles"]
+            and not any(fnmatch.fnmatch(path, pattern) for pattern in config["ignore_patterns"])
+        ]
+    )
     for path in sorted(paths_set):
         if any(fnmatch.fnmatch(path, pattern) for pattern in config["ignore_patterns"]):
-            problem("excluded", "Source excluded by crawler configuration", path, "info")
+            message = (
+                "Directory excluded by crawler configuration; subtree not scanned"
+                if path.endswith("/")
+                else "Source excluded by crawler configuration"
+            )
+            problem("excluded", message, path, "info")
             continue
         suffix = PurePosixPath(path).suffix
         if suffix not in config["comment_profiles"]:

@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from forge_model import crawl
+from forge_model.source import Repository
 
 EXAMPLE = Path(__file__).resolve().parents[3] / "examples/forge_workspace"
 
@@ -24,6 +25,82 @@ def commit(root: Path, message: str) -> str:
     git(root, "add", ".")
     git(root, "commit", "-m", message)
     return git(root, "rev-parse", "HEAD")
+
+
+def test_historical_blob_cache_preserves_versions_and_live_edits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reuse immutable content across commits without serving stale working-tree text."""
+    git(tmp_path, "init")
+    git(tmp_path, "config", "user.name", "Model test")
+    git(tmp_path, "config", "user.email", "model@example.invalid")
+    source = tmp_path / "source.py"
+    source.write_text("original\n")
+    first = commit(tmp_path, "Original")
+    (tmp_path / "other.txt").write_text("unrelated change")
+    second = commit(tmp_path, "Unchanged source")
+    source.write_text("changed\n")
+    third = commit(tmp_path, "Changed source")
+    source.write_text("uncommitted\n")
+    reads: list[tuple[str, ...]] = []
+    original_git = Repository.git
+
+    def record_git(repository: Repository, *args: str) -> str:
+        if args[0] == "show":
+            reads.append(args)
+        return original_git(repository, *args)
+
+    monkeypatch.setattr(Repository, "git", record_git)
+    cache: dict[str, str] = {}
+    assert Repository(tmp_path, first, cache).read("source.py") == "original\n"
+    assert Repository(tmp_path, second, cache).read("source.py") == "original\n"
+    assert Repository(tmp_path, third, cache).read("source.py") == "changed\n"
+    assert Repository(tmp_path, first, cache).read("source.py") == "original\n"
+    assert len(reads) == 2
+    assert Repository(tmp_path, blob_cache=cache).read("source.py") == "uncommitted\n"
+
+
+# @forge:test_case
+# id: batch_historical_repository_reads
+# name: Batch historical repository reads
+# description: Read real committed blobs together, preserving source content and
+#   rejecting symlinks without spawning individual Git reads for prefetched files.
+# symbol: test_historical_prefetch_reads_real_git_blobs_without_individual_processes
+# verifies:
+# - criterion: criterion:history_integrity
+#   description: Historical source is read exactly and repository boundaries remain enforced.
+# environment:
+#   mode: isolated
+#   profile: isolated
+# execution:
+#   target: model_unit
+# covers:
+# - subject: code:read_repository
+#   types:
+#   - unit.happy
+#   - unit.negative
+#   description: Real Git blobs are batched while historical symlinks remain rejected.
+# @forge:end
+def test_historical_prefetch_reads_real_git_blobs_without_individual_processes(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Batch historical reads preserve exact text and reject symlink inputs."""
+    from forge_model.source import ModelInputError
+
+    (repo / "link.py").symlink_to("src/knowledge.py")
+    revision = commit(repo, "Historical symlink")
+    repository = Repository(repo, revision)
+    paths = ["src/knowledge.py", ".forge/system.yaml"]
+    repository.prefetch([*paths, "link.py"])
+
+    def reject_individual_read(repository: Repository, *args: str) -> str:
+        raise AssertionError(f"Unexpected individual Git read: {args}")
+
+    monkeypatch.setattr(Repository, "git", reject_individual_read)
+    for path in paths:
+        assert repository.read(path) == (repo / path).read_text()
+    with pytest.raises(ModelInputError, match="symlink"):
+        repository.read("link.py")
 
 
 @pytest.fixture

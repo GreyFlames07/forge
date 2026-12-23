@@ -195,6 +195,8 @@ def crawl(
         "tree_state": ("dirty" if dirty else "clean") if sha else "unknown",
     }
     cache: dict[str, dict[str, dict[str, Any]]] = {}
+    historical_blobs: dict[str, str] = {}
+    historical_annotations: dict[str, Any] = {}
     histories = repository.git(
         "log", f"--max-count={max(0, history_limit)}", "--format=%H", sha or "HEAD"
     ).splitlines()
@@ -202,7 +204,7 @@ def crawl(
     def historical_records(revision: str) -> dict[str, dict[str, Any]]:
         if revision not in cache:
             try:
-                old = extract(Repository(root, revision))
+                old = extract(Repository(root, revision, historical_blobs), historical_annotations)
                 if any(f.severity == "error" for f in old.findings) or schema_errors(old.model):
                     cache[revision] = {}
                 else:

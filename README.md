@@ -104,3 +104,10 @@ release and website publication remain protected by their existing environment a
 
 The viewer binds loopback without reverse DNS, so offline or slow hostname infrastructure
 cannot delay startup. Release verification retains its bounded readiness checks.
+
+## Test-support verification
+
+Forge 4.0.9 keeps test helpers discoverable without requiring tests of those helpers.
+Conventional test paths infer test support; `code.role: test_support` supports other locations,
+and `code.role: implementation` preserves normal verification in a test directory. Test-to-product
+mappings and production criteria remain enforced. The Testing view labels test support explicitly.

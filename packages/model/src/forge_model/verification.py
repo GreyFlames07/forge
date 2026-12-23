@@ -5,6 +5,7 @@ import re
 from collections import defaultdict
 from itertools import product
 from math import isclose
+from pathlib import PurePosixPath
 from typing import Any
 
 from .source import ModelInputError, Repository
@@ -75,6 +76,21 @@ MANDATORY_DECLARATIONS = {
     "branch",
     "condition_case",
 }
+
+
+def _is_test_support(record: dict[str, Any]) -> bool:
+    """Classify code purpose without exempting production by its function/component name."""
+    role = record.get("role")
+    if role is not None:
+        return role == "test_support"
+    path = PurePosixPath(record.get("file", "").replace("\\", "/"))
+    if any(part in {"test", "tests", "__tests__", "e2e"} for part in path.parts[:-1]):
+        return True
+    return (
+        ".test." in path.name
+        or ".spec." in path.name
+        or (path.suffix == ".py" and (path.name.startswith("test_") or path.stem.endswith("_test")))
+    )
 
 
 def target_environments(model: dict[str, Any], target: str) -> set[str]:
@@ -303,6 +319,11 @@ def validate_verification(
             ids = [i.get("id") for i in record.get("interfaces", [])]
             if any(i is None for i in ids) or len(ids) != len(set(ids)):
                 fail("interface_identity", ref, "Every interface needs a unique stable id")
+        # Tests establish product obligations; their implementation does not recursively
+        # acquire obligations of its own, including declarations from older generators.
+        # Keep the records and all test-to-product mappings for discovery and validation.
+        if kind == "code" and _is_test_support(record):
+            continue
         design = record.get("verification")
         if strict and kind in MANDATORY_DECLARATIONS and design is None:
             fail("declaration_missing", ref, "Missing verification declaration")

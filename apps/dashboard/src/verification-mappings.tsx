@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VerificationRecordDetails } from "./verification-record-details";
 import { verificationLevelsModel } from "./verification-levels";
-import { verificationLinks } from "./testing-model";
+import { isTestSupportCode, verificationLinks } from "./testing-model";
 import { useURLValue } from "./url-state";
 import type { Item, Snapshot } from "./data";
 
@@ -65,7 +65,8 @@ export function VerificationMappings({ snapshot }: { snapshot: Snapshot }) {
   const typed = scope ? directTests(scope).filter(matchesFamily) : [];
   const owned = scope ? ownedFor(scope).filter(test => matchesFamily(test) && !mapped.some(entry => entry.id === test.id) && !typed.some(entry => entry.id === test.id)) : [];
   const missing = criteria.filter(criterion => !model.mapped.has(criterion.id));
-  const design = scope?.record.verification as { required?: {type: string; environment: string}[]; additional?: {type: string; environment: string}[]; exceptions?: {type: string; reason: string; owner: string; review_condition: string}[] } | undefined;
+  const testSupport = isTestSupportCode(scope);
+  const design = (testSupport ? undefined : scope?.record.verification) as { required?: {type: string; environment: string}[]; additional?: {type: string; environment: string}[]; exceptions?: {type: string; reason: string; owner: string; review_condition: string}[] } | undefined;
   const obligations = [...(design?.required ?? []), ...(design?.additional ?? [])];
   const scopeFindings = scope ? snapshot.findings.filter(finding => finding.ref === scope.id && finding.code.startsWith("verification_")) : [];
   const allUnmapped = model.tests.filter(test => !verificationLinks(test).some(link => model.byId.get(link.criterion)?.kind === "Criterion"));
@@ -116,6 +117,7 @@ export function VerificationMappings({ snapshot }: { snapshot: Snapshot }) {
       <div className="verification-mapping-content min-h-0 min-w-0 overflow-auto p-4">
         {scope ? <>
           <header className="mb-5 space-y-2"><h2 className="break-words text-lg font-medium">{scope.name}</h2><p className="text-sm text-muted-foreground">{criteria.length} criteria · {mapped.length} linked tests · {missing.length} criteria without a test link</p><p className="break-words text-sm text-muted-foreground">{scope.description}</p></header>
+          {testSupport && <p className="mb-5 text-sm text-muted-foreground">Test support has no verification obligations of its own.</p>}
           {(obligations.length > 0 || (design?.exceptions?.length ?? 0) > 0 || scopeFindings.length > 0) && <section className="mb-5 space-y-2 rounded-sm border p-3" aria-label="Declared verification requirements"><h3 className="text-sm font-medium">Verification requirements</h3>{obligations.map((entry, index) => <p key={index} className="break-words text-xs text-muted-foreground">{entry.type} · {entry.environment}</p>)}{design?.exceptions?.map((entry, index) => <p key={`exception-${index}`} className="break-words text-xs text-muted-foreground">Exception: {entry.type}. {entry.reason} Owner: {entry.owner}. Review: {entry.review_condition}</p>)}{scopeFindings.map((finding, index) => <p key={`finding-${index}`} className="break-words text-xs text-muted-foreground">{finding.message}</p>)}</section>}
           <div className="space-y-3" aria-label="Criterion to test mappings">
             {criteria.map(criterion => {

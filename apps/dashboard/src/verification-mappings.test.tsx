@@ -107,3 +107,13 @@ it("filters explicit test types and displays the native target and environment",
 //     rejected, absent or failure conditions.
 // locator: file
 // @forge:end
+
+it('keeps test helpers visible without presenting obsolete unit requirements', async () => {
+  const copy=structuredClone(snapshot);
+  copy.model.code=[{id:'answers',name:'Moderated answers',component:'component:policy',file:'test/e2e/support/answers.ts',verification:{required:[{type:'unit.happy',environment:'isolated'},{type:'unit.negative',environment:'isolated'}]}}];
+  const user=userEvent.setup();render(<VerificationMappings snapshot={copy}/>);
+  await user.click(screen.getByRole('tab',{name:/Implementation/}));
+  await user.click(within(screen.getByLabelText('Verification scopes')).getByRole('button',{name:/Moderated answers/}));
+  expect(screen.getByText('Test support has no verification obligations of its own.')).toBeVisible();
+  expect(screen.queryByLabelText('Declared verification requirements')).not.toBeInTheDocument();
+});

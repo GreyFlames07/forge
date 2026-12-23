@@ -210,3 +210,14 @@ predicate order; changes require mapping review. Decisions above eight predicate
 rather than degrade to pairwise sampling. Infeasible vectors retain reason, owner and
 review condition; duplicate, unknown and all-case exclusions are invalid. These checks
 cover modeled decisions only; source alignment and assertion adequacy need review.
+
+## Test-support code
+
+`code.role` optionally declares `implementation` or `test_support`. Test-support code stays in
+the architecture and context index but is not required to have tests of its own, including when
+older annotations contain generated unit requirements. Conventional `test`, `tests`, `__tests__`
+and `e2e` directories, `*.test.*` / `*.spec.*` filenames, and Python `test_*.py` / `*_test.py`
+filenames infer test support when the role is absent. An explicit `implementation` role overrides
+that inference; an explicit `test_support` role supports custom harness locations. Function and
+component names do not determine classification. Product criteria, flows, interfaces and authored
+`test_case` coverage mappings remain enforced.

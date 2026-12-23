@@ -33,8 +33,8 @@ class OverlayRepository(Repository):
             raise ModelInputError("Planned source removed: " + path)
         return text
 
-    def paths(self, directory: str) -> list[str]:
-        found = set(super().paths(directory))
+    def paths(self, directory: str, ignore_patterns: list[str] | None = None) -> list[str]:
+        found = set(super().paths(directory, ignore_patterns))
         found.update(
             p
             for p, value in self.changes.items()

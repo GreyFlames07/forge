@@ -19,6 +19,12 @@ Route requirements/design to `forge-architect`, reverse engineering to `forge-hy
 reconciliation/migration to `forge-model-maintain`, model review to `forge-review`, and model/skill
 setup to `forge-setup`. These six skills cover the maintained product.
 
+For CI/CD, merge gates or release design, route to `forge-architect` and read
+[deployed acceptance](references/deployed-acceptance.md). Prioritize mandatory journeys against
+real deployed infrastructure before merge, then production promotion of the validated artifacts.
+During authorized pipeline implementation, apply that contract using native CI/provider tools;
+review and maintenance must preserve its enforcement independently of the coding agent.
+
 During authorised implementation, use the existing coding agent and native project tools. Read
 scoped design context with `forge context`, update source-owned annotations alongside code, and
 use `forge-model-maintain` to reconcile affected design records. External trackers own task state;
@@ -34,6 +40,9 @@ Keep customer `.forge` content, stable record identities, source annotations and
 Use the installed schema and report incomplete coverage and missing source honestly. Report which
 model/source files changed and what validation actually established; structural validity does not
 prove business intent, software correctness or deployment readiness.
+
+Do not add tests of test-support code just to satisfy Forge coverage; use its test-support
+classification as described in [the verification contract](references/verification.md).
 
 For flow verification work, require full feasible conditional coverage, not merely a branch link.
 Read [the verification contract](references/verification.md), then run strict static validation

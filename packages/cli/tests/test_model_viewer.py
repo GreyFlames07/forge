@@ -3,13 +3,68 @@
 import json
 import subprocess
 import sys
+import threading
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
+from forge_cli import dashboard
 from forge_cli.project import initialize
+
+
+def test_overlapping_model_reads_share_work_and_later_reads_see_edits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Concurrent navigation shares a real crawl; a later refresh sees authored changes."""
+    initialize(tmp_path, ["codex"])
+    original = dashboard.export_snapshot
+    calls = 0
+    ready = threading.Barrier(4)
+
+    def export(root: Path) -> dict:
+        nonlocal calls
+        calls += 1
+        return original(root)
+
+    monkeypatch.setattr(dashboard, "export_snapshot", export)
+    reader = dashboard._ModelReader(tmp_path)
+
+    def read() -> dict:
+        ready.wait(timeout=10)
+        return reader.read()
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = [pool.submit(read) for _ in range(4)]
+        snapshots = [future.result(timeout=30) for future in futures]
+    assert calls == 1
+    assert all(snapshot is snapshots[0] for snapshot in snapshots)
+    path = tmp_path / ".forge/system.yaml"
+    # Use the schema-independent source bytes to establish that a later read is fresh.
+    path.write_text(path.read_text() + "\n# Changed after the first read\n")
+    refreshed = reader.read()
+    assert calls == 2
+    assert refreshed["sources"][".forge/system.yaml"].endswith("# Changed after the first read\n")
+
+
+def test_model_read_failure_does_not_poison_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An unavailable model can be read again after the input problem is corrected."""
+    initialize(tmp_path, ["codex"])
+    original = dashboard.export_snapshot
+
+    def unavailable(root: Path) -> dict:
+        raise OSError("temporarily unavailable")
+
+    monkeypatch.setattr(dashboard, "export_snapshot", unavailable)
+    reader = dashboard._ModelReader(tmp_path)
+    with pytest.raises(OSError, match="temporarily unavailable"):
+        reader.read()
+    monkeypatch.setattr(dashboard, "export_snapshot", original)
+    assert reader.read()["model"]["system"]["id"] == "project"
 
 
 # @forge:test_case

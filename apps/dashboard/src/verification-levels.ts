@@ -1,5 +1,5 @@
 import type { Item, Snapshot } from './data';
-import { testingModel, verificationLinks } from './testing-model';
+import { testingModel, verificationLinks, isTestSupportCode } from './testing-model';
 
 export const verificationLevels = ['Acceptance criteria', 'E2E flows', 'Component flows', 'Unit testing'] as const;
 export interface TraceNode { id: string; label: string; detail: string; ref: string }
@@ -99,7 +99,7 @@ export function verificationLevelsModel(snapshot: Snapshot) {
     const nodes: TraceNode[] = items.map(item => {
       const mapped = testsForScope(item.id);
       const owned = item.kind === 'Component' ? model.tests.filter(test => test.parent === item.id && !mapped.some(entry => entry.id === test.id)) : [];
-      const detail = item.kind === 'Code' || item.kind === 'Component'
+      const detail = isTestSupportCode(item) ? 'Test support' : item.kind === 'Code' || item.kind === 'Component'
         ? `${mapped.length} mapped test${mapped.length === 1 ? '' : 's'}${owned.length ? ` · ${owned.length} owned` : ''}`
         : item.kind;
       return { id: item.id, ref: item.id, label: item.name, detail };

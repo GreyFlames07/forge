@@ -8,9 +8,28 @@ from pathlib import Path
 import pytest
 
 from forge_model import crawl
-from forge_model.source import ModelInputError, parse_yaml
+from forge_model.source import ModelInputError, Repository, parse_yaml
 
 EXAMPLE = Path(__file__).resolve().parents[3] / "examples/forge_workspace"
+
+
+def test_excluded_dependency_directories_are_not_walked(tmp_path: Path) -> None:
+    """Report one excluded subtree without enumerating dependencies or following links."""
+    source = tmp_path / "src"
+    source.mkdir()
+    (source / "app.py").write_text("# authored source\n")
+    dependencies = source / "node_modules/dependency"
+    dependencies.mkdir(parents=True)
+    (dependencies / "large.py").write_text("# excluded source\n")
+    (source / "linked").symlink_to(dependencies, target_is_directory=True)
+    repository = Repository(tmp_path)
+    assert repository.paths("src", ["**/node_modules/**"]) == [
+        "src/app.py",
+        "src/linked",
+        "src/node_modules/",
+    ]
+    # A file-specific exclusion must not prune its siblings' directory.
+    assert "src/app.py" in repository.paths("src", ["**/app.py"])
 
 
 @pytest.fixture

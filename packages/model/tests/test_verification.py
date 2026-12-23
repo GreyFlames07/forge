@@ -2,11 +2,14 @@
 
 import copy
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
+from forge_model import crawl
 from forge_model.discovery import discover, show_record
 from forge_model.schema import schema_errors
 from forge_model.source import Repository
@@ -891,3 +894,111 @@ def test_condition_cases_require_real_infrastructure(
 #   types: [unit.negative]
 #   description: Enforce full feasible conditional coverage.
 # @forge:end
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "test/e2e/support/moderated-dashboard.ts",
+        "packages/widget/tests/support/answers.py",
+        "apps/dashboard/e2e/browser-driver.mjs",
+        "src/__tests__/helper.ts",
+        "src/widget.spec.ts",
+        "src/widget.test.tsx",
+        "checks/test_widget.py",
+        ".forge/scripts/test/browser.sh",
+    ],
+)
+@pytest.mark.parametrize("declared", [True, False])
+def test_test_support_has_no_recursive_obligations(
+    covered_model: dict[str, Any], path: str, declared: bool
+) -> None:
+    """Test helpers remain in the model without requiring tests of the tests."""
+    record = covered_model["code"][0]
+    record["file"] = path
+    if not declared:
+        record.pop("verification")
+    for test in covered_model["test_case"]:
+        test["covers"] = [row for row in test["covers"] if row["subject"] != "code:read_document"]
+    assert not issues(covered_model)
+    result = validate_model(covered_model)
+    assert result.model["code"][0]["id"] == "read_document"
+    assert covered_model["test_case"][0]["verifies"]
+
+
+def test_explicit_support_role_outside_test_directories(covered_model: dict[str, Any]) -> None:
+    """Custom harness locations can declare their purpose without per-obligation exceptions."""
+    record = covered_model["code"][0]
+    record["role"] = "test_support"
+    for test in covered_model["test_case"]:
+        test["covers"] = [row for row in test["covers"] if row["subject"] != "code:read_document"]
+    assert not schema_errors(covered_model)
+    assert not issues(covered_model)
+
+
+@pytest.mark.parametrize("path", ["src/knowledge.py", "src/testing.ts", "src/testimonials.ts"])
+def test_production_verification_is_preserved(covered_model: dict[str, Any], path: str) -> None:
+    """Testing-related names do not exempt production behavior from its baseline."""
+    covered_model["code"][0]["file"] = path
+    for test in covered_model["test_case"]:
+        test["covers"] = [row for row in test["covers"] if row["subject"] != "code:read_document"]
+    missing = [f for f in issues(covered_model) if f.ref == "code:read_document"]
+    assert {f.message.split()[0] for f in missing} == {"unit.happy", "unit.negative"}
+
+
+def test_implementation_role_overrides_test_path(covered_model: dict[str, Any]) -> None:
+    """A shipped implementation in a conventional test directory retains ordinary enforcement."""
+    record = covered_model["code"][0]
+    record.update(file="tests/product_runtime.py", role="implementation")
+    assert not schema_errors(covered_model)
+    for test in covered_model["test_case"]:
+        test["covers"] = [row for row in test["covers"] if row["subject"] != "code:read_document"]
+    assert any(f.ref == "code:read_document" for f in issues(covered_model))
+
+
+def test_support_exemption_does_not_waive_product_criteria(covered_model: dict[str, Any]) -> None:
+    """Test implementations remain exempt while the product behavior they verify stays mandatory."""
+    covered_model["code"][0]["file"] = "test/support/answers.ts"
+    live = covered_model["test_case"][0]
+    criterion = next(
+        row["subject"] for row in live["covers"] if row["subject"].startswith("criterion:")
+    )
+    live["covers"] = [row for row in live["covers"] if row["subject"] != criterion]
+    assert any(
+        f.ref == criterion and f.code == "verification_uncovered" for f in issues(covered_model)
+    )
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_actual_harness_annotations_are_kept_without_recursive_tests(
+    tmp_path: Path, explicit: bool
+) -> None:
+    """Crawl real helper annotations, preserving code identity and ordinary test mappings."""
+    root = tmp_path / "project"
+    shutil.copytree(Path(__file__).resolve().parents[3] / "examples/forge_workspace", root)
+    containers_path = root / ".forge/containers.yaml"
+    containers = yaml.safe_load(containers_path.read_text())
+    next(c for c in containers["containers"] if c["id"] == "application")["source_roots"].append(
+        "tests"
+    )
+    containers_path.write_text(yaml.safe_dump(containers, sort_keys=False))
+    helper = root / ("src/moderated.ts" if explicit else "tests/e2e/support/moderated.ts")
+    helper.parent.mkdir(parents=True, exist_ok=True)
+    role = "// role: test_support\n" if explicit else ""
+    helper.write_text(
+        "// @forge:code\n"
+        "// id: assess_moderated_answers\n"
+        "// name: Assess independently recorded answers\n"
+        "// description: Test-only verification helper.\n"
+        "// component: component:knowledge_repository\n"
+        "// symbol: assessModeratedAnswers\n" + role + "// verification:\n"
+        "//   required:\n"
+        "//   - {type: unit.happy, environment: isolated}\n"
+        "//   - {type: unit.negative, environment: isolated}\n"
+        "// @forge:end\n"
+        "export function assessModeratedAnswers(value: unknown) {\n"
+        "  throw new Error('never execute');\n}\n"
+    )
+    result = crawl(root)
+    assert any(record["id"] == "assess_moderated_answers" for record in result.model["code"])
+    assert not [f for f in result.findings if f.severity == "error"]
